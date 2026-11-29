@@ -22,13 +22,25 @@ const encodeStaticPath = (path: string, globalParams, params) => {
   return toKey(path, Object.assign({}, globalParams, params))
 }
 
+// Path generators interpolate ids into the URL, so encode them first: an id
+// containing `/`, `?`, `&` or `#` must not change the path or the query.
+const encodePathValue = (value) =>
+  typeof value === "string" ? encodeURIComponent(value) : value
+
+const encodePathID = (id) =>
+  id && typeof id === "object" && !Array.isArray(id)
+    ? Object.fromEntries(
+        Object.entries(id).map(([key, value]) => [key, encodePathValue(value)])
+      )
+    : encodePathValue(id)
+
 const encodeDynamicPath = (
   pathGenerator: (id: string) => string,
   globalParams,
   id,
   params
 ) => {
-  return encodeStaticPath(pathGenerator(id), globalParams, params)
+  return encodeStaticPath(pathGenerator(encodePathID(id)), globalParams, params)
 }
 
 /**

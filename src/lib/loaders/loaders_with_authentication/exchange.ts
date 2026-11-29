@@ -179,8 +179,7 @@ export const exchangeLoaders = (accessToken, opts) => {
     any,
     { offerId: string; action: string }
   >(
-    ({ offerId, action }) =>
-      `buyer/offers/${encodeURIComponent(offerId)}/${action}`,
+    ({ offerId, action }) => `buyer/offers/${offerId}/${action}`,
     {},
     {
       method: "POST",
@@ -193,8 +192,7 @@ export const exchangeLoaders = (accessToken, opts) => {
     any,
     { offerId: string; action: string }
   >(
-    ({ offerId, action }) =>
-      `seller/offers/${encodeURIComponent(offerId)}/${action}`,
+    ({ offerId, action }) => `seller/offers/${offerId}/${action}`,
     {},
     {
       method: "POST",
@@ -207,8 +205,7 @@ export const exchangeLoaders = (accessToken, opts) => {
     any,
     { orderId: string; action: string }
   >(
-    ({ orderId, action }) =>
-      `seller/orders/${encodeURIComponent(orderId)}/${action}`,
+    ({ orderId, action }) => `seller/orders/${orderId}/${action}`,
     {},
     {
       method: "POST",
