@@ -462,6 +462,62 @@ describe("Artist type", () => {
       })
     })
 
+    describe("when the artsy blurb is whitespace only", () => {
+      it("falls back to the featured partner bio", () => {
+        artist.blurb = "\n"
+        const partnerArtists = Promise.resolve([
+          {
+            biography: "new catty bio",
+            partner: {
+              name: "Catty Partner",
+              id: "catty-partner",
+            },
+          },
+        ])
+        context.partnerArtistsForArtistLoader = sinon
+          .stub()
+          .withArgs(artist.id)
+          .returns(partnerArtists)
+
+        const query = `
+          {
+            artist(id: "foo-bar") {
+              biographyBlurb(format: HTML) {
+                text
+                credit
+                partnerID
+              }
+            }
+          }
+        `
+        return runQuery(query, context).then((data) => {
+          expect(data.artist.biographyBlurb.text).toContain("new catty bio")
+          expect(data.artist.biographyBlurb.credit).toContain("Catty Partner")
+          expect(data.artist.biographyBlurb.partnerID).toBe("catty-partner")
+        })
+      })
+
+      it("returns null when there is no partner bio either", () => {
+        artist.blurb = " \n\t "
+        context.partnerArtistsForArtistLoader = sinon
+          .stub()
+          .returns(Promise.resolve([]))
+
+        const query = `
+          {
+            artist(id: "foo-bar") {
+              biographyBlurb {
+                text
+              }
+            }
+          }
+        `
+        return runQuery(query, context).then((data) => {
+          expect(data).toEqual({ artist: { biographyBlurb: null } })
+        })
+      })
+    })
+
     describe("when no artsy blurb exists", () => {
       it("returns the partner bio if available", () => {
         const partnerArtists = Promise.resolve([
@@ -664,6 +720,34 @@ describe("Artist type", () => {
           })
         })
       })
+    })
+  })
+
+  describe("blurb", () => {
+    const query = `
+      {
+        artist(id: "foo-bar") {
+          blurb(format: HTML)
+        }
+      }
+    `
+
+    it("returns the formatted blurb", async () => {
+      artist.blurb = "artsy blurb"
+      const data = await runQuery(query, context)
+      expect(data.artist.blurb).toBe("<p>artsy blurb</p>\n")
+    })
+
+    it("returns null for a whitespace-only blurb", async () => {
+      artist.blurb = "\n"
+      const data = await runQuery(query, context)
+      expect(data.artist.blurb).toBeNull()
+    })
+
+    it("returns null rather than throwing when the blurb is null", async () => {
+      artist.blurb = null
+      const data = await runQuery(query, context)
+      expect(data.artist.blurb).toBeNull()
     })
   })
 
