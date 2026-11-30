@@ -15,8 +15,8 @@ import { PartnerPermissionGrantType } from "../partnerPermissionGrant"
 
 interface Input {
   grantID: string
-  presetKey?: string
   permissions?: string[]
+  presetKey?: string
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
@@ -59,13 +59,13 @@ export const updatePartnerPermissionGrantMutation = mutationWithClientMutationId
   description: "Change what a user can do for a partner in ArtOS.",
   inputFields: {
     grantID: { type: new GraphQLNonNull(GraphQLString) },
-    presetKey: {
-      type: GraphQLString,
-      description: "Preset to grant, such as viewer, editor or owner.",
-    },
     permissions: {
       type: new GraphQLList(new GraphQLNonNull(GraphQLString)),
       description: "Permission keys to grant instead of a preset.",
+    },
+    presetKey: {
+      type: GraphQLString,
+      description: "Preset to grant, such as viewer, editor or owner.",
     },
   },
   outputFields: {
@@ -85,8 +85,8 @@ export const updatePartnerPermissionGrantMutation = mutationWithClientMutationId
 
     try {
       return await updatePartnerPermissionGrantLoader(input.grantID, {
-        preset_key: input.presetKey,
         permissions: input.permissions,
+        preset_key: input.presetKey,
       })
     } catch (error) {
       const formattedErr = formatGravityError(error)

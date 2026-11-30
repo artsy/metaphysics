@@ -6,7 +6,7 @@ import {
   GraphQLObjectType,
   GraphQLString,
 } from "graphql"
-import { chunk } from "lodash"
+import { chunk, keyBy } from "lodash"
 import { PartnerType } from "schema/v2/partner/partner"
 import { StringList } from "schema/v2/partner/partnerPermissionGrant"
 import { ResolverContext } from "types/graphql"
@@ -66,6 +66,10 @@ export const ArtOSPartnersField: GraphQLFieldConfig<void, ResolverContext> = {
         partnersLoader({ id: page, size: page.length })
       )
     )
-    return pages.flatMap(({ body }) => body)
+    const partners = keyBy(
+      pages.flatMap(({ body }) => body),
+      "_id"
+    )
+    return ids.map((id) => partners[id]).filter(Boolean)
   },
 }

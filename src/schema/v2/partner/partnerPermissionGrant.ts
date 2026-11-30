@@ -6,6 +6,7 @@ import {
   GraphQLString,
 } from "graphql"
 import { convertConnectionArgsToGravityArgs } from "lib/helpers"
+import { error } from "lib/loggers"
 import { pageable } from "relay-cursor-paging"
 import { date } from "schema/v2/fields/date"
 import {
@@ -131,7 +132,10 @@ export const PartnerPermissionGrantsConnectionField: GraphQLFieldConfig<
       grants.some(({ preset_key }) => preset_key)
         ? await partnerPermissionPresetsLoader({
             partner_id: partnerID,
-          }).catch(() => [])
+          }).catch((err) => {
+            error("permissionGrantsConnection: presets", err)
+            return []
+          })
         : undefined
     const body = grants.map((grant) => ({ ...grant, _presets: presets }))
 

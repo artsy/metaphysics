@@ -164,11 +164,11 @@ describe("Me ArtOS access", () => {
     })
   })
 
-  it("lists the partners the user holds grants for, in one call", async () => {
+  it("lists the partners the user holds grants for, in grant order", async () => {
     const partnersLoader = jest.fn().mockResolvedValue({
       body: [
-        { _id: "partner-1", id: "partner-1", name: "Gallery One" },
         { _id: "partner-2", id: "partner-2", name: "Gallery Two" },
+        { _id: "partner-1", id: "partner-1", name: "Gallery One" },
       ],
     })
 
