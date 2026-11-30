@@ -90,7 +90,7 @@ describe("crmContactsConnection list filters and CRMContact.lists", () => {
         {
           id: "contact-1",
           partner_id: "partner-1",
-          lists: [{ id: "list-1", name: "VIP" }],
+          lists: [{ id: "list-1", name: "VIP", color: "green" }],
         },
       ],
       headers: { "x-total-count": "1" },
@@ -99,7 +99,7 @@ describe("crmContactsConnection list filters and CRMContact.lists", () => {
     const { crmContactsConnection } = await runAuthenticatedQuery(
       `{
         crmContactsConnection(partnerID: "partner-1", first: 10, listID: "list-1", listIDs: ["list-2"], excludeListIDs: ["list-3"]) {
-          edges { node { lists { internalID name } } }
+          edges { node { lists { internalID name color } } }
         }
       }`,
       { crmContactsLoader }
@@ -113,7 +113,7 @@ describe("crmContactsConnection list filters and CRMContact.lists", () => {
       })
     )
     expect(crmContactsConnection.edges[0].node.lists).toEqual([
-      { internalID: "list-1", name: "VIP" },
+      { internalID: "list-1", name: "VIP", color: "GREEN" },
     ])
   })
 
@@ -163,6 +163,46 @@ describe("CRM contact list mutations", () => {
       __typename: "CreateCRMContactListSuccess",
       crmContactList: { internalID: "list-1" },
     })
+  })
+
+  it("creates a list with a color", async () => {
+    const createCrmContactListLoader = jest.fn().mockResolvedValue(gravityList)
+
+    await runAuthenticatedQuery(
+      `mutation {
+        createCRMContactList(input: { partnerID: "partner-1", name: "VIP", color: ORANGE }) {
+          ${listFields}
+        }
+      }`,
+      { createCrmContactListLoader }
+    )
+
+    expect(createCrmContactListLoader).toHaveBeenCalledWith(
+      expect.objectContaining({ color: "orange" })
+    )
+  })
+
+  it("changes and clears a list's color", async () => {
+    const updateCrmContactListLoader = jest.fn().mockResolvedValue(gravityList)
+
+    await runAuthenticatedQuery(
+      `mutation {
+        updateCRMContactList(input: { id: "list-1", color: RED }) { clientMutationId }
+      }`,
+      { updateCrmContactListLoader }
+    )
+    expect(updateCrmContactListLoader).toHaveBeenLastCalledWith(
+      "list-1",
+      expect.objectContaining({ color: "red" })
+    )
+
+    await runAuthenticatedQuery(
+      `mutation {
+        updateCRMContactList(input: { id: "list-1", color: null }) { clientMutationId }
+      }`,
+      { updateCrmContactListLoader }
+    )
+    expect(updateCrmContactListLoader.mock.calls[1][1].color).toBeNull()
   })
 
   it("returns a failure for a duplicate name", async () => {
