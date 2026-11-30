@@ -192,6 +192,18 @@ describe("commerceOrder from Exchange REST", () => {
       )
     })
 
+    it("for seller-only fields the seller route doesn't find, without trying the buyer's", async () => {
+      const context = buildContext({
+        sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
+      })
+
+      await runQuery(orderQuery("internalID sellerTotal"), context)
+
+      expect(context.sellerOrderLoader).toHaveBeenCalled()
+      expect(context.meOrderLoader).not.toHaveBeenCalled()
+      expect(mockDelegateToExchange).toHaveBeenCalled()
+    })
+
     it("for lookups by code", async () => {
       const context = buildContext()
 
