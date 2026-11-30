@@ -598,6 +598,45 @@ describe("Exchange REST reads", () => {
       )
     })
 
+    it("requests identity verification when it's selected through a back-reference", async () => {
+      const context = buildContext({
+        meOrdersLoader: jest.fn().mockResolvedValue({
+          body: [{ ...buyOrder, require_identity_verification: false }],
+          headers: { "x-total-count": "1" },
+        }),
+      })
+
+      const result = await runQuery(
+        gql`
+          {
+            _do_not_use_conversation(id: "conversation-id") {
+              orderConnection(first: 10) {
+                edges {
+                  node {
+                    lineItems {
+                      edges {
+                        node {
+                          order {
+                            requireIdentityVerification
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        `,
+        context
+      )
+
+      expect(result.errors).toBeUndefined()
+      expect(context.meOrdersLoader.mock.calls[0][0]).toMatchObject({
+        identity_verification: true,
+      })
+    })
+
     it("only requests identity verification when it is selected", async () => {
       const context = buildContext()
 
