@@ -44,6 +44,8 @@ export const CRMContactStatusEnum = new GraphQLEnumType({
 export const CRMContactSortEnum = new GraphQLEnumType({
   name: "CRMContactSort",
   values: {
+    CREATED_AT_ASC: { value: "created_at" },
+    CREATED_AT_DESC: { value: "-created_at" },
     DISPLAY_NAME_ASC: { value: "display_name" },
     DISPLAY_NAME_DESC: { value: "-display_name" },
   },
@@ -149,7 +151,8 @@ export const CRMContactType = new GraphQLObjectType<any, ResolverContext>({
     },
     lists: {
       type: new GraphQLList(new GraphQLNonNull(CRMContactListType)),
-      description: "Lists the contact is in. Only internalID and name are set.",
+      description:
+        "Lists the contact is in. Only internalID, name and color are set.",
       resolve: ({ lists }) => lists ?? [],
     },
     createdAt: date(),

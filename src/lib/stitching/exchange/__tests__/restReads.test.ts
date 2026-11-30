@@ -598,6 +598,192 @@ describe("Exchange REST reads", () => {
       )
     })
 
+    it("requests identity verification when it's selected through a back-reference", async () => {
+      const context = buildContext({
+        meOrdersLoader: jest.fn().mockResolvedValue({
+          body: [{ ...buyOrder, require_identity_verification: false }],
+          headers: { "x-total-count": "1" },
+        }),
+      })
+
+      const result = await runQuery(
+        gql`
+          {
+            _do_not_use_conversation(id: "conversation-id") {
+              orderConnection(first: 10) {
+                edges {
+                  node {
+                    lineItems {
+                      edges {
+                        node {
+                          order {
+                            requireIdentityVerification
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        `,
+        context
+      )
+
+      expect(result.errors).toBeUndefined()
+      expect(context.meOrdersLoader.mock.calls[0][0]).toMatchObject({
+        identity_verification: true,
+      })
+    })
+
+    it("only requests identity verification when it is selected", async () => {
+      const context = buildContext()
+
+      await runQuery(orderConnectionQuery, context)
+
+      expect(context.meOrdersLoader.mock.calls[0][0]).not.toHaveProperty(
+        "identity_verification"
+      )
+    })
+
+    it("maps timestamps, prices and order back-references", async () => {
+      const timestamps = {
+        created_at: "2026-11-01T10:00:00.123Z",
+        updated_at: "2026-11-02T10:00:00.456Z",
+      }
+      const quote = {
+        ...timestamps,
+        id: "quote-id",
+        display_name: "Standard",
+        price_cents: 2500,
+        price_currency: "USD",
+      }
+      const order = {
+        ...offerOrder,
+        require_identity_verification: true,
+        line_items: [
+          {
+            ...offerOrder.line_items[0],
+            ...timestamps,
+            fulfillments: [{ ...timestamps, id: "fulfillment-id" }],
+            selected_shipping_quote: quote,
+            shipment: {
+              ...timestamps,
+              id: "shipment-id",
+              price_cents: 3000,
+              price_currency: "USD",
+            },
+            shipping_quote_options: [quote],
+          },
+        ],
+      }
+      const context = buildContext({
+        meOrdersLoader: jest.fn().mockResolvedValue({
+          body: [order],
+          headers: { "x-total-count": "1" },
+        }),
+      })
+
+      const result = await runQuery(
+        gql`
+          {
+            _do_not_use_conversation(id: "conversation-id") {
+              orderConnection(first: 10) {
+                edges {
+                  node {
+                    requireIdentityVerification
+                    lineItems {
+                      edges {
+                        node {
+                          createdAt
+                          updatedAt
+                          order {
+                            internalID
+                          }
+                          fulfillments {
+                            edges {
+                              node {
+                                createdAt
+                                updatedAt
+                              }
+                            }
+                          }
+                          selectedShippingQuote {
+                            createdAt
+                            currencyCode
+                            price(precision: 2)
+                            priceCurrency
+                            updatedAt
+                          }
+                          shipment {
+                            createdAt
+                            priceCents
+                            priceCurrency
+                            updatedAt
+                          }
+                        }
+                      }
+                    }
+                    ... on CommerceOfferOrder {
+                      lastOffer {
+                        order {
+                          internalID
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        `,
+        context
+      )
+
+      expect(result.errors).toBeUndefined()
+      expect(context.meOrdersLoader.mock.calls[0][0]).toMatchObject({
+        identity_verification: true,
+      })
+
+      const created = "2026-11-01T05:00:00-05:00"
+      const updated = "2026-11-02T05:00:00-05:00"
+      const node = (result.data as any)._do_not_use_conversation.orderConnection
+        .edges[0].node
+
+      expect(node).toEqual({
+        requireIdentityVerification: true,
+        lineItems: {
+          edges: [
+            {
+              node: {
+                createdAt: created,
+                updatedAt: updated,
+                order: { internalID: "offer-order-id" },
+                fulfillments: {
+                  edges: [{ node: { createdAt: created, updatedAt: updated } }],
+                },
+                selectedShippingQuote: {
+                  createdAt: created,
+                  currencyCode: "USD",
+                  price: "$25.00",
+                  priceCurrency: "USD",
+                  updatedAt: updated,
+                },
+                shipment: {
+                  createdAt: created,
+                  priceCents: 3000,
+                  priceCurrency: "USD",
+                  updatedAt: updated,
+                },
+              },
+            },
+          ],
+        },
+        lastOffer: { order: { internalID: "offer-order-id" } },
+      })
+    })
+
     describe("with fields REST doesn't map", () => {
       beforeEach(() => {
         mockDelegateToExchange.mockReset().mockResolvedValue(null)
@@ -636,7 +822,7 @@ describe("Exchange REST reads", () => {
         ).toBe(true)
       })
 
-      it("delegates when an unmapped offer field is selected in an inline fragment", async () => {
+      it("delegates when an unmapped field is selected under an offer in an inline fragment", async () => {
         expect(
           await isDelegated(gql`
             {
@@ -648,6 +834,7 @@ describe("Exchange REST reads", () => {
                         lastOffer {
                           order {
                             internalID
+                            commissionRate
                           }
                         }
                       }
@@ -677,7 +864,7 @@ describe("Exchange REST reads", () => {
 
             fragment OrderFields on CommerceOrder {
               internalID
-              requireIdentityVerification
+              commissionRate
             }
           `)
         ).toBe(true)

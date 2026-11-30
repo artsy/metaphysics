@@ -29,6 +29,19 @@ export const CRMContactListSortEnum = new GraphQLEnumType({
   },
 })
 
+export const CRMContactListColorEnum = new GraphQLEnumType({
+  name: "CRMContactListColor",
+  description: "Color of a CRM contact list",
+  values: {
+    AMBER: { value: "amber" },
+    CYAN: { value: "cyan" },
+    GREEN: { value: "green" },
+    INDIGO: { value: "indigo" },
+    RED: { value: "red" },
+    VIOLET: { value: "violet" },
+  },
+})
+
 // A named group of a partner's CRM contacts, shown as a "segment" of the
 // Clients list in ArtOS. Contacts are added and removed by hand.
 export const CRMContactListType = new GraphQLObjectType<any, ResolverContext>({
@@ -41,6 +54,10 @@ export const CRMContactListType = new GraphQLObjectType<any, ResolverContext>({
     },
     name: { type: new GraphQLNonNull(GraphQLString) },
     description: { type: GraphQLString },
+    color: {
+      type: CRMContactListColorEnum,
+      description: "Null when no color was chosen",
+    },
     contactsCount: {
       type: GraphQLInt,
       description:
