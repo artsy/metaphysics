@@ -6,9 +6,12 @@ import {
   GraphQLObjectType,
   GraphQLString,
 } from "graphql"
+import { chunk } from "lodash"
 import { PartnerType } from "schema/v2/partner/partner"
 import { StringList } from "schema/v2/partner/partnerPermissionGrant"
 import { ResolverContext } from "types/graphql"
+
+const GRAVITY_MAX_PAGE_SIZE = 100
 
 const ArtOSPermissionSourceEnum = new GraphQLEnumType({
   name: "ArtOSPermissionSource",
@@ -57,9 +60,12 @@ export const ArtOSPartnersField: GraphQLFieldConfig<void, ResolverContext> = {
     const grants = await mePartnerPermissionGrantsLoader()
     if (grants.length === 0) return []
 
-    // One call for every partner; a partner that no longer exists is left out.
     const ids = grants.map(({ partner_id }) => partner_id)
-    const { body } = await partnersLoader({ id: ids, size: ids.length })
-    return body
+    const pages = await Promise.all(
+      chunk(ids, GRAVITY_MAX_PAGE_SIZE).map((page) =>
+        partnersLoader({ id: page, size: page.length })
+      )
+    )
+    return pages.flatMap(({ body }) => body)
   },
 }

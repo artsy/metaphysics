@@ -53,7 +53,7 @@ export const deletePartnerPermissionGrantMutation = mutationWithClientMutationId
   ResolverContext
 >({
   name: "DeletePartnerPermissionGrant",
-  description: "Remove a user's ArtOS access to a partner.",
+  description: "Remove a user’s ArtOS access to a partner.",
   inputFields: {
     grantID: { type: new GraphQLNonNull(GraphQLString) },
   },

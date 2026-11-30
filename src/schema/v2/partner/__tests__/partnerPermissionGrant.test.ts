@@ -163,6 +163,38 @@ describe("Me ArtOS access", () => {
     ])
   })
 
+  it("looks partners up in pages Gravity allows", async () => {
+    const ids = Array.from({ length: 101 }, (_, i) => `partner-${i}`)
+    const partnersLoader = jest.fn(({ id }) =>
+      Promise.resolve({
+        body: id.map((_id) => ({ _id, id: _id })),
+        headers: {},
+      })
+    )
+
+    const result = await runAuthenticatedQuery(
+      `{ me { artosPartners { internalID } } }`,
+      {
+        meLoader: jest.fn().mockResolvedValue({ id: "me" }),
+        mePartnerPermissionGrantsLoader: jest
+          .fn()
+          .mockResolvedValue(ids.map((partner_id) => ({ partner_id }))),
+        partnersLoader,
+      }
+    )
+
+    expect(partnersLoader).toHaveBeenCalledTimes(2)
+    expect(partnersLoader).toHaveBeenCalledWith({
+      id: ids.slice(0, 100),
+      size: 100,
+    })
+    expect(partnersLoader).toHaveBeenCalledWith({
+      id: ["partner-100"],
+      size: 1,
+    })
+    expect(result.me.artosPartners).toHaveLength(101)
+  })
+
   it("lists no partners for a user without grants", async () => {
     const partnersLoader = jest.fn()
 

@@ -27892,7 +27892,7 @@ type Mutation {
   ): DeletePartnerLocationMutationPayload
 
   """
-  Remove a user's ArtOS access to a partner.
+  Remove a user’s ArtOS access to a partner.
   """
   deletePartnerPermissionGrant(
     input: DeletePartnerPermissionGrantInput!
@@ -33192,7 +33192,7 @@ type PartnerPermissionGrant {
   partnerID: String!
 
   """
-  The grant's own permissions, when it has no preset.
+  The grant’s own permissions, when it has no preset.
   """
   permissions: [String!]
   preset: PartnerPermissionPreset
@@ -36421,7 +36421,7 @@ type Query {
   partnerConversionTemplates: [String!]
 
   """
-  The presets that can be granted on a partner. Requires access to the partner's grants.
+  The presets that can be granted on a partner. Requires access to the partner’s grants.
   """
   partnerPermissionPresets(partnerID: String!): [PartnerPermissionPreset!]!
 
@@ -47716,7 +47716,7 @@ type Viewer {
   partnerConversionTemplates: [String!]
 
   """
-  The presets that can be granted on a partner. Requires access to the partner's grants.
+  The presets that can be granted on a partner. Requires access to the partner’s grants.
   """
   partnerPermissionPresets(partnerID: String!): [PartnerPermissionPreset!]!
 

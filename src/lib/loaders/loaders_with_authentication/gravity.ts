@@ -548,11 +548,6 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "POST" }
     ),
-    createPartnerPermissionGrantLoader: gravityLoader(
-      "partner_permission_grant",
-      {},
-      { method: "POST" }
-    ),
     createPartnerLocationDaySchedulesLoader: gravityLoader<
       any,
       { partnerId: string; locationId: string }
@@ -564,6 +559,11 @@ export default (accessToken, userID, opts) => {
     ),
     createPartnerOfferLoader: gravityLoader(
       "partner_offer",
+      {},
+      { method: "POST" }
+    ),
+    createPartnerPermissionGrantLoader: gravityLoader(
+      "partner_permission_grant",
       {},
       { method: "POST" }
     ),

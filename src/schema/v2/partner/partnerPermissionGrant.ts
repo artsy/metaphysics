@@ -73,7 +73,7 @@ export const PartnerPermissionGrantType = new GraphQLObjectType<
     },
     permissions: {
       type: new GraphQLList(new GraphQLNonNull(GraphQLString)),
-      description: "The grant's own permissions, when it has no preset.",
+      description: "The grant’s own permissions, when it has no preset.",
     },
     preset: {
       type: PartnerPermissionPresetType,
@@ -83,7 +83,6 @@ export const PartnerPermissionGrantType = new GraphQLObjectType<
         { partnerPermissionPresetsLoader }
       ) => {
         if (!preset_key || !partnerPermissionPresetsLoader) return null
-        // The loader caches per request, so a page of grants makes one call.
         const presets = await partnerPermissionPresetsLoader({ partner_id })
         return presets.find(({ key }) => key === preset_key) ?? null
       },
@@ -143,7 +142,7 @@ export const PartnerPermissionPresetsField: GraphQLFieldConfig<
   { partnerID: string }
 > = {
   description:
-    "The presets that can be granted on a partner. Requires access to the partner's grants.",
+    "The presets that can be granted on a partner. Requires access to the partner’s grants.",
   type: new GraphQLNonNull(
     new GraphQLList(new GraphQLNonNull(PartnerPermissionPresetType))
   ),
