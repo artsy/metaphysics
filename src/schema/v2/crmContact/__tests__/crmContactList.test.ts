@@ -205,6 +205,19 @@ describe("CRM contact list mutations", () => {
     expect(updateCrmContactListLoader.mock.calls[1][1].color).toBeNull()
   })
 
+  it("leaves color out of the update when it is omitted", async () => {
+    const updateCrmContactListLoader = jest.fn().mockResolvedValue(gravityList)
+
+    await runAuthenticatedQuery(
+      `mutation {
+        updateCRMContactList(input: { id: "list-1", name: "Top" }) { clientMutationId }
+      }`,
+      { updateCrmContactListLoader }
+    )
+
+    expect(updateCrmContactListLoader.mock.calls[0][1].color).toBeUndefined()
+  })
+
   it("returns a failure for a duplicate name", async () => {
     const createCrmContactListLoader = jest.fn().mockRejectedValue(
       new HTTPError("Gravity error", 400, {
