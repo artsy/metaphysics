@@ -170,7 +170,7 @@ describe("CRM contact list mutations", () => {
 
     await runAuthenticatedQuery(
       `mutation {
-        createCRMContactList(input: { partnerID: "partner-1", name: "VIP", color: ORANGE }) {
+        createCRMContactList(input: { partnerID: "partner-1", name: "VIP", color: AMBER }) {
           ${listFields}
         }
       }`,
@@ -178,7 +178,7 @@ describe("CRM contact list mutations", () => {
     )
 
     expect(createCrmContactListLoader).toHaveBeenCalledWith(
-      expect.objectContaining({ color: "orange" })
+      expect.objectContaining({ color: "amber" })
     )
   })
 

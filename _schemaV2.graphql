@@ -8905,12 +8905,12 @@ type CRMContactList {
 Color of a CRM contact list
 """
 enum CRMContactListColor {
-  BLUE
+  AMBER
+  CYAN
   GREEN
-  MONO
-  ORANGE
+  INDIGO
   RED
-  YELLOW
+  VIOLET
 }
 
 """

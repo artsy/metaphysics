@@ -33,12 +33,12 @@ export const CRMContactListColorEnum = new GraphQLEnumType({
   name: "CRMContactListColor",
   description: "Color of a CRM contact list",
   values: {
-    BLUE: { value: "blue" },
+    AMBER: { value: "amber" },
+    CYAN: { value: "cyan" },
     GREEN: { value: "green" },
-    MONO: { value: "mono" },
-    ORANGE: { value: "orange" },
+    INDIGO: { value: "indigo" },
     RED: { value: "red" },
-    YELLOW: { value: "yellow" },
+    VIOLET: { value: "violet" },
   },
 })
 
