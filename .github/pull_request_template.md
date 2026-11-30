@@ -1,4 +1,4 @@
-Jira: https://artsyproduct.atlassian.net/browse/<KEY>
+This PR resolves [] <!-- eg [PROJECT-XXXX] -->
 
 ## What changed
 
