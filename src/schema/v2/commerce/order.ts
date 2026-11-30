@@ -25,6 +25,7 @@ import {
   buyerDetailsField,
   buyerProfileField,
   commerceAmount,
+  commerceConnectionArgs,
   conversationField,
   creditCardField,
   isInquiryOrderField,
@@ -34,124 +35,111 @@ import {
 import { CommerceLineItemConnectionType } from "./lineItem"
 import { CommerceOfferConnectionType, CommerceOfferType } from "./offer"
 
+// Fields every order has. CommerceBuyOrder and CommerceOfferOrder add their
+// own on top.
+const commerceOrderFields = () => ({
+  artsyCollectsTaxes: {
+    type: GraphQLBoolean,
+    description:
+      "Whether Artsy collects taxes (e.g., sales tax or VAT) on this order.",
+  },
+  artsyRemitsTaxes: { type: GraphQLBoolean },
+  artsyTotal: commerceAmount("artsyTotal"),
+  artsyTotalCents: { type: GraphQLInt },
+  artworkDetails: { type: GraphQLString },
+  availablePaymentMethods: {
+    type: new GraphQLNonNull(
+      new GraphQLList(new GraphQLNonNull(CommercePaymentMethodEnumType))
+    ),
+  },
+  bankAccountId: { type: GraphQLString },
+  buyer: { type: new GraphQLNonNull(CommerceOrderPartyUnionType) },
+  buyerDetails: buyerDetailsField,
+  buyerPhoneNumber: { type: GraphQLString },
+  buyerPhoneNumberCountryCode: { type: GraphQLString },
+  buyerProfile: buyerProfileField,
+  buyerTotal: commerceAmount("buyerTotal"),
+  buyerTotalCents: { type: GraphQLInt },
+  code: { type: new GraphQLNonNull(GraphQLString) },
+  commissionFee: commerceAmount("commissionFee"),
+  commissionFeeCents: { type: GraphQLInt },
+  commissionRate: { type: GraphQLFloat },
+  conditionsOfSale: { type: GraphQLString },
+  createdAt: date(undefined, true),
+  creditCard: creditCardField,
+  creditCardId: { type: GraphQLString },
+  creditCardWalletType: { type: GraphQLString },
+  currencyCode: { type: new GraphQLNonNull(GraphQLString) },
+  displayCommissionRate: { type: GraphQLString },
+  displayState: {
+    type: new GraphQLNonNull(CommerceOrderDisplayStateEnumType),
+  },
+  id: { type: new GraphQLNonNull(GraphQLID) },
+  impulseConversationId: { type: GraphQLString },
+  internalID: { type: new GraphQLNonNull(GraphQLID) },
+  itemsTotal: commerceAmount("itemsTotal"),
+  itemsTotalCents: {
+    type: GraphQLInt,
+    description:
+      "Item total in cents, for Offer Orders this field reflects current offer",
+  },
+  lastApprovedAt: date(),
+  lastSubmittedAt: date(),
+  lastTransactionFailed: { type: GraphQLBoolean },
+  lastTransactionFailureCode: { type: GraphQLString },
+  lineItems: {
+    type: CommerceLineItemConnectionType,
+    args: commerceConnectionArgs,
+  },
+  mode: { type: CommerceOrderModeEnumType },
+  orderHistory: {
+    type: new GraphQLNonNull(
+      new GraphQLList(new GraphQLNonNull(CommerceOrderEventUnionType))
+    ),
+  },
+  orderUpdateState: { type: GraphQLString },
+  paymentMethod: { type: CommercePaymentMethodEnumType },
+  paymentMethodDetails: paymentMethodDetailsField,
+  paymentSet: { type: new GraphQLNonNull(GraphQLBoolean) },
+  requestedFulfillment: { type: CommerceRequestedFulfillmentUnionType },
+  requireIdentityVerification: {
+    type: new GraphQLNonNull(GraphQLBoolean),
+    description:
+      "Whether the buyer needs to complete identity verification to make this purchase.",
+  },
+  seller: { type: new GraphQLNonNull(CommerceOrderPartyUnionType) },
+  sellerDetails: sellerDetailsField,
+  sellerTotal: commerceAmount("sellerTotal"),
+  sellerTotalCents: { type: GraphQLInt },
+  shippingRadius: { type: GraphQLString },
+  shippingTotal: commerceAmount("shippingTotal"),
+  shippingTotalCents: { type: GraphQLInt },
+  source: { type: new GraphQLNonNull(CommerceOrderSourceEnumType) },
+  state: { type: new GraphQLNonNull(CommerceOrderStateEnumType) },
+  stateExpiresAt: date(),
+  stateReason: { type: GraphQLString },
+  stateUpdatedAt: date(),
+  stripeConfirmationToken: { type: GraphQLString },
+  taxTotal: commerceAmount("taxTotal"),
+  taxTotalCents: { type: GraphQLInt },
+  taxTypes: {
+    type: new GraphQLNonNull(
+      new GraphQLList(new GraphQLNonNull(CommerceTaxTypeEnumType))
+    ),
+  },
+  totalListPrice: commerceAmount("totalListPrice"),
+  totalListPriceCents: { type: new GraphQLNonNull(GraphQLInt) },
+  transactionFee: commerceAmount("transactionFee"),
+  transactionFeeCents: { type: GraphQLInt },
+  updatedAt: date(undefined, true),
+})
+
 export const CommerceBuyOrderType = new GraphQLObjectType({
   name: "CommerceBuyOrder",
   interfaces: () => [CommerceOrderType],
   fields: () => ({
-    artsyCollectsTaxes: {
-      type: GraphQLBoolean,
-      description:
-        "Whether Artsy collects taxes (e.g., sales tax or VAT) on this order.",
-    },
-    artsyRemitsTaxes: { type: GraphQLBoolean },
-    artsyTotal: commerceAmount("artsyTotal"),
-    artsyTotalCents: { type: GraphQLInt },
-    artworkDetails: { type: GraphQLString },
-    availablePaymentMethods: {
-      type: new GraphQLNonNull(
-        new GraphQLList(new GraphQLNonNull(CommercePaymentMethodEnumType))
-      ),
-    },
-    bankAccountId: { type: GraphQLString },
-    buyer: { type: new GraphQLNonNull(CommerceOrderPartyUnionType) },
-    buyerDetails: buyerDetailsField,
-    buyerPhoneNumber: { type: GraphQLString },
-    buyerPhoneNumberCountryCode: { type: GraphQLString },
-    buyerProfile: buyerProfileField,
-    buyerTotal: commerceAmount("buyerTotal"),
-    buyerTotalCents: { type: GraphQLInt },
-    code: { type: new GraphQLNonNull(GraphQLString) },
-    commissionFee: commerceAmount("commissionFee"),
-    commissionFeeCents: { type: GraphQLInt },
-    commissionRate: { type: GraphQLFloat },
-    conditionsOfSale: { type: GraphQLString },
+    ...commerceOrderFields(),
     conversation: conversationField,
-    createdAt: date(undefined, true),
-    creditCard: creditCardField,
-    creditCardId: { type: GraphQLString },
-    creditCardWalletType: { type: GraphQLString },
-    currencyCode: { type: new GraphQLNonNull(GraphQLString) },
-    displayCommissionRate: { type: GraphQLString },
-    displayState: {
-      type: new GraphQLNonNull(CommerceOrderDisplayStateEnumType),
-    },
-    id: { type: new GraphQLNonNull(GraphQLID) },
-    impulseConversationId: { type: GraphQLString },
-    internalID: { type: new GraphQLNonNull(GraphQLID) },
-    itemsTotal: commerceAmount("itemsTotal"),
-    itemsTotalCents: {
-      type: GraphQLInt,
-      description:
-        "Item total in cents, for Offer Orders this field reflects current offer",
-    },
-    lastApprovedAt: date(),
-    lastSubmittedAt: date(),
-    lastTransactionFailed: { type: GraphQLBoolean },
-    lastTransactionFailureCode: { type: GraphQLString },
-    lineItems: {
-      type: CommerceLineItemConnectionType,
-      args: {
-        after: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come after the specified cursor.",
-        },
-        before: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come before the specified cursor.",
-        },
-        first: {
-          type: GraphQLInt,
-          description: "Returns the first _n_ elements from the list.",
-        },
-        last: {
-          type: GraphQLInt,
-          description: "Returns the last _n_ elements from the list.",
-        },
-      },
-    },
-    mode: { type: CommerceOrderModeEnumType },
-    orderHistory: {
-      type: new GraphQLNonNull(
-        new GraphQLList(new GraphQLNonNull(CommerceOrderEventUnionType))
-      ),
-    },
-    orderUpdateState: { type: GraphQLString },
-    paymentMethod: { type: CommercePaymentMethodEnumType },
-    paymentMethodDetails: paymentMethodDetailsField,
-    paymentSet: { type: new GraphQLNonNull(GraphQLBoolean) },
-    requestedFulfillment: { type: CommerceRequestedFulfillmentUnionType },
-    requireIdentityVerification: {
-      type: new GraphQLNonNull(GraphQLBoolean),
-      description:
-        "Whether the buyer needs to complete identity verification to make this purchase.",
-    },
-    seller: { type: new GraphQLNonNull(CommerceOrderPartyUnionType) },
-    sellerDetails: sellerDetailsField,
-    sellerTotal: commerceAmount("sellerTotal"),
-    sellerTotalCents: { type: GraphQLInt },
-    shippingRadius: { type: GraphQLString },
-    shippingTotal: commerceAmount("shippingTotal"),
-    shippingTotalCents: { type: GraphQLInt },
-    source: { type: new GraphQLNonNull(CommerceOrderSourceEnumType) },
-    state: { type: new GraphQLNonNull(CommerceOrderStateEnumType) },
-    stateExpiresAt: date(),
-    stateReason: { type: GraphQLString },
-    stateUpdatedAt: date(),
-    stripeConfirmationToken: { type: GraphQLString },
-    taxTotal: commerceAmount("taxTotal"),
-    taxTotalCents: { type: GraphQLInt },
-    taxTypes: {
-      type: new GraphQLNonNull(
-        new GraphQLList(new GraphQLNonNull(CommerceTaxTypeEnumType))
-      ),
-    },
-    totalListPrice: commerceAmount("totalListPrice"),
-    totalListPriceCents: { type: new GraphQLNonNull(GraphQLInt) },
-    transactionFee: commerceAmount("transactionFee"),
-    transactionFeeCents: { type: GraphQLInt },
-    updatedAt: date(undefined, true),
   }),
 })
 
@@ -175,155 +163,26 @@ export const CommerceOfferOrderType = new GraphQLObjectType({
   name: "CommerceOfferOrder",
   interfaces: () => [CommerceOrderType],
   fields: () => ({
-    artsyCollectsTaxes: {
-      type: GraphQLBoolean,
-      description:
-        "Whether Artsy collects taxes (e.g., sales tax or VAT) on this order.",
-    },
-    artsyRemitsTaxes: { type: GraphQLBoolean },
-    artsyTotal: commerceAmount("artsyTotal"),
-    artsyTotalCents: { type: GraphQLInt },
-    artworkDetails: { type: GraphQLString },
-    availablePaymentMethods: {
-      type: new GraphQLNonNull(
-        new GraphQLList(new GraphQLNonNull(CommercePaymentMethodEnumType))
-      ),
-    },
+    ...commerceOrderFields(),
     awaitingResponseFrom: { type: CommerceOrderParticipantEnumType },
-    bankAccountId: { type: GraphQLString },
-    buyer: { type: new GraphQLNonNull(CommerceOrderPartyUnionType) },
     buyerAction: {
       type: CommerceBuyerOfferActionEnumType,
       description:
         "Type of action buyer needs to perform in response to the offer",
     },
-    buyerDetails: buyerDetailsField,
-    buyerPhoneNumber: { type: GraphQLString },
-    buyerPhoneNumberCountryCode: { type: GraphQLString },
-    buyerProfile: buyerProfileField,
-    buyerTotal: commerceAmount("buyerTotal"),
-    buyerTotalCents: { type: GraphQLInt },
-    code: { type: new GraphQLNonNull(GraphQLString) },
-    commissionFee: commerceAmount("commissionFee"),
-    commissionFeeCents: { type: GraphQLInt },
-    commissionRate: { type: GraphQLFloat },
-    conditionsOfSale: { type: GraphQLString },
     conversation: conversationField,
-    createdAt: date(undefined, true),
-    creditCard: creditCardField,
-    creditCardId: { type: GraphQLString },
-    creditCardWalletType: { type: GraphQLString },
-    currencyCode: { type: new GraphQLNonNull(GraphQLString) },
-    displayCommissionRate: { type: GraphQLString },
-    displayState: {
-      type: new GraphQLNonNull(CommerceOrderDisplayStateEnumType),
-    },
-    id: { type: new GraphQLNonNull(GraphQLID) },
-    impulseConversationId: { type: GraphQLString },
-    internalID: { type: new GraphQLNonNull(GraphQLID) },
     isInquiryOrder: isInquiryOrderField,
-    itemsTotal: commerceAmount("itemsTotal"),
-    itemsTotalCents: {
-      type: GraphQLInt,
-      description:
-        "Item total in cents, for Offer Orders this field reflects current offer",
-    },
-    lastApprovedAt: date(),
     lastOffer: { type: CommerceOfferType, description: "Last submitted offer" },
-    lastSubmittedAt: date(),
-    lastTransactionFailed: { type: GraphQLBoolean },
-    lastTransactionFailureCode: { type: GraphQLString },
-    lineItems: {
-      type: CommerceLineItemConnectionType,
-      args: {
-        after: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come after the specified cursor.",
-        },
-        before: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come before the specified cursor.",
-        },
-        first: {
-          type: GraphQLInt,
-          description: "Returns the first _n_ elements from the list.",
-        },
-        last: {
-          type: GraphQLInt,
-          description: "Returns the last _n_ elements from the list.",
-        },
-      },
-    },
-    mode: { type: CommerceOrderModeEnumType },
     myLastOffer: { type: CommerceOfferType },
     offers: {
       type: CommerceOfferConnectionType,
       args: {
-        after: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come after the specified cursor.",
-        },
-        before: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come before the specified cursor.",
-        },
-        first: {
-          type: GraphQLInt,
-          description: "Returns the first _n_ elements from the list.",
-        },
+        ...commerceConnectionArgs,
         fromId: { type: GraphQLString },
         fromType: { type: GraphQLString },
-        last: {
-          type: GraphQLInt,
-          description: "Returns the last _n_ elements from the list.",
-        },
       },
     },
     offerTotal: commerceAmount("offerTotal"),
-    orderHistory: {
-      type: new GraphQLNonNull(
-        new GraphQLList(new GraphQLNonNull(CommerceOrderEventUnionType))
-      ),
-    },
-    orderUpdateState: { type: GraphQLString },
-    paymentMethod: { type: CommercePaymentMethodEnumType },
-    paymentMethodDetails: paymentMethodDetailsField,
-    paymentSet: { type: new GraphQLNonNull(GraphQLBoolean) },
-    requestedFulfillment: { type: CommerceRequestedFulfillmentUnionType },
-    requireIdentityVerification: {
-      type: new GraphQLNonNull(GraphQLBoolean),
-      description:
-        "Whether the buyer needs to complete identity verification to make this purchase.",
-    },
-    seller: { type: new GraphQLNonNull(CommerceOrderPartyUnionType) },
-    sellerDetails: sellerDetailsField,
-    sellerTotal: commerceAmount("sellerTotal"),
-    sellerTotalCents: { type: GraphQLInt },
-    shippingRadius: { type: GraphQLString },
-    shippingTotal: commerceAmount("shippingTotal"),
-    shippingTotalCents: { type: GraphQLInt },
-    source: { type: new GraphQLNonNull(CommerceOrderSourceEnumType) },
-    state: { type: new GraphQLNonNull(CommerceOrderStateEnumType) },
-    stateExpiresAt: date(),
-    stateReason: { type: GraphQLString },
-    stateUpdatedAt: date(),
-    stripeConfirmationToken: { type: GraphQLString },
-    taxTotal: commerceAmount("taxTotal"),
-    taxTotalCents: { type: GraphQLInt },
-    taxTypes: {
-      type: new GraphQLNonNull(
-        new GraphQLList(new GraphQLNonNull(CommerceTaxTypeEnumType))
-      ),
-    },
-    totalListPrice: commerceAmount("totalListPrice"),
-    totalListPriceCents: { type: new GraphQLNonNull(GraphQLInt) },
-    transactionFee: commerceAmount("transactionFee"),
-    transactionFeeCents: { type: GraphQLInt },
-    updatedAt: date(undefined, true),
   }),
 })
 
@@ -340,121 +199,7 @@ export const CommerceOrderType = new GraphQLInterfaceType({
   name: "CommerceOrder",
   description: "Order",
   resolveType: ({ __typename }) => __typename,
-  fields: () => ({
-    artsyCollectsTaxes: {
-      type: GraphQLBoolean,
-      description:
-        "Whether Artsy collects taxes (e.g., sales tax or VAT) on this order.",
-    },
-    artsyRemitsTaxes: { type: GraphQLBoolean },
-    artsyTotal: commerceAmount("artsyTotal"),
-    artsyTotalCents: { type: GraphQLInt },
-    artworkDetails: { type: GraphQLString },
-    availablePaymentMethods: {
-      type: new GraphQLNonNull(
-        new GraphQLList(new GraphQLNonNull(CommercePaymentMethodEnumType))
-      ),
-    },
-    bankAccountId: { type: GraphQLString },
-    buyer: { type: new GraphQLNonNull(CommerceOrderPartyUnionType) },
-    buyerDetails: buyerDetailsField,
-    buyerPhoneNumber: { type: GraphQLString },
-    buyerPhoneNumberCountryCode: { type: GraphQLString },
-    buyerProfile: buyerProfileField,
-    buyerTotal: commerceAmount("buyerTotal"),
-    buyerTotalCents: { type: GraphQLInt },
-    code: { type: new GraphQLNonNull(GraphQLString) },
-    commissionFee: commerceAmount("commissionFee"),
-    commissionFeeCents: { type: GraphQLInt },
-    commissionRate: { type: GraphQLFloat },
-    conditionsOfSale: { type: GraphQLString },
-    createdAt: date(undefined, true),
-    creditCard: creditCardField,
-    creditCardId: { type: GraphQLString },
-    creditCardWalletType: { type: GraphQLString },
-    currencyCode: { type: new GraphQLNonNull(GraphQLString) },
-    displayCommissionRate: { type: GraphQLString },
-    displayState: {
-      type: new GraphQLNonNull(CommerceOrderDisplayStateEnumType),
-    },
-    id: { type: new GraphQLNonNull(GraphQLID) },
-    impulseConversationId: { type: GraphQLString },
-    internalID: { type: new GraphQLNonNull(GraphQLID) },
-    itemsTotal: commerceAmount("itemsTotal"),
-    itemsTotalCents: {
-      type: GraphQLInt,
-      description:
-        "Item total in cents, for Offer Orders this field reflects current offer",
-    },
-    lastApprovedAt: date(),
-    lastSubmittedAt: date(),
-    lastTransactionFailed: { type: GraphQLBoolean },
-    lastTransactionFailureCode: { type: GraphQLString },
-    lineItems: {
-      type: CommerceLineItemConnectionType,
-      args: {
-        after: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come after the specified cursor.",
-        },
-        before: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come before the specified cursor.",
-        },
-        first: {
-          type: GraphQLInt,
-          description: "Returns the first _n_ elements from the list.",
-        },
-        last: {
-          type: GraphQLInt,
-          description: "Returns the last _n_ elements from the list.",
-        },
-      },
-    },
-    mode: { type: CommerceOrderModeEnumType },
-    orderHistory: {
-      type: new GraphQLNonNull(
-        new GraphQLList(new GraphQLNonNull(CommerceOrderEventUnionType))
-      ),
-    },
-    orderUpdateState: { type: GraphQLString },
-    paymentMethod: { type: CommercePaymentMethodEnumType },
-    paymentMethodDetails: paymentMethodDetailsField,
-    paymentSet: { type: new GraphQLNonNull(GraphQLBoolean) },
-    requestedFulfillment: { type: CommerceRequestedFulfillmentUnionType },
-    requireIdentityVerification: {
-      type: new GraphQLNonNull(GraphQLBoolean),
-      description:
-        "Whether the buyer needs to complete identity verification to make this purchase.",
-    },
-    seller: { type: new GraphQLNonNull(CommerceOrderPartyUnionType) },
-    sellerDetails: sellerDetailsField,
-    sellerTotal: commerceAmount("sellerTotal"),
-    sellerTotalCents: { type: GraphQLInt },
-    shippingRadius: { type: GraphQLString },
-    shippingTotal: commerceAmount("shippingTotal"),
-    shippingTotalCents: { type: GraphQLInt },
-    source: { type: new GraphQLNonNull(CommerceOrderSourceEnumType) },
-    state: { type: new GraphQLNonNull(CommerceOrderStateEnumType) },
-    stateExpiresAt: date(),
-    stateReason: { type: GraphQLString },
-    stateUpdatedAt: date(),
-    stripeConfirmationToken: { type: GraphQLString },
-    taxTotal: commerceAmount("taxTotal"),
-    taxTotalCents: { type: GraphQLInt },
-    taxTypes: {
-      type: new GraphQLNonNull(
-        new GraphQLList(new GraphQLNonNull(CommerceTaxTypeEnumType))
-      ),
-    },
-    totalListPrice: commerceAmount("totalListPrice"),
-    totalListPriceCents: { type: new GraphQLNonNull(GraphQLInt) },
-    transactionFee: commerceAmount("transactionFee"),
-    transactionFeeCents: { type: GraphQLInt },
-    updatedAt: date(undefined, true),
-  }),
+  fields: commerceOrderFields,
 })
 
 export const CommerceOrderConnectionWithTotalCountType = new GraphQLObjectType({

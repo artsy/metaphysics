@@ -14,6 +14,7 @@ import {
   artworkOrEditionSetField,
   artworkVersionField,
   commerceAmount,
+  commerceConnectionArgs,
 } from "./fields"
 import { CommerceOrderType, CommercePageInfoType } from "./order"
 
@@ -81,26 +82,7 @@ export const CommerceLineItemType = new GraphQLObjectType({
     editionSetId: { type: GraphQLString },
     fulfillments: {
       type: CommerceFulfillmentConnectionType,
-      args: {
-        after: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come after the specified cursor.",
-        },
-        before: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come before the specified cursor.",
-        },
-        first: {
-          type: GraphQLInt,
-          description: "Returns the first _n_ elements from the list.",
-        },
-        last: {
-          type: GraphQLInt,
-          description: "Returns the last _n_ elements from the list.",
-        },
-      },
+      args: commerceConnectionArgs,
     },
     id: { type: new GraphQLNonNull(GraphQLID) },
     internalID: { type: new GraphQLNonNull(GraphQLID) },
@@ -117,26 +99,7 @@ export const CommerceLineItemType = new GraphQLObjectType({
     shipment: { type: CommerceShipmentType },
     shippingQuoteOptions: {
       type: CommerceShippingQuoteConnectionType,
-      args: {
-        after: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come after the specified cursor.",
-        },
-        before: {
-          type: GraphQLString,
-          description:
-            "Returns the elements in the list that come before the specified cursor.",
-        },
-        first: {
-          type: GraphQLInt,
-          description: "Returns the first _n_ elements from the list.",
-        },
-        last: {
-          type: GraphQLInt,
-          description: "Returns the last _n_ elements from the list.",
-        },
-      },
+      args: commerceConnectionArgs,
     },
     shippingTotal: commerceAmount("shippingTotal"),
     shippingTotalCents: { type: GraphQLInt },

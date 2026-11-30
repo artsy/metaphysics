@@ -46,6 +46,28 @@ export const commerceAmount = (name: string): CommerceField => ({
     amount(() => parent[`${name}Cents`]).resolve(parent, args),
 })
 
+/** Relay pagination args, as Exchange declares them on its connections. */
+export const commerceConnectionArgs = {
+  after: {
+    type: GraphQLString,
+    description:
+      "Returns the elements in the list that come after the specified cursor.",
+  },
+  before: {
+    type: GraphQLString,
+    description:
+      "Returns the elements in the list that come before the specified cursor.",
+  },
+  first: {
+    type: GraphQLInt,
+    description: "Returns the first _n_ elements from the list.",
+  },
+  last: {
+    type: GraphQLInt,
+    description: "Returns the last _n_ elements from the list.",
+  },
+}
+
 // CommerceUser / CommercePartner → MP's User / Partner
 const partyDetailsField = (from: string): CommerceField => ({
   type: OrderPartyUnionType,

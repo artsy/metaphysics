@@ -59,12 +59,16 @@ const schema = new GraphQLSchema({
     fields: {
       order: {
         type: CommerceOrderType,
-        resolve: () => orderFromRest(restOrder),
+        resolve: (_root, _args, { restOrderOverrides }) =>
+          orderFromRest({ ...restOrder, ...restOrderOverrides }),
       },
     },
   }),
   types: commerceTypes,
 })
+
+const run = (source: string, contextValue: Record<string, unknown> = context) =>
+  graphql({ schema, source, contextValue })
 
 const context = {
   artworkLoader: jest.fn(async () => ({
@@ -148,11 +152,7 @@ it("resolves an order mapped from Exchange REST", async () => {
     }
   `
 
-  const { data, errors } = await graphql({
-    schema,
-    source: query,
-    contextValue: context,
-  })
+  const { data, errors } = await run(query)
 
   expect(errors).toBeUndefined()
   expect(data!.order).toEqual({
@@ -192,4 +192,73 @@ it("resolves an order mapped from Exchange REST", async () => {
       fromDetails: { __typename: "Partner" },
     },
   })
+})
+
+describe("paymentMethodDetails", () => {
+  const query = gql`
+    {
+      order {
+        paymentMethodDetails {
+          __typename
+          ... on BankAccount {
+            last4
+          }
+          ... on WireTransfer {
+            isManualPayment
+          }
+        }
+      }
+    }
+  `
+
+  it("resolves a bank account", async () => {
+    const { data, errors } = await run(query, {
+      ...context,
+      bankAccountLoader: jest.fn(async () => ({
+        id: "bank-id",
+        last4: "6789",
+      })),
+      restOrderOverrides: {
+        bank_account_id: "bank-id",
+        payment_method: "us_bank_account",
+      },
+    })
+
+    expect(errors).toBeUndefined()
+    expect((data!.order as any).paymentMethodDetails).toEqual({
+      __typename: "BankAccount",
+      last4: "6789",
+    })
+  })
+
+  it("resolves a wire transfer", async () => {
+    const { data, errors } = await run(query, {
+      ...context,
+      restOrderOverrides: { payment_method: "wire_transfer" },
+    })
+
+    expect(errors).toBeUndefined()
+    expect((data!.order as any).paymentMethodDetails).toEqual({
+      __typename: "WireTransfer",
+      isManualPayment: true,
+    })
+  })
+})
+
+it("returns null buyerDetails without a userByIDLoader", async () => {
+  const { data, errors } = await run(
+    gql`
+      {
+        order {
+          buyerDetails {
+            __typename
+          }
+        }
+      }
+    `,
+    { ...context, userByIDLoader: undefined }
+  )
+
+  expect(errors).toBeUndefined()
+  expect((data!.order as any).buyerDetails).toBeNull()
 })
