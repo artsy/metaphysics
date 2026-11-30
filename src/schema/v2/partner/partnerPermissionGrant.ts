@@ -78,13 +78,14 @@ export const PartnerPermissionGrantType = new GraphQLObjectType<
     preset: {
       type: PartnerPermissionPresetType,
       resolve: async (
-        { preset_key, partner_id },
+        { preset_key, partner_id, _presets },
         _args,
         { partnerPermissionPresetsLoader }
       ) => {
-        if (!preset_key || !partnerPermissionPresetsLoader) return null
-        const presets = await partnerPermissionPresetsLoader({ partner_id })
-        return presets.find(({ key }) => key === preset_key) ?? null
+        if (!preset_key) return null
+        const presets =
+          _presets ?? (await partnerPermissionPresetsLoader?.({ partner_id }))
+        return presets?.find(({ key }) => key === preset_key) ?? null
       },
     },
     presetKey: {
@@ -111,19 +112,26 @@ export const PartnerPermissionGrantsConnectionField: GraphQLFieldConfig<
   type: partnerPermissionGrantsConnection.connectionType,
   args: pageable({}),
   resolve: async (
-    { id: partnerID },
+    { _id: partnerID },
     args,
-    { partnerPermissionGrantsLoader }
+    { partnerPermissionGrantsLoader, partnerPermissionPresetsLoader }
   ) => {
     if (!partnerPermissionGrantsLoader) return null
 
     const { page, size, offset } = convertConnectionArgsToGravityArgs(args)
-    const { body, headers } = await partnerPermissionGrantsLoader({
+    const { body: grants, headers } = await partnerPermissionGrantsLoader({
       partner_id: partnerID,
       page,
       size,
       total_count: true,
     })
+
+    const presets =
+      partnerPermissionPresetsLoader &&
+      grants.some(({ preset_key }) => preset_key)
+        ? await partnerPermissionPresetsLoader({ partner_id: partnerID })
+        : undefined
+    const body = grants.map((grant) => ({ ...grant, _presets: presets }))
 
     return paginationResolver({
       totalCount: parseInt(headers["x-total-count"] || "0", 10),

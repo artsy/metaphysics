@@ -91,7 +91,7 @@ export const enableArtOSForPartnerMutation = mutationWithClientMutationId<
       if (formattedErr) {
         return { ...formattedErr, _type: "GravityMutationError" }
       } else {
-        throw new Error(error)
+        throw error
       }
     }
   },

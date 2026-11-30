@@ -64,7 +64,9 @@ describe("Partner.permissionGrantsConnection", () => {
     })
 
     const result = await runAuthenticatedQuery(query, {
-      partnerLoader: jest.fn().mockResolvedValue({ id: "partner-1" }),
+      partnerLoader: jest
+        .fn()
+        .mockResolvedValue({ _id: "partner-1-id", id: "partner-1" }),
       partnerPermissionGrantsLoader,
       partnerPermissionPresetsLoader,
     })
@@ -80,10 +82,11 @@ describe("Partner.permissionGrantsConnection", () => {
     })
     expect(connection.edges[1].node.grantedBy).toBeNull()
     expect(partnerPermissionGrantsLoader).toHaveBeenCalledWith(
-      expect.objectContaining({ partner_id: "partner-1", total_count: true })
+      expect.objectContaining({ partner_id: "partner-1-id", total_count: true })
     )
+    expect(partnerPermissionPresetsLoader).toHaveBeenCalledTimes(1)
     expect(partnerPermissionPresetsLoader).toHaveBeenCalledWith({
-      partner_id: "partner-1",
+      partner_id: "partner-1-id",
     })
   })
 })
