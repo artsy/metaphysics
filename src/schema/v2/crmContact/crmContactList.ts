@@ -31,7 +31,7 @@ export const CRMContactListSortEnum = new GraphQLEnumType({
 
 export const CRMContactListColorEnum = new GraphQLEnumType({
   name: "CRMContactListColor",
-  description: "Palette hue of a CRM contact list",
+  description: "Color of a CRM contact list",
   values: {
     BLUE: { value: "blue" },
     GREEN: { value: "green" },

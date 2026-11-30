@@ -8902,7 +8902,7 @@ type CRMContactList {
 }
 
 """
-Palette hue of a CRM contact list
+Color of a CRM contact list
 """
 enum CRMContactListColor {
   BLUE
