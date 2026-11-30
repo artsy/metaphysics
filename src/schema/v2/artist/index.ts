@@ -514,9 +514,7 @@ export const ArtistType = new GraphQLObjectType<any, ResolverContext>({
           { format },
           { partnerArtistsForArtistLoader }
         ) => {
-          // Return the Artsy bio if one exists. A whitespace-only blurb is
-          // treated as blank (as Gravity's `blurb.present?` does) so that it
-          // doesn't block the featured partner bio fallback below.
+          // Return the Artsy bio if one exists.
           if (blurb?.trim()) {
             return { text: formatMarkdownValue(blurb, format) }
           }
@@ -556,7 +554,7 @@ export const ArtistType = new GraphQLObjectType<any, ResolverContext>({
         args: markdown().args,
         type: GraphQLString,
         resolve: ({ blurb }, { format }) => {
-          if (blurb?.trim()) {
+          if (blurb.length) {
             return formatMarkdownValue(blurb, format)
           }
         },

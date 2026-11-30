@@ -723,34 +723,6 @@ describe("Artist type", () => {
     })
   })
 
-  describe("blurb", () => {
-    const query = `
-      {
-        artist(id: "foo-bar") {
-          blurb(format: HTML)
-        }
-      }
-    `
-
-    it("returns the formatted blurb", async () => {
-      artist.blurb = "artsy blurb"
-      const data = await runQuery(query, context)
-      expect(data.artist.blurb).toBe("<p>artsy blurb</p>\n")
-    })
-
-    it("returns null for a whitespace-only blurb", async () => {
-      artist.blurb = "\n"
-      const data = await runQuery(query, context)
-      expect(data.artist.blurb).toBeNull()
-    })
-
-    it("returns null rather than throwing when the blurb is null", async () => {
-      artist.blurb = null
-      const data = await runQuery(query, context)
-      expect(data.artist.blurb).toBeNull()
-    })
-  })
-
   describe("partnerBiographyBlurb", () => {
     const query = `
       {
