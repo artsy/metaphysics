@@ -58,6 +58,31 @@ describe("createPartnerPermissionGrant", () => {
     })
   })
 
+  it("returns the grant with no preset when presets fail to load", async () => {
+    const result = await runAuthenticatedQuery(
+      `mutation {
+        createPartnerPermissionGrant(input: { partnerID: "partner-1", userID: "user-1", presetKey: "editor" }) {
+          partnerPermissionGrantOrError {
+            ... on CreatePartnerPermissionGrantSuccess {
+              partnerPermissionGrant { internalID preset { key } }
+            }
+          }
+        }
+      }`,
+      {
+        createPartnerPermissionGrantLoader: jest.fn().mockResolvedValue(grant),
+        partnerPermissionPresetsLoader: jest
+          .fn()
+          .mockRejectedValue(new Error("Forbidden")),
+      }
+    )
+
+    expect(
+      result.createPartnerPermissionGrant.partnerPermissionGrantOrError
+        .partnerPermissionGrant
+    ).toEqual({ internalID: "grant-1", preset: null })
+  })
+
   it("returns Gravity's validation error", async () => {
     const error = new HTTPError("http://artsy.net - {}", 400, {
       type: "param_error",

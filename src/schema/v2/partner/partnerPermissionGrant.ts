@@ -20,6 +20,19 @@ export const StringList = new GraphQLNonNull(
   new GraphQLList(new GraphQLNonNull(GraphQLString))
 )
 
+const loadPresets = async (
+  partnerPermissionPresetsLoader: ResolverContext["partnerPermissionPresetsLoader"],
+  partnerID: string
+): Promise<{ key: string }[]> => {
+  if (!partnerPermissionPresetsLoader) return []
+  try {
+    return await partnerPermissionPresetsLoader({ partner_id: partnerID })
+  } catch (err) {
+    error("PartnerPermissionGrant: presets", err)
+    return []
+  }
+}
+
 export const PartnerPermissionPresetType = new GraphQLObjectType<
   any,
   ResolverContext
@@ -85,8 +98,9 @@ export const PartnerPermissionGrantType = new GraphQLObjectType<
       ) => {
         if (!preset_key) return null
         const presets =
-          _presets ?? (await partnerPermissionPresetsLoader?.({ partner_id }))
-        return presets?.find(({ key }) => key === preset_key) ?? null
+          _presets ??
+          (await loadPresets(partnerPermissionPresetsLoader, partner_id))
+        return presets.find(({ key }) => key === preset_key) ?? null
       },
     },
     presetKey: {
@@ -127,16 +141,9 @@ export const PartnerPermissionGrantsConnectionField: GraphQLFieldConfig<
       total_count: true,
     })
 
-    const presets =
-      partnerPermissionPresetsLoader &&
-      grants.some(({ preset_key }) => preset_key)
-        ? await partnerPermissionPresetsLoader({
-            partner_id: partnerID,
-          }).catch((err) => {
-            error("permissionGrantsConnection: presets", err)
-            return []
-          })
-        : undefined
+    const presets = grants.some(({ preset_key }) => preset_key)
+      ? await loadPresets(partnerPermissionPresetsLoader, partnerID)
+      : undefined
     const body = grants.map((grant) => ({ ...grant, _presets: presets }))
 
     return paginationResolver({
