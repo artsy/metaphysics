@@ -1643,6 +1643,11 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
             type: PartnerListTypeEnum,
             description: "Filter by list type.",
           },
+          listTypes: {
+            type: new GraphQLList(new GraphQLNonNull(PartnerListTypeEnum)),
+            description:
+              "Filter by any of several list types. Takes precedence over `listType` when both are given.",
+          },
         }),
         resolve: async ({ id }, args, { partnerListsLoader }) => {
           if (!partnerListsLoader) return null
@@ -1658,7 +1663,9 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
             total_count: true,
           }
 
-          if (args.listType) {
+          if (args.listTypes?.length) {
+            gravityArgs.list_types = args.listTypes
+          } else if (args.listType) {
             gravityArgs.list_type = args.listType
           }
 
