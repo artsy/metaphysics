@@ -1,7 +1,7 @@
 import { GraphQLNonNull, GraphQLString } from "graphql"
 import { mutationWithClientMutationId } from "graphql-relay"
 import { ResolverContext } from "types/graphql"
-import { CRMContactListType } from "./crmContactList"
+import { CRMContactListColorEnum, CRMContactListType } from "./crmContactList"
 import {
   NOT_SIGNED_IN,
   responseOrErrorType,
@@ -37,6 +37,7 @@ export const createCRMContactListMutation = mutationWithClientMutationId<
     partnerID: { type: new GraphQLNonNull(GraphQLString) },
     name: { type: new GraphQLNonNull(GraphQLString) },
     description: { type: GraphQLString },
+    color: { type: CRMContactListColorEnum },
   },
   outputFields: listOrErrorField(
     "CreateCRMContactList",
@@ -50,6 +51,7 @@ export const createCRMContactListMutation = mutationWithClientMutationId<
         partner_id: input.partnerID,
         name: input.name,
         description: input.description,
+        color: input.color,
       })
     )
   },
@@ -61,7 +63,7 @@ export const updateCRMContactListMutation = mutationWithClientMutationId<
   ResolverContext
 >({
   name: "UpdateCRMContactList",
-  description: "Rename a CRM contact list or change its description",
+  description: "Rename a CRM contact list or change its description or color",
   inputFields: {
     id: {
       type: new GraphQLNonNull(GraphQLString),
@@ -71,6 +73,10 @@ export const updateCRMContactListMutation = mutationWithClientMutationId<
     description: {
       type: GraphQLString,
       description: "An empty string clears the description",
+    },
+    color: {
+      type: CRMContactListColorEnum,
+      description: "Null clears the color; omit to leave it unchanged",
     },
   },
   outputFields: listOrErrorField(
@@ -84,6 +90,7 @@ export const updateCRMContactListMutation = mutationWithClientMutationId<
       updateCrmContactListLoader(input.id, {
         name: input.name,
         description: input.description,
+        color: input.color,
       })
     )
   },

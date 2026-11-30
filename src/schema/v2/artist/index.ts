@@ -514,8 +514,8 @@ export const ArtistType = new GraphQLObjectType<any, ResolverContext>({
           { format },
           { partnerArtistsForArtistLoader }
         ) => {
-          // Return the Artsy bio if one exists
-          if (blurb && blurb.length) {
+          // Return the Artsy bio if one exists.
+          if (blurb?.trim()) {
             return { text: formatMarkdownValue(blurb, format) }
           }
 
