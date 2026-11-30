@@ -129,7 +129,9 @@ export const PartnerPermissionGrantsConnectionField: GraphQLFieldConfig<
     const presets =
       partnerPermissionPresetsLoader &&
       grants.some(({ preset_key }) => preset_key)
-        ? await partnerPermissionPresetsLoader({ partner_id: partnerID })
+        ? await partnerPermissionPresetsLoader({
+            partner_id: partnerID,
+          }).catch(() => [])
         : undefined
     const body = grants.map((grant) => ({ ...grant, _presets: presets }))
 

@@ -89,6 +89,36 @@ describe("Partner.permissionGrantsConnection", () => {
       partner_id: "partner-1-id",
     })
   })
+
+  it("still lists grants when presets fail to load", async () => {
+    const result = await runAuthenticatedQuery(
+      `{
+        partner(id: "partner-1") {
+          permissionGrantsConnection(first: 10) {
+            edges { node { internalID preset { key } } }
+          }
+        }
+      }`,
+      {
+        partnerLoader: jest
+          .fn()
+          .mockResolvedValue({ _id: "partner-1-id", id: "partner-1" }),
+        partnerPermissionGrantsLoader: jest.fn().mockResolvedValue({
+          body: [
+            { id: "grant-1", partner_id: "partner-1-id", preset_key: "editor" },
+          ],
+          headers: { "x-total-count": "1" },
+        }),
+        partnerPermissionPresetsLoader: jest
+          .fn()
+          .mockRejectedValue(new Error("Forbidden")),
+      }
+    )
+
+    expect(result.partner.permissionGrantsConnection.edges).toEqual([
+      { node: { internalID: "grant-1", preset: null } },
+    ])
+  })
 })
 
 describe("partnerPermissionPresets", () => {
