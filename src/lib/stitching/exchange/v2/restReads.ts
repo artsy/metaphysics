@@ -25,9 +25,15 @@ type RestContext = {
   }) => Promise<{ total_purchases: number }>
 }
 
-// `me/orders` with `details=true`, and `history=true` when selected
+// `me/orders` with `details=true`, and `history=true` /
+// `identity_verification=true` when selected
 const READ_FIELDS = {
-  ...restFieldsFor({ details: true, history: true, party: "buyer" }),
+  ...restFieldsFor({
+    details: true,
+    history: true,
+    identityVerification: true,
+    party: "buyer",
+  }),
   CommerceOrderConnectionWithTotalCount: new Set([
     "__typename",
     "edges",
@@ -39,9 +45,9 @@ const READ_FIELDS = {
   CommerceOrderEdge: new Set(["__typename", "cursor", "node"]),
 }
 
-const selectsOrderHistory = (selected: Set<string>) =>
+const selectsOrderField = (selected: Set<string>, field: string) =>
   ["CommerceBuyOrder", "CommerceOfferOrder", "CommerceOrder"].some((type) =>
-    selected.has(`${type}.orderHistory`)
+    selected.has(`${type}.${field}`)
   )
 
 type OrderConnectionArgs = {
@@ -97,7 +103,10 @@ export const orderConnectionFromRest = async ({
       // Opt-in order fields: `display_state`, line item
       // `selected_shipping_quote`…
       details: true,
-      ...(selectsOrderHistory(selected) ? { history: true } : {}),
+      ...(selectsOrderField(selected, "orderHistory") ? { history: true } : {}),
+      ...(selectsOrderField(selected, "requireIdentityVerification")
+        ? { identity_verification: true }
+        : {}),
       impulse_conversation_id: conversationId,
       page: 1,
       // `last: n` is the first n in the reverse order, reversed back below

@@ -95,11 +95,16 @@ const party = (id?: string, type?: string) => {
     : { __typename: "CommercePartner", id, type }
 }
 
-type OffersById = Map<string, RestRecord>
+// What nested records need from their order: the offers, to look up
+// `respondsTo`, and the mapped order itself, for the `order` back-references.
+type OrderRefs = {
+  offersById: Map<string, RestRecord>
+  order: () => RestRecord
+}
 
 const offerFromRest = (
   offer: RestRecord | null | undefined,
-  offersById: OffersById
+  refs: OrderRefs
 ) => {
   if (!offer) return null
 
@@ -123,15 +128,15 @@ const offerFromRest = (
     internalID: offer.id,
     note: offer.note,
     offerAmountChanged: offer.offer_amount_changed,
+    order: refs.order,
     // REST only gives `responds_to_id`; look the offer up among the order's
     // offers. Null if it isn't there, rather than a partial offer that would
     // fail on non-null fields.
     respondsTo: () => {
       const id = offer.responds_to_id
-      if (!id || !offersById.has(id)) return null
+      if (!id || !refs.offersById.has(id)) return null
 
-      if (!respondsTo)
-        respondsTo = offerFromRest(offersById.get(id), offersById)
+      if (!respondsTo) respondsTo = offerFromRest(refs.offersById.get(id), refs)
       return respondsTo
     },
     shippingTotalCents: offer.shipping_total_cents,
@@ -145,20 +150,27 @@ const shippingQuoteFromRest = (
   selectedId?: string
 ) =>
   quote && {
+    createdAt: dateValue(quote.created_at),
+    // Exchange GraphQL's `currencyCode` is the quote's `price_currency`
+    currencyCode: quote.price_currency,
     displayName: quote.display_name,
     id: quote.id,
     isSelected: quote.id === selectedId,
     priceCents: quote.price_cents,
+    priceCurrency: quote.price_currency,
     tier: quote.tier,
     typeName: quote.type_name,
+    updatedAt: dateValue(quote.updated_at),
   }
 
 const fulfillmentFromRest = (fulfillment: RestRecord) => ({
   courier: fulfillment.courier,
+  createdAt: dateValue(fulfillment.created_at),
   estimatedDelivery: dateValue(fulfillment.estimated_delivery),
   id: fulfillment.id,
   internalID: fulfillment.id,
   trackingId: fulfillment.tracking_id,
+  updatedAt: dateValue(fulfillment.updated_at),
 })
 
 const shipmentFromRest = (shipment?: RestRecord | null) =>
@@ -167,22 +179,27 @@ const shipmentFromRest = (shipment?: RestRecord | null) =>
     contactEmail: shipment.contact_email,
     contactName: shipment.contact_name,
     contactPhone: shipment.contact_phone,
+    createdAt: dateValue(shipment.created_at),
     deliveryEnd: dateValue(shipment.delivery_end),
     deliveryStart: dateValue(shipment.delivery_start),
     estimatedDeliveryWindow: shipment.estimated_delivery_window,
     id: shipment.id,
     labelUrl: shipment.label_url,
+    priceCents: shipment.price_cents,
+    priceCurrency: shipment.price_currency,
     status: shipment.status,
     trackingNumber: shipment.tracking_number,
     trackingUrl: shipment.tracking_url,
+    updatedAt: dateValue(shipment.updated_at),
   }
 
-const lineItemFromRest = (lineItem: RestRecord) => {
+const lineItemFromRest = (lineItem: RestRecord, refs: OrderRefs) => {
   const selectedQuoteId = lineItem.selected_shipping_quote?.id
 
   return {
     artworkId: lineItem.artwork_id,
     artworkVersionId: lineItem.artwork_version_id,
+    createdAt: dateValue(lineItem.created_at),
     currencyCode: lineItem.currency_code,
     editionSetId: lineItem.edition_set_id,
     fulfillments: (args: ConnectionArgs) =>
@@ -193,6 +210,7 @@ const lineItemFromRest = (lineItem: RestRecord) => {
     id: lineItem.id,
     internalID: lineItem.id,
     listPriceCents: lineItem.list_price_cents,
+    order: refs.order,
     partnerOfferId: lineItem.partner_offer_id,
     priceCents: lineItem.list_price_cents,
     quantity: lineItem.quantity,
@@ -209,6 +227,7 @@ const lineItemFromRest = (lineItem: RestRecord) => {
         args
       ),
     shippingTotalCents: lineItem.shipping_total_cents,
+    updatedAt: dateValue(lineItem.updated_at),
   }
 }
 
@@ -243,12 +262,12 @@ const requestedFulfillmentFromRest = (order: RestRecord) => {
   }
 }
 
-const eventFromRest = (event: RestRecord, offersById: OffersById) => {
+const eventFromRest = (event: RestRecord, refs: OrderRefs) => {
   if (event.type === "offer_submitted") {
     return {
       __typename: "CommerceOfferSubmittedEvent",
       createdAt: dateValue(event.created_at),
-      offer: offerFromRest(event.offer, offersById),
+      offer: offerFromRest(event.offer, refs),
     }
   }
 
@@ -275,7 +294,7 @@ export const orderFromRest = (order: RestRecord) => {
   // Only present when requested with `history=true`
   const history: RestRecord[] = order.history ?? []
   const submittedOffers: RestRecord[] = order.submitted_offers ?? []
-  const offersById: OffersById = new Map()
+  const offersById: OrderRefs["offersById"] = new Map()
   ;[
     ...submittedOffers,
     order.last_submitted_offer,
@@ -286,8 +305,9 @@ export const orderFromRest = (order: RestRecord) => {
 
   const buyer = party(order.buyer_id, order.buyer_type)
   const seller = party(order.seller_id, order.seller_type)
+  const refs: OrderRefs = { offersById, order: () => mapped }
 
-  return {
+  const mapped = {
     __typename: mode === "OFFER" ? "CommerceOfferOrder" : "CommerceBuyOrder",
     artsyCollectsTaxes: order.artsy_collects_taxes,
     artsyRemitsTaxes: order.artsy_remits_taxes,
@@ -320,15 +340,19 @@ export const orderFromRest = (order: RestRecord) => {
     internalID: orderId,
     itemsTotalCents: order.items_total_cents,
     lastApprovedAt: dateValue(order.last_approved_at),
-    lastOffer: offerFromRest(order.last_submitted_offer, offersById),
+    lastOffer: offerFromRest(order.last_submitted_offer, refs),
     lastSubmittedAt: dateValue(order.last_submitted_at),
     lastTransactionFailed: order.last_transaction_failed,
     lastTransactionFailureCode: order.last_transaction_failure_code,
-    lineItems: connection((order.line_items ?? []).map(lineItemFromRest)),
+    lineItems: connection(
+      (order.line_items ?? []).map((lineItem) =>
+        lineItemFromRest(lineItem, refs)
+      )
+    ),
     mode,
     // Only in buyer offer action responses; can be the pending (unsubmitted)
     // offer, whose `respondsTo` is a submitted offer
-    myLastOffer: offerFromRest(order.my_last_offer, offersById),
+    myLastOffer: offerFromRest(order.my_last_offer, refs),
     // Newest first, like Exchange GraphQL's `offers`
     offers: ({ fromId, fromType, ...args }: OffersArgs = {}) =>
       listConnection(
@@ -341,13 +365,14 @@ export const orderFromRest = (order: RestRecord) => {
           .sort((a, b) =>
             (b.created_at ?? "").localeCompare(a.created_at ?? "")
           )
-          .map((offer) => offerFromRest(offer, offersById)),
+          .map((offer) => offerFromRest(offer, refs)),
         args
       ),
-    orderHistory: history.map((event) => eventFromRest(event, offersById)),
+    orderHistory: history.map((event) => eventFromRest(event, refs)),
     paymentMethod: paymentMethodEnum(order.payment_method),
     paymentSet: order.payment_set,
     requestedFulfillment: requestedFulfillmentFromRest(order),
+    requireIdentityVerification: order.require_identity_verification,
     seller,
     // Read by the `sellerDetails` stitching resolver
     sellerDetails: seller,
@@ -369,12 +394,17 @@ export const orderFromRest = (order: RestRecord) => {
     transactionFeeCents: order.transaction_fee_cents,
     updatedAt: dateValue(order.updated_at ?? order.state_updated_at),
   }
+
+  return mapped
 }
 
 /** What the REST response holds, which decides the fields REST can serve. */
 export type RestProfile = {
   details: boolean
   history: boolean
+  // `require_identity_verification`, only with `identity_verification=true`
+  // (it costs a Gravity call per order)
+  identityVerification?: boolean
   // `my_last_offer`, only in buyer offer action responses
   myLastOffer?: boolean
   party: "buyer" | "seller"
@@ -469,16 +499,19 @@ const LINE_ITEM_FIELDS = [
   "artworkOrEditionSet",
   "artworkVersion",
   "artworkVersionId",
+  "createdAt",
   "editionSetId",
   "id",
   "internalID",
   "listPrice",
   "listPriceCents",
+  "order",
   "partnerOfferId",
   "priceCents",
   "quantity",
   "shippingTotal",
   "shippingTotalCents",
+  "updatedAt",
 ]
 
 const DETAILS_LINE_ITEM_FIELDS = [
@@ -507,10 +540,12 @@ const COMMON_REST_FIELDS = {
   CommerceFulfillment: [
     "__typename",
     "courier",
+    "createdAt",
     "estimatedDelivery",
     "id",
     "internalID",
     "trackingId",
+    "updatedAt",
   ],
   CommerceFulfillmentConnection: CONNECTION_FIELDS,
   CommerceFulfillmentEdge: EDGE_FIELDS,
@@ -534,6 +569,7 @@ const COMMON_REST_FIELDS = {
     "internalID",
     "note",
     "offerAmountChanged",
+    "order",
     "respondsTo",
     "shippingTotal",
     "shippingTotalCents",
@@ -571,23 +607,32 @@ const COMMON_REST_FIELDS = {
     "contactEmail",
     "contactName",
     "contactPhone",
+    "createdAt",
     "deliveryEnd",
     "deliveryStart",
     "estimatedDeliveryWindow",
     "id",
     "labelUrl",
+    "priceCents",
+    "priceCurrency",
     "status",
     "trackingNumber",
     "trackingUrl",
+    "updatedAt",
   ],
   CommerceShippingQuote: [
     "__typename",
+    "createdAt",
+    "currencyCode",
     "displayName",
     "id",
     "isSelected",
+    "price",
     "priceCents",
+    "priceCurrency",
     "tier",
     "typeName",
+    "updatedAt",
   ],
   CommerceShippingQuoteConnection: CONNECTION_FIELDS,
   CommerceShippingQuoteEdge: EDGE_FIELDS,
@@ -611,6 +656,7 @@ const toSets = (fields: Record<string, string[]>): RestFields =>
 export const restFieldsFor = ({
   details,
   history,
+  identityVerification,
   myLastOffer,
   party,
 }: RestProfile): RestFields => {
@@ -619,6 +665,7 @@ export const restFieldsFor = ({
     ...(party === "buyer" ? BUYER_ORDER_FIELDS : SELLER_ORDER_FIELDS),
     ...(details ? DETAILS_ORDER_FIELDS : []),
     ...(history ? ["orderHistory"] : []),
+    ...(identityVerification ? ["requireIdentityVerification"] : []),
     ...(myLastOffer ? ["myLastOffer"] : []),
   ]
 
