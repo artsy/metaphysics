@@ -6,7 +6,6 @@ import {
   GraphQLObjectType,
   GraphQLString,
 } from "graphql"
-import { error } from "lib/loggers"
 import { chunk, keyBy } from "lodash"
 import { StringList } from "schema/v2/fields/stringList"
 import { PartnerType } from "schema/v2/partner/partner"
@@ -25,7 +24,10 @@ const ArtOSPermissionSourceEnum = new GraphQLEnumType({
 const ArtOSPermissionsType = new GraphQLObjectType<any, ResolverContext>({
   name: "ArtOSPermissions",
   fields: () => ({
-    permissions: { type: StringList },
+    permissions: {
+      type: StringList,
+      resolve: ({ permissions }) => permissions ?? [],
+    },
     source: {
       type: ArtOSPermissionSourceEnum,
       description:
@@ -42,7 +44,7 @@ export const ArtOSPermissionsField: GraphQLFieldConfig<
   description: "What the current user can do in ArtOS for a partner.",
   type: ArtOSPermissionsType,
   args: { partnerID: { type: new GraphQLNonNull(GraphQLString) } },
-  resolve: async (_root, { partnerID }, { mePartnerPermissionsLoader }) => {
+  resolve: (_root, { partnerID }, { mePartnerPermissionsLoader }) => {
     if (!mePartnerPermissionsLoader) return null
     return mePartnerPermissionsLoader({ partner_id: partnerID })
   },
@@ -50,32 +52,27 @@ export const ArtOSPermissionsField: GraphQLFieldConfig<
 
 export const ArtOSPartnersField: GraphQLFieldConfig<void, ResolverContext> = {
   description:
-    "Partners the current user holds an ArtOS grant for, for choosing a partner without CMS access.",
-  type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(PartnerType))),
+    "Partners the current user holds an ArtOS grant for, for choosing a partner without CMS access. Null when Gravity can't be reached.",
+  type: new GraphQLList(new GraphQLNonNull(PartnerType)),
   resolve: async (
     _root,
     _args,
     { mePartnerPermissionGrantsLoader, partnersLoader }
   ) => {
     if (!mePartnerPermissionGrantsLoader || !partnersLoader) return []
-    try {
-      const grants = await mePartnerPermissionGrantsLoader()
-      if (grants.length === 0) return []
+    const grants = await mePartnerPermissionGrantsLoader()
+    if (grants.length === 0) return []
 
-      const ids = grants.map(({ partner_id }) => partner_id)
-      const pages = await Promise.all(
-        chunk(ids, GRAVITY_MAX_PAGE_SIZE).map((page) =>
-          partnersLoader({ id: page, size: page.length })
-        )
+    const ids = grants.map(({ partner_id }) => partner_id)
+    const pages = await Promise.all(
+      chunk(ids, GRAVITY_MAX_PAGE_SIZE).map((page) =>
+        partnersLoader({ id: page, size: page.length })
       )
-      const partners = keyBy(
-        pages.flatMap(({ body }) => body),
-        "_id"
-      )
-      return ids.map((id) => partners[id]).filter(Boolean)
-    } catch (err) {
-      error("Me.artosPartners", err)
-      return []
-    }
+    )
+    const partners = keyBy(
+      pages.flatMap(({ body }) => body),
+      "_id"
+    )
+    return ids.map((id) => partners[id]).filter(Boolean)
   },
 }

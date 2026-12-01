@@ -25265,9 +25265,9 @@ type Me implements Node {
   ): ArtistConnection
 
   """
-  Partners the current user holds an ArtOS grant for, for choosing a partner without CMS access.
+  Partners the current user holds an ArtOS grant for, for choosing a partner without CMS access. Null when Gravity can't be reached.
   """
-  artosPartners: [Partner!]!
+  artosPartners: [Partner!]
 
   """
   What the current user can do in ArtOS for a partner.

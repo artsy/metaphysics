@@ -1,3 +1,5 @@
+import { graphql } from "graphql"
+import { schema } from "schema/v2"
 import { runAuthenticatedQuery } from "schema/v2/test/utils"
 
 const presets = [
@@ -274,18 +276,22 @@ describe("Me ArtOS access", () => {
     expect(partnersLoader).not.toHaveBeenCalled()
   })
 
-  it("lists no partners, and keeps the rest of me, when Gravity fails", async () => {
-    const result = await runAuthenticatedQuery(
-      `{ me { internalID artosPartners { internalID } } }`,
-      {
+  it("returns null, with an error, and keeps the rest of me when Gravity fails", async () => {
+    const result = await graphql({
+      schema,
+      source: `{ me { internalID artosPartners { internalID } } }`,
+      contextValue: {
+        accessToken: "secret",
+        userID: "user-42",
         meLoader: jest.fn().mockResolvedValue({ id: "me", _id: "me" }),
         mePartnerPermissionGrantsLoader: jest
           .fn()
           .mockResolvedValue([{ partner_id: "partner-1" }]),
         partnersLoader: jest.fn().mockRejectedValue(new Error("timeout")),
-      }
-    )
+      },
+    })
 
-    expect(result.me).toEqual({ internalID: "me", artosPartners: [] })
+    expect(result.data?.me).toEqual({ internalID: "me", artosPartners: null })
+    expect(result.errors?.[0].path).toEqual(["me", "artosPartners"])
   })
 })
