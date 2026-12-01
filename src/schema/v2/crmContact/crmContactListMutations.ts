@@ -1,4 +1,10 @@
-import { GraphQLNonNull, GraphQLString } from "graphql"
+import {
+  GraphQLInt,
+  GraphQLList,
+  GraphQLNonNull,
+  GraphQLObjectType,
+  GraphQLString,
+} from "graphql"
 import { mutationWithClientMutationId } from "graphql-relay"
 import { ResolverContext } from "types/graphql"
 import { CRMContactListColorEnum, CRMContactListType } from "./crmContactList"
@@ -12,6 +18,41 @@ const contactIDField = {
   type: new GraphQLNonNull(GraphQLString),
   description: "CRM contact ID. Contacts of other partners are not found.",
 }
+
+const CRMContactListBatchJobType = new GraphQLObjectType<any, ResolverContext>({
+  name: "CRMContactListBatchJob",
+  description:
+    "A background job that adds or removes contacts of a list. Progress is sent to the partner's websocket channel under this job ID.",
+  fields: {
+    jobID: {
+      type: new GraphQLNonNull(GraphQLString),
+      resolve: ({ job_id }) => job_id,
+    },
+    totalCount: {
+      type: new GraphQLNonNull(GraphQLInt),
+      description: "Number of distinct contacts queued",
+      resolve: ({ total }) => total,
+    },
+  },
+})
+
+const contactIDsField = {
+  type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(GraphQLString))),
+  description:
+    "CRM contact IDs, at most 1000. Contacts of other partners are reported as not found.",
+}
+
+const batchJobOrErrorField = (name: string, description: string) => ({
+  batchJobOrError: {
+    type: responseOrErrorType({
+      name,
+      payloadField: "batchJob",
+      payloadType: CRMContactListBatchJobType,
+    }),
+    description,
+    resolve: (result) => result,
+  },
+})
 
 const listOrErrorField = (name: string, description: string) => ({
   crmContactListOrError: {
@@ -178,6 +219,68 @@ export const removeCRMContactFromListMutation = mutationWithClientMutationId<
 
     return withGravityMutationError(() =>
       removeCrmContactFromListLoader({ listId: id, contactId: contactID })
+    )
+  },
+})
+
+export const addCRMContactsToListMutation = mutationWithClientMutationId<
+  any,
+  any,
+  ResolverContext
+>({
+  name: "AddCRMContactsToList",
+  description:
+    "Add many contacts to a CRM contact list in the background. Contacts already in it are skipped.",
+  inputFields: {
+    id: {
+      type: new GraphQLNonNull(GraphQLString),
+      description: "The internal ID of the list",
+    },
+    contactIDs: contactIDsField,
+  },
+  outputFields: batchJobOrErrorField(
+    "AddCRMContactsToList",
+    "On success: the queued job"
+  ),
+  mutateAndGetPayload: async (
+    { id, contactIDs },
+    { addCrmContactsToListLoader }
+  ) => {
+    if (!addCrmContactsToListLoader) throw new Error(NOT_SIGNED_IN)
+
+    return withGravityMutationError(() =>
+      addCrmContactsToListLoader(id, { ids: contactIDs })
+    )
+  },
+})
+
+export const removeCRMContactsFromListMutation = mutationWithClientMutationId<
+  any,
+  any,
+  ResolverContext
+>({
+  name: "RemoveCRMContactsFromList",
+  description:
+    "Remove many contacts from a CRM contact list in the background. The contacts are not deleted.",
+  inputFields: {
+    id: {
+      type: new GraphQLNonNull(GraphQLString),
+      description: "The internal ID of the list",
+    },
+    contactIDs: contactIDsField,
+  },
+  outputFields: batchJobOrErrorField(
+    "RemoveCRMContactsFromList",
+    "On success: the queued job"
+  ),
+  mutateAndGetPayload: async (
+    { id, contactIDs },
+    { removeCrmContactsFromListLoader }
+  ) => {
+    if (!removeCrmContactsFromListLoader) throw new Error(NOT_SIGNED_IN)
+
+    return withGravityMutationError(() =>
+      removeCrmContactsFromListLoader(id, { ids: contactIDs })
     )
   },
 })

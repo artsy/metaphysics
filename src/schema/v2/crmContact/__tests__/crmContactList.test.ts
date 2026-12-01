@@ -323,4 +323,70 @@ describe("CRM contact list mutations", () => {
       })
     }
   )
+
+  describe("batch add and remove", () => {
+    const gravityJob = { job_id: "job-1", total: 2 }
+
+    it.each([
+      ["addCRMContactsToList", "addCrmContactsToListLoader"],
+      ["removeCRMContactsFromList", "removeCrmContactsFromListLoader"],
+    ])("%s queues a job", async (field, loader) => {
+      const typeName = field.charAt(0).toUpperCase() + field.slice(1)
+      const context = { [loader]: jest.fn().mockResolvedValue(gravityJob) }
+
+      const result = await runAuthenticatedQuery(
+        `mutation {
+          ${field}(input: { id: "list-1", contactIDs: ["c-1", "c-2"] }) {
+            batchJobOrError {
+              __typename
+              ... on ${typeName}Success { batchJob { jobID totalCount } }
+            }
+          }
+        }`,
+        context
+      )
+
+      expect(context[loader]).toHaveBeenCalledWith("list-1", {
+        ids: ["c-1", "c-2"],
+      })
+      expect(result[field].batchJobOrError).toEqual({
+        __typename: `${typeName}Success`,
+        batchJob: { jobID: "job-1", totalCount: 2 },
+      })
+    })
+
+    it.each([
+      ["addCRMContactsToList", "addCrmContactsToListLoader"],
+      ["removeCRMContactsFromList", "removeCrmContactsFromListLoader"],
+    ])(
+      "%s returns a failure when Gravity rejects it",
+      async (field, loader) => {
+        const typeName = field.charAt(0).toUpperCase() + field.slice(1)
+        const context = {
+          [loader]: jest.fn().mockRejectedValue(
+            new HTTPError("Gravity error", 400, {
+              type: "param_error",
+            } as any)
+          ),
+        }
+
+        const result = await runAuthenticatedQuery(
+          `mutation {
+          ${field}(input: { id: "list-1", contactIDs: ["c-1"] }) {
+            batchJobOrError {
+              __typename
+              ... on ${typeName}Failure { mutationError { statusCode } }
+            }
+          }
+        }`,
+          context
+        )
+
+        expect(result[field].batchJobOrError).toEqual({
+          __typename: `${typeName}Failure`,
+          mutationError: { statusCode: 400 },
+        })
+      }
+    )
+  })
 })

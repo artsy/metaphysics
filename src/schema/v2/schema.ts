@@ -318,9 +318,11 @@ import {
   crmContactListsConnection,
 } from "./crmContact/crmContactList"
 import {
+  addCRMContactsToListMutation,
   addCRMContactToListMutation,
   createCRMContactListMutation,
   deleteCRMContactListMutation,
+  removeCRMContactsFromListMutation,
   removeCRMContactFromListMutation,
   updateCRMContactListMutation,
 } from "./crmContact/crmContactListMutations"
@@ -881,7 +883,9 @@ export default new GraphQLSchema({
       updateCRMContactList: updateCRMContactListMutation,
       deleteCRMContactList: deleteCRMContactListMutation,
       addCRMContactToList: addCRMContactToListMutation,
+      addCRMContactsToList: addCRMContactsToListMutation,
       removeCRMContactFromList: removeCRMContactFromListMutation,
+      removeCRMContactsFromList: removeCRMContactsFromListMutation,
       approveEmailSenderReview: approveEmailSenderReviewMutation,
       skipEmailSenderReview: skipEmailSenderReviewMutation,
       unskipEmailSenderReview: unskipEmailSenderReviewMutation,

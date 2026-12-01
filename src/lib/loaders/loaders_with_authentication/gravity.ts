@@ -2243,6 +2243,16 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "DELETE" }
     ),
+    addCrmContactsToListLoader: gravityLoader(
+      (listId) => `crm_contact_list/${listId}/crm_contacts`,
+      {},
+      { method: "POST" }
+    ),
+    removeCrmContactsFromListLoader: gravityLoader(
+      (listId) => `crm_contact_list/${listId}/crm_contacts`,
+      {},
+      { method: "DELETE" }
+    ),
     crmContactEmailsLoader: gravityLoader(
       "crm_contact_emails",
       {},
