@@ -58,13 +58,28 @@ const selectsOrderField = (selected: Set<string>, field: string) =>
 type OrderConnectionArgs = {
   after?: string
   before?: string
+  filters?: string[]
   first?: number
   last?: number
+  mode?: string
   participantType?: string
   sellerId?: string
+  sort?: string
   state?: string
   states?: string[]
 }
+
+const DEFAULT_SORT = "STATE_UPDATED_AT_DESC"
+const REST_SORTS = new Set([
+  "STATE_EXPIRES_AT_ASC",
+  "STATE_EXPIRES_AT_DESC",
+  "STATE_UPDATED_AT_ASC",
+  "STATE_UPDATED_AT_DESC",
+])
+const reverseSort = (sort: string) =>
+  sort.endsWith("_ASC")
+    ? sort.replace(/_ASC$/, "_DESC")
+    : sort.replace(/_DESC$/, "_ASC")
 
 /**
  * Seller views, cursor pagination, invalid arg combinations and selections of
@@ -87,19 +102,20 @@ export const canServeOrderConnectionFromRest = (
 export const orderConnectionFromRest = async ({
   args,
   context,
-  conversationId,
   info,
+  params,
 }: {
   args: OrderConnectionArgs
   context: RestContext
-  conversationId: string
   info: GraphQLResolveInfo
+  params: Record<string, unknown>
 }) => {
   const { first, last } = args
   const isLast = typeof last === "number" && typeof first !== "number"
   const requested = isLast ? last : first ?? EXCHANGE_MAX_PAGE_SIZE
   const size = Math.max(0, Math.min(requested, EXCHANGE_MAX_PAGE_SIZE))
   const states = args.states ?? (args.state ? [args.state] : undefined)
+  const sort = args.sort ?? DEFAULT_SORT
   const selected = selectedRestFields(info, READ_FIELDS) ?? new Set<string>()
 
   let response
@@ -112,11 +128,11 @@ export const orderConnectionFromRest = async ({
       ...(selectsOrderField(selected, "requireIdentityVerification")
         ? { identity_verification: true }
         : {}),
-      impulse_conversation_id: conversationId,
+      ...params,
       page: 1,
       // `last: n` is the first n in the reverse order, reversed back below
       size,
-      sort: isLast ? "STATE_UPDATED_AT_ASC" : "STATE_UPDATED_AT_DESC",
+      sort: isLast ? reverseSort(sort) : sort,
       ...(states?.length ? { state: states.join(",") } : {}),
     })
   } catch (error) {
@@ -140,6 +156,37 @@ export const orderConnectionFromRest = async ({
     totalCount,
     totalPages: size > 0 ? computeTotalPages(totalCount, size, null) : 0,
   }
+}
+
+/**
+ * `commerceMyOrders` / `Me.orders`. Only Force's payment failure banner uses
+ * them, so states, mode, seller, cursors and sorts REST lacks stay on GraphQL.
+ */
+export const myOrdersFromRest = (
+  args: OrderConnectionArgs,
+  context: RestContext,
+  info: GraphQLResolveInfo
+) => {
+  const filters = args.filters ?? []
+  const canServe =
+    config.EXCHANGE_REST_READS &&
+    Boolean(context.meOrdersLoader) &&
+    !args.after &&
+    !args.before &&
+    !args.mode &&
+    !args.sellerId &&
+    !args.states &&
+    filters.every((filter) => filter === "PAYMENT_FAILED") &&
+    (!args.sort || REST_SORTS.has(args.sort)) &&
+    selectedRestFields(info, READ_FIELDS) !== null
+  if (!canServe) return undefined
+
+  return orderConnectionFromRest({
+    args,
+    context,
+    info,
+    params: filters.length ? { payment_failed: true } : {},
+  })
 }
 
 const SELLER_ORDER_FIELDS = restFieldsFor({
