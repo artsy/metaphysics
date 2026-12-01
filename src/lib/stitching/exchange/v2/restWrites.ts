@@ -23,6 +23,7 @@ type Loader = (key: any, params?: Record<string, unknown>) => Promise<any>
 
 type RestContext = {
   buyerOfferActionLoader?: Loader
+  buyerOrderActionLoader?: Loader
   meOrderCreateLoader?: Loader
   sellerOfferActionLoader?: Loader
   sellerOrderActionLoader?: Loader
@@ -32,6 +33,8 @@ type Input = Record<string, any>
 
 type RestMutation = {
   call: (input: Input, context: Required<RestContext>) => Promise<RestRecord>
+  // Inputs REST can't serve stay on Exchange GraphQL
+  canServe?: (input: Input) => boolean
   loader: keyof RestContext
   payloadType: string
   profile: RestProfile
@@ -175,6 +178,19 @@ const REST_MUTATIONS: Record<string, RestMutation> = {
     "buy",
     "CommerceCreatePartnerOfferOrderPayload"
   ),
+  // REST is keyed by order id; Force always sends it, offerId alone stays on GraphQL
+  commerceFixFailedPayment: {
+    call: (input: Input, { buyerOrderActionLoader }: Required<RestContext>) =>
+      buyerOrderActionLoader(
+        { orderId: input.orderId, action: "fix_failed_payment" },
+        compact({ credit_card_id: input.creditCardId, offer_id: input.offerId })
+      ),
+    canServe: (input) => Boolean(input?.orderId),
+    loader: "buyerOrderActionLoader",
+    payloadType: "CommerceFixFailedPaymentPayload",
+    profile: BUYER_ORDER,
+    requiresAction: true,
+  },
   commerceFulfillAtOnce: sellerOrderAction(
     "fulfill_at_once",
     "CommerceFulfillAtOncePayload",
@@ -236,12 +252,14 @@ const MUTATION_FIELDS = mutationRestFields(
 export const canServeMutationFromRest = (
   fieldName: string,
   context: RestContext,
-  info?: GraphQLResolveInfo
+  info?: GraphQLResolveInfo,
+  input?: Input
 ) => {
   const mutation = REST_MUTATIONS[fieldName]
   if (!config.EXCHANGE_REST_WRITES || !mutation || !context[mutation.loader]) {
     return false
   }
+  if (mutation.canServe && !mutation.canServe(input ?? {})) return false
 
   const fields = {
     ...restFieldsFor(mutation.profile),

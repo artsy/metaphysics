@@ -263,7 +263,9 @@ export const exchangeStitchingEnvironment = ({
         fieldName,
         {
           resolve: (_source, args, context, info) => {
-            if (canServeMutationFromRest(fieldName, context, info)) {
+            if (
+              canServeMutationFromRest(fieldName, context, info, args.input)
+            ) {
               return mutationFromRest(fieldName, args.input, context)
             }
 

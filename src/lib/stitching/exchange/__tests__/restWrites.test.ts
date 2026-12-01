@@ -179,6 +179,52 @@ const buyerOrder = {
   pending_offer: null,
 }
 
+// Force's NewPayment route (src/Apps/Order/Routes/NewPayment), as compiled by Relay
+const FORCE_FIX_FAILED_PAYMENT = gql`
+  mutation NewPaymentRouteSetOrderPaymentMutation(
+    $input: CommerceFixFailedPaymentInput!
+  ) {
+    commerceFixFailedPayment(input: $input) {
+      orderOrError {
+        __typename
+        ... on CommerceOrderWithMutationSuccess {
+          order {
+            __typename
+            state
+            creditCard {
+              internalID
+              name
+              street1
+              street2
+              city
+              state
+              country
+              postal_code: postalCode
+              id
+            }
+            ... on CommerceOfferOrder {
+              awaitingResponseFrom
+            }
+            id
+          }
+        }
+        ... on CommerceOrderRequiresAction {
+          actionData {
+            clientSecret
+          }
+        }
+        ... on CommerceOrderWithMutationFailure {
+          error {
+            type
+            code
+            data
+          }
+        }
+      }
+    }
+  }
+`
+
 // Force's buyer offer mutations (src/Apps/Order/Routes), as compiled by Relay
 const FORCE_BUYER_ACCEPT_OFFER = gql`
   mutation AcceptOfferMutation($input: CommerceBuyerAcceptOfferInput!) {
@@ -448,6 +494,22 @@ describe("Exchange REST writes", () => {
     conversationLoader: jest.fn().mockResolvedValue({ id: "conversation-id" }),
     conversationCreateConversationOrderLoader: jest.fn().mockResolvedValue({}),
     buyerOfferActionLoader: jest.fn().mockResolvedValue(buyerOrder),
+    buyerOrderActionLoader: jest.fn().mockResolvedValue({
+      ...buyerOrder,
+      credit_card_id: "new-card",
+      state: "submitted",
+    }),
+    creditCardLoader: jest.fn().mockResolvedValue({
+      id: "new-card",
+      last_digits: "4242",
+      name: "Collector",
+      street1: "401 Broadway",
+      street2: null,
+      city: "New York",
+      state: "NY",
+      country: "US",
+      postal_code: "10013",
+    }),
     meOrderCreateLoader: jest.fn().mockResolvedValue(createdOrder),
     sellerOfferActionLoader: jest.fn().mockResolvedValue(sellerOrder),
     sellerOrderActionLoader: jest.fn().mockResolvedValue(sellerOrder),
@@ -1312,6 +1374,109 @@ describe("Exchange REST writes", () => {
       expect(result.errors).toBeUndefined()
       expect(context.sellerOfferActionLoader).toHaveBeenCalled()
       expect(mockDelegateToExchange).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("commerceFixFailedPayment", () => {
+    const input = {
+      creditCardId: "new-card",
+      offerId: "offer-2",
+      orderId: "order-id",
+    }
+
+    it("posts Force's mutation to Exchange REST", async () => {
+      const context = buildContext()
+
+      const result = await runMutation(FORCE_FIX_FAILED_PAYMENT, context, {
+        input,
+      })
+
+      expect(result.errors).toBeUndefined()
+      expect(context.buyerOrderActionLoader).toHaveBeenCalledWith(
+        { orderId: "order-id", action: "fix_failed_payment" },
+        { credit_card_id: "new-card", offer_id: "offer-2" }
+      )
+      expect(mockDelegateToExchange).not.toHaveBeenCalled()
+      expect(orderOrError(result, "commerceFixFailedPayment")).toEqual({
+        __typename: "CommerceOrderWithMutationSuccess",
+        order: {
+          __typename: "CommerceOfferOrder",
+          state: "SUBMITTED",
+          creditCard: expect.objectContaining({
+            internalID: "new-card",
+            postal_code: "10013",
+          }),
+          awaitingResponseFrom: null,
+          id: "order-id",
+        },
+      })
+    })
+
+    it("returns the requires-action member when the payment needs SCA", async () => {
+      const context = buildContext({
+        buyerOrderActionLoader: jest.fn().mockRejectedValue(
+          new HTTPError(
+            "Unprocessable",
+            422,
+            JSON.stringify({
+              type: "processing",
+              code: "payment_requires_action",
+              action_data: { client_secret: "pi_secret" },
+            })
+          )
+        ),
+      })
+
+      const result = await runMutation(FORCE_FIX_FAILED_PAYMENT, context, {
+        input,
+      })
+
+      expect(orderOrError(result, "commerceFixFailedPayment")).toEqual({
+        __typename: "CommerceOrderRequiresAction",
+        actionData: { clientSecret: "pi_secret" },
+      })
+    })
+
+    it("returns invalid_state with its data for a 422", async () => {
+      const context = buildContext({
+        buyerOrderActionLoader: jest.fn().mockRejectedValue(
+          new HTTPError(
+            "Unprocessable",
+            422,
+            JSON.stringify({
+              type: "validation",
+              code: "invalid_state",
+              data: { state: "approved" },
+            })
+          )
+        ),
+      })
+
+      const result = await runMutation(FORCE_FIX_FAILED_PAYMENT, context, {
+        input,
+      })
+
+      expect(orderOrError(result, "commerceFixFailedPayment")).toEqual({
+        __typename: "CommerceOrderWithMutationFailure",
+        error: {
+          type: "validation",
+          code: "invalid_state",
+          data: '{"state":"approved"}',
+        },
+      })
+    })
+
+    it("delegates when only the offer id is given", async () => {
+      const context = buildContext()
+
+      await runMutation(FORCE_FIX_FAILED_PAYMENT, context, {
+        input: { creditCardId: "new-card", offerId: "offer-2" },
+      })
+
+      expect(context.buyerOrderActionLoader).not.toHaveBeenCalled()
+      expect(mockDelegateToExchange).toHaveBeenCalledWith(
+        expect.objectContaining({ fieldName: "commerceFixFailedPayment" })
+      )
     })
   })
 })
