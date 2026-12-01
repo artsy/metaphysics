@@ -14698,6 +14698,41 @@ type CreateConversationMessageTemplateSuccess {
   partner: Partner!
 }
 
+type CreateEmailIgnoreRuleFailure {
+  mutationError: GravityMutationError
+}
+
+input CreateEmailIgnoreRuleInput {
+  clientMutationId: String
+
+  """
+  Defaults to SENDER_CONTAINS
+  """
+  kind: EmailIgnoreRuleKind
+
+  """
+  Text to find in the sender's address, ignoring case
+  """
+  pattern: String!
+}
+
+type CreateEmailIgnoreRulePayload {
+  clientMutationId: String
+
+  """
+  On success: the created rule
+  """
+  emailIgnoreRuleOrError: CreateEmailIgnoreRuleResponseOrError
+}
+
+union CreateEmailIgnoreRuleResponseOrError =
+    CreateEmailIgnoreRuleFailure
+  | CreateEmailIgnoreRuleSuccess
+
+type CreateEmailIgnoreRuleSuccess {
+  emailIgnoreRule: EmailIgnoreRule
+}
+
 type CreateFeatureFailure {
   mutationError: GravityMutationError
 }
@@ -16935,6 +16970,36 @@ type DeleteEmailAccountSuccess {
   success: Boolean
 }
 
+type DeleteEmailIgnoreRuleFailure {
+  mutationError: GravityMutationError
+}
+
+input DeleteEmailIgnoreRuleInput {
+  clientMutationId: String
+
+  """
+  The internal ID of the rule
+  """
+  id: String!
+}
+
+type DeleteEmailIgnoreRulePayload {
+  clientMutationId: String
+
+  """
+  On success: the deleted rule
+  """
+  emailIgnoreRuleOrError: DeleteEmailIgnoreRuleResponseOrError
+}
+
+union DeleteEmailIgnoreRuleResponseOrError =
+    DeleteEmailIgnoreRuleFailure
+  | DeleteEmailIgnoreRuleSuccess
+
+type DeleteEmailIgnoreRuleSuccess {
+  emailIgnoreRule: EmailIgnoreRule
+}
+
 type DeleteFeatureFailure {
   mutationError: GravityMutationError
 }
@@ -18638,6 +18703,82 @@ enum EmailBackfillRunStatus {
   COMPLETED
   FAILED
   PROCESSING
+}
+
+type EmailIgnoreRule {
+  createdAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
+
+  """
+  The user who added the rule. Null when seeded.
+  """
+  createdByID: String
+
+  """
+  A globally unique ID.
+  """
+  id: ID!
+
+  """
+  A type-specific ID likely used as a database ID.
+  """
+  internalID: ID!
+  kind: EmailIgnoreRuleKind!
+
+  """
+  Null for a system rule that applies to every partner
+  """
+  partnerID: String
+
+  """
+  Lowercased text matched against the sender's address
+  """
+  pattern: String!
+}
+
+"""
+A connection to a list of items.
+"""
+type EmailIgnoreRuleConnection {
+  """
+  A list of edges.
+  """
+  edges: [EmailIgnoreRuleEdge]
+  pageCursors: PageCursors!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An edge in a connection.
+"""
+type EmailIgnoreRuleEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+
+  """
+  The item at the end of the edge
+  """
+  node: EmailIgnoreRule
+}
+
+enum EmailIgnoreRuleKind {
+  """
+  The pattern is found in the sender's address, ignoring case
+  """
+  SENDER_CONTAINS
 }
 
 type EmailMessage {
@@ -27211,6 +27352,13 @@ type Mutation {
   createCreditCard(input: CreditCardInput!): CreditCardPayload
 
   """
+  Create a system email ignore rule. Senders matching it no longer reach the Inbox review queue.
+  """
+  createEmailIgnoreRule(
+    input: CreateEmailIgnoreRuleInput!
+  ): CreateEmailIgnoreRulePayload
+
+  """
   Creates a feature.
   """
   createFeature(
@@ -27637,6 +27785,13 @@ type Mutation {
   Disconnect an email account from a partner
   """
   deleteEmailAccount(input: DeleteEmailAccountInput!): DeleteEmailAccountPayload
+
+  """
+  Delete a system email ignore rule.
+  """
+  deleteEmailIgnoreRule(
+    input: DeleteEmailIgnoreRuleInput!
+  ): DeleteEmailIgnoreRulePayload
 
   """
   deletes a feature.
@@ -35414,6 +35569,16 @@ type Query {
     """
     emailAccountId: String!
   ): EmailBackfillRun
+
+  """
+  A connection of the system email ignore rules
+  """
+  emailIgnoreRulesConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): EmailIgnoreRuleConnection
 
   """
   A pending, approved or skipped email sender review
@@ -46673,6 +46838,16 @@ type Viewer {
     """
     emailAccountId: String!
   ): EmailBackfillRun
+
+  """
+  A connection of the system email ignore rules
+  """
+  emailIgnoreRulesConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): EmailIgnoreRuleConnection
 
   """
   A pending, approved or skipped email sender review

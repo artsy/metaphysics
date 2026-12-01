@@ -2349,6 +2349,23 @@ export default (accessToken, userID, opts) => {
       { method: "POST" }
     ),
 
+    // Email Ignore Rule Loaders
+    emailIgnoreRulesLoader: gravityLoader(
+      "email_ignore_rules",
+      {},
+      { headers: true }
+    ),
+    createEmailIgnoreRuleLoader: gravityLoader(
+      "email_ignore_rule",
+      {},
+      { method: "POST" }
+    ),
+    deleteEmailIgnoreRuleLoader: gravityLoader(
+      (id) => `email_ignore_rule/${id}`,
+      {},
+      { method: "DELETE" }
+    ),
+
     // Brand Kit Loaders
     brandKitLoader: gravityLoader("brand_kit"),
     createBrandKitLoader: gravityLoader("brand_kit", {}, { method: "POST" }),
