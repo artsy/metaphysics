@@ -151,7 +151,8 @@ export const CRMContactType = new GraphQLObjectType<any, ResolverContext>({
     },
     lists: {
       type: new GraphQLList(new GraphQLNonNull(CRMContactListType)),
-      description: "Lists the contact is in. Only internalID and name are set.",
+      description:
+        "Lists the contact is in. Only internalID, name and color are set.",
       resolve: ({ lists }) => lists ?? [],
     },
     createdAt: date(),
