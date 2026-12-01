@@ -155,6 +155,23 @@ describe("partnerPermissionPresets", () => {
 })
 
 describe("Me ArtOS access", () => {
+  it("returns no permissions and no source for a user without access", async () => {
+    const result = await runAuthenticatedQuery(
+      `{ me { artosPermissions(partnerID: "partner-1") { permissions source } } }`,
+      {
+        meLoader: jest.fn().mockResolvedValue({ id: "me" }),
+        mePartnerPermissionsLoader: jest
+          .fn()
+          .mockResolvedValue({ permissions: [], source: null }),
+      }
+    )
+
+    expect(result.me.artosPermissions).toEqual({
+      permissions: [],
+      source: null,
+    })
+  })
+
   it("returns the current user's permissions for a partner", async () => {
     const mePartnerPermissionsLoader = jest
       .fn()

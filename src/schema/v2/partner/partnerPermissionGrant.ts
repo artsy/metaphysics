@@ -9,16 +9,13 @@ import { convertConnectionArgsToGravityArgs } from "lib/helpers"
 import { error } from "lib/loggers"
 import { pageable } from "relay-cursor-paging"
 import { date } from "schema/v2/fields/date"
+import { StringList } from "schema/v2/fields/stringList"
 import {
   connectionWithCursorInfo,
   paginationResolver,
 } from "schema/v2/fields/pagination"
 import { InternalIDFields } from "schema/v2/object_identification"
 import { ResolverContext } from "types/graphql"
-
-export const StringList = new GraphQLNonNull(
-  new GraphQLList(new GraphQLNonNull(GraphQLString))
-)
 
 const loadPresets = async (
   partnerPermissionPresetsLoader: ResolverContext["partnerPermissionPresetsLoader"],

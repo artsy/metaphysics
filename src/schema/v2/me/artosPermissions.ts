@@ -8,8 +8,8 @@ import {
 } from "graphql"
 import { error } from "lib/loggers"
 import { chunk, keyBy } from "lodash"
+import { StringList } from "schema/v2/fields/stringList"
 import { PartnerType } from "schema/v2/partner/partner"
-import { StringList } from "schema/v2/partner/partnerPermissionGrant"
 import { ResolverContext } from "types/graphql"
 
 const GRAVITY_MAX_PAGE_SIZE = 100
