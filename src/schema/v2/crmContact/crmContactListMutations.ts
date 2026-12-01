@@ -223,64 +223,45 @@ export const removeCRMContactFromListMutation = mutationWithClientMutationId<
   },
 })
 
-export const addCRMContactsToListMutation = mutationWithClientMutationId<
-  any,
-  any,
-  ResolverContext
->({
+const batchListMutation = ({
+  name,
+  description,
+  loaderName,
+}: {
+  name: string
+  description: string
+  loaderName: "addCrmContactsToListLoader" | "removeCrmContactsFromListLoader"
+}) => {
+  return mutationWithClientMutationId<any, any, ResolverContext>({
+    name,
+    description,
+    inputFields: {
+      id: {
+        type: new GraphQLNonNull(GraphQLString),
+        description: "The internal ID of the list",
+      },
+      contactIDs: contactIDsField,
+    },
+    outputFields: batchJobOrErrorField(name, "On success: the queued job"),
+    mutateAndGetPayload: async ({ id, contactIDs }, context) => {
+      const loader = context[loaderName]
+      if (!loader) throw new Error(NOT_SIGNED_IN)
+
+      return withGravityMutationError(() => loader(id, { ids: contactIDs }))
+    },
+  })
+}
+
+export const addCRMContactsToListMutation = batchListMutation({
   name: "AddCRMContactsToList",
   description:
     "Add many contacts to a CRM contact list in the background. Contacts already in it are skipped.",
-  inputFields: {
-    id: {
-      type: new GraphQLNonNull(GraphQLString),
-      description: "The internal ID of the list",
-    },
-    contactIDs: contactIDsField,
-  },
-  outputFields: batchJobOrErrorField(
-    "AddCRMContactsToList",
-    "On success: the queued job"
-  ),
-  mutateAndGetPayload: async (
-    { id, contactIDs },
-    { addCrmContactsToListLoader }
-  ) => {
-    if (!addCrmContactsToListLoader) throw new Error(NOT_SIGNED_IN)
-
-    return withGravityMutationError(() =>
-      addCrmContactsToListLoader(id, { ids: contactIDs })
-    )
-  },
+  loaderName: "addCrmContactsToListLoader",
 })
 
-export const removeCRMContactsFromListMutation = mutationWithClientMutationId<
-  any,
-  any,
-  ResolverContext
->({
+export const removeCRMContactsFromListMutation = batchListMutation({
   name: "RemoveCRMContactsFromList",
   description:
     "Remove many contacts from a CRM contact list in the background. The contacts are not deleted.",
-  inputFields: {
-    id: {
-      type: new GraphQLNonNull(GraphQLString),
-      description: "The internal ID of the list",
-    },
-    contactIDs: contactIDsField,
-  },
-  outputFields: batchJobOrErrorField(
-    "RemoveCRMContactsFromList",
-    "On success: the queued job"
-  ),
-  mutateAndGetPayload: async (
-    { id, contactIDs },
-    { removeCrmContactsFromListLoader }
-  ) => {
-    if (!removeCrmContactsFromListLoader) throw new Error(NOT_SIGNED_IN)
-
-    return withGravityMutationError(() =>
-      removeCrmContactsFromListLoader(id, { ids: contactIDs })
-    )
-  },
+  loaderName: "removeCrmContactsFromListLoader",
 })
