@@ -61,17 +61,41 @@ it("tries to parse the response when there is a String and resolves with it (3)"
     callback(null, reqResponse)
   )
 
-  expect.assertions(4)
+  expect.assertions(5)
 
   return fetch("foo/bar").catch((error) => {
     expect(error.url).toEqual("http://api-internal:8080/api/v1/me")
+    expect(error.message).not.toContain("api-internal")
     expect(error.message).toEqual(
-      `/api/v1/me - { "type": "other_error", "message": "undefined method \`[]' for nil:NilClass" }`
+      `http://upstream/api/v1/me - { "type": "other_error", "message": "undefined method \`[]' for nil:NilClass" }`
     )
     expect(error.statusCode).toEqual(400)
     expect(error.body).toEqual(
       `{ "type": "other_error", "message": "undefined method \`[]' for nil:NilClass" }`
     )
+  })
+})
+
+it("keeps error messages parseable by Eigen's /http.* (\\{.*)$/", () => {
+  mockRequest.mockImplementationOnce((_, __, callback) =>
+    callback(null, {
+      statusCode: 400,
+      request: {
+        uri: {
+          href: "http://api-internal:8080/api/v1/me?email=a@b.c",
+          path: "/api/v1/me?email=a@b.c",
+        },
+      },
+      body: `{"error":"Email is invalid"}`,
+    })
+  )
+
+  expect.assertions(1)
+
+  return fetch("foo/bar").catch((error) => {
+    // Copied from eigen src/app/Scenes/MyAccount/updateMyUserProfile.ts
+    const jsonString = error.message.match(/http.* (\{.*)$/)?.[1]
+    expect(JSON.parse(jsonString).error).toEqual("Email is invalid")
   })
 })
 

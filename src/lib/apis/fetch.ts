@@ -103,9 +103,14 @@ export default (url: string, options = {}) => {
             ? response.body
             : response.statusMessage
 
-        // Clients see this message, so leave out the (cluster-internal) host.
+        // Clients see this message, so swap the (cluster-internal) host for a
+        // fixed one. Keep the `http...` prefix: Eigen parses the body out with
+        // /http.* (\{.*)$/ and old app builds can't be updated.
         const uri = get(response, "request.uri")
-        const message = compact([uri?.path, body]).join(" - ")
+        const message = compact([
+          uri?.path && `http://upstream${uri.path}`,
+          body,
+        ]).join(" - ")
         const httpError = new HTTPError(
           message,
           response.statusCode || 500,
