@@ -20,6 +20,10 @@ type OrderListLoader = (
 ) => Promise<{ body: RestRecord[]; headers: Record<string, string> }>
 
 type RestContext = {
+  buyerActivityLoader?: (
+    buyerId: string,
+    params?: Record<string, unknown>
+  ) => Promise<{ total_purchases: number }>
   meOrderLoader?: (
     id: string,
     params?: Record<string, unknown>
@@ -360,4 +364,23 @@ export const buyerActivityFromRest = async (
     partnerId: parent.partnerId,
   })
   return { totalPurchases: total_purchases }
+}
+
+/**
+ * Root `commerceBuyerActivity` from `buyers/:id/activity`, which has the same
+ * access rules. Undefined stays on Exchange GraphQL, e.g. when REST 404s.
+ */
+export const rootBuyerActivityFromRest = async (
+  args: { buyerId: string; sellerId?: string },
+  context: RestContext
+) => {
+  if (!config.EXCHANGE_REST_READS || !context.buyerActivityLoader) return
+
+  const activity = await context
+    .buyerActivityLoader(
+      args.buyerId,
+      args.sellerId ? { seller_id: args.sellerId } : {}
+    )
+    .catch(nullIfNotFound)
+  return activity ? { totalPurchases: activity.total_purchases } : undefined
 }

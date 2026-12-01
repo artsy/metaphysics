@@ -20,6 +20,7 @@ import {
   myOrdersFromRest,
   orderByIdFromRest,
   orderConnectionFromRest,
+  rootBuyerActivityFromRest,
   sellerOrdersFromRest,
 } from "./restReads"
 import {
@@ -692,6 +693,18 @@ export const exchangeStitchingEnvironment = ({
       },
       Query: config.EXCHANGE_REST_READS
         ? {
+            commerceBuyerActivity: {
+              resolve: async (_source, args, context, info) =>
+                (await rootBuyerActivityFromRest(args, context)) ??
+                delegateToSchema({
+                  schema: exchangeSchema,
+                  operation: OperationTypeNode.QUERY,
+                  fieldName: "commerceBuyerActivity",
+                  args,
+                  context,
+                  info,
+                }),
+            },
             commerceOrders: {
               resolve: async (_source, args, context, info) =>
                 (await sellerOrdersFromRest(args, context, info)) ??
