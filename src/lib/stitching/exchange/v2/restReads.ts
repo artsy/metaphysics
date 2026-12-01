@@ -16,6 +16,10 @@ import {
  */
 
 type RestContext = {
+  meOrderLoader?: (
+    id: string,
+    params?: Record<string, unknown>
+  ) => Promise<RestRecord>
   meOrdersLoader?: (
     params: Record<string, unknown>
   ) => Promise<{ body: RestRecord[]; headers: Record<string, string> }>
@@ -23,6 +27,7 @@ type RestContext = {
     buyerId: string
     partnerId: string
   }) => Promise<{ total_purchases: number }>
+  sellerOrderLoader?: (id: string) => Promise<RestRecord>
 }
 
 // `me/orders` with `details=true`, and `history=true` /
@@ -135,6 +140,56 @@ export const orderConnectionFromRest = async ({
     totalCount,
     totalPages: size > 0 ? computeTotalPages(totalCount, size, null) : 0,
   }
+}
+
+const SELLER_ORDER_FIELDS = restFieldsFor({
+  details: true,
+  history: false,
+  party: "seller",
+})
+
+const BUYER_ORDER_FIELDS = restFieldsFor({
+  details: true,
+  history: false,
+  identityVerification: true,
+  party: "buyer",
+})
+
+const nullIfNotFound = (error) => {
+  if (error?.statusCode === 404) return null
+  throw error
+}
+
+// Tries the seller route, then the buyer's. Undefined stays on Exchange
+// GraphQL (lookups by code, unmapped fields, admins, not found).
+export const orderByIdFromRest = async (
+  args: { code?: string; id?: string },
+  context: RestContext,
+  info: GraphQLResolveInfo
+) => {
+  if (!config.EXCHANGE_REST_READS || !args.id || args.code) return undefined
+
+  if (
+    context.sellerOrderLoader &&
+    selectedRestFields(info, SELLER_ORDER_FIELDS)
+  ) {
+    const order = await context.sellerOrderLoader(args.id).catch(nullIfNotFound)
+    if (order) return orderFromRest(order)
+  }
+
+  const buyerSelected =
+    context.meOrderLoader && selectedRestFields(info, BUYER_ORDER_FIELDS)
+  if (buyerSelected) {
+    const order = await context.meOrderLoader!(args.id, {
+      details: true,
+      ...(selectsOrderField(buyerSelected, "requireIdentityVerification")
+        ? { identity_verification: true }
+        : {}),
+    }).catch(nullIfNotFound)
+    if (order) return orderFromRest(order)
+  }
+
+  return undefined
 }
 
 export const canServeBuyerActivityFromRest = (

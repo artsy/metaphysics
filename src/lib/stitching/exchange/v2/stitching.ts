@@ -17,6 +17,7 @@ import {
   buyerActivityFromRest,
   canServeBuyerActivityFromRest,
   canServeOrderConnectionFromRest,
+  orderByIdFromRest,
   orderConnectionFromRest,
 } from "./restReads"
 import {
@@ -671,6 +672,22 @@ export const exchangeStitchingEnvironment = ({
           },
         },
       },
+      Query: config.EXCHANGE_REST_READS
+        ? {
+            commerceOrder: {
+              resolve: async (_source, args, context, info) =>
+                (await orderByIdFromRest(args, context, info)) ??
+                delegateToSchema({
+                  schema: exchangeSchema,
+                  operation: OperationTypeNode.QUERY,
+                  fieldName: "commerceOrder",
+                  args,
+                  context,
+                  info,
+                }),
+            },
+          }
+        : {},
       Mutation: {
         ...(config.EXCHANGE_REST_WRITES ? restMutationResolvers : {}),
         createInquiryOrder: {
