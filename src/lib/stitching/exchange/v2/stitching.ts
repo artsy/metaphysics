@@ -20,6 +20,7 @@ import {
   myOrdersFromRest,
   orderByIdFromRest,
   orderConnectionFromRest,
+  sellerOrdersFromRest,
 } from "./restReads"
 import {
   canServeMutationFromRest,
@@ -447,7 +448,7 @@ export const exchangeStitchingEnvironment = ({
       Conversation: {
         orderConnection: {
           selectionSet: `{ internalID }`,
-          resolve: (
+          resolve: async (
             { internalID: conversationId },
             {
               sellerId,
@@ -480,6 +481,19 @@ export const exchangeStitchingEnvironment = ({
                 info,
                 params: { impulse_conversation_id: conversationId },
               })
+            }
+
+            if (sellerId) {
+              const fromRest = await sellerOrdersFromRest(
+                {
+                  ...requestArgs,
+                  impulseConversationId: conversationId,
+                  sellerId,
+                },
+                context,
+                info
+              )
+              if (fromRest) return fromRest
             }
 
             const viewerKey = sellerId
@@ -661,7 +675,10 @@ export const exchangeStitchingEnvironment = ({
       Viewer: {
         commerceOrders: {
           selectionSet: `{ __typename }`,
-          resolve: (_parent, args, context, info) => {
+          resolve: async (_parent, args, context, info) => {
+            const fromRest = await sellerOrdersFromRest(args, context, info)
+            if (fromRest) return fromRest
+
             return delegateToSchema({
               schema: exchangeSchema,
               operation: OperationTypeNode.QUERY,
@@ -675,6 +692,18 @@ export const exchangeStitchingEnvironment = ({
       },
       Query: config.EXCHANGE_REST_READS
         ? {
+            commerceOrders: {
+              resolve: async (_source, args, context, info) =>
+                (await sellerOrdersFromRest(args, context, info)) ??
+                delegateToSchema({
+                  schema: exchangeSchema,
+                  operation: OperationTypeNode.QUERY,
+                  fieldName: "commerceOrders",
+                  args,
+                  context,
+                  info,
+                }),
+            },
             commerceOrder: {
               resolve: async (_source, args, context, info) =>
                 (await orderByIdFromRest(args, context, info)) ??
