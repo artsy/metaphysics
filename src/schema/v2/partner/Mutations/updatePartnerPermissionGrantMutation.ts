@@ -87,6 +87,8 @@ export const updatePartnerPermissionGrantMutation = mutationWithClientMutationId
     try {
       return await updatePartnerPermissionGrantLoader(
         input.grantID,
+        // Gravity rejects preset_key and permissions together, even as null, and
+        // clears the preset itself when only permissions is sent.
         omitBy(
           { permissions: input.permissions, preset_key: input.presetKey },
           isNil
