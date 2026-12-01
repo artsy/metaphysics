@@ -36,6 +36,8 @@ const CRMContactListBatchJobType = new GraphQLObjectType<any, ResolverContext>({
   },
 })
 
+const MAX_BATCH_CONTACTS = 1000
+
 const contactIDsField = {
   type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(GraphQLString))),
   description:
@@ -246,6 +248,11 @@ const batchListMutation = ({
     mutateAndGetPayload: async ({ id, contactIDs }, context) => {
       const loader = context[loaderName]
       if (!loader) throw new Error(NOT_SIGNED_IN)
+      if (contactIDs.length > MAX_BATCH_CONTACTS) {
+        throw new Error(
+          `contactIDs cannot have more than ${MAX_BATCH_CONTACTS} entries`
+        )
+      }
 
       return withGravityMutationError(() => loader(id, { ids: contactIDs }))
     },

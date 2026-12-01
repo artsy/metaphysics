@@ -1,4 +1,4 @@
-import { runAuthenticatedQuery } from "schema/v2/test/utils"
+import { runAuthenticatedQuery, runQuery } from "schema/v2/test/utils"
 import { HTTPError } from "lib/HTTPError"
 
 const gravityList = {
@@ -354,6 +354,42 @@ describe("CRM contact list mutations", () => {
         batchJob: { jobID: "job-1", totalCount: 2 },
       })
     })
+
+    it.each([
+      ["addCRMContactsToList", "addCrmContactsToListLoader"],
+      ["removeCRMContactsFromList", "removeCrmContactsFromListLoader"],
+    ])("%s rejects more than 1000 contacts", async (field, loader) => {
+      const context = { [loader]: jest.fn() }
+      const ids = Array.from({ length: 1001 }, (_, i) => `"c-${i}"`).join(",")
+
+      await expect(
+        runAuthenticatedQuery(
+          `mutation {
+            ${field}(input: { id: "list-1", contactIDs: [${ids}] }) {
+              batchJobOrError { __typename }
+            }
+          }`,
+          context
+        )
+      ).rejects.toThrow("cannot have more than 1000")
+      expect(context[loader]).not.toHaveBeenCalled()
+    })
+
+    it.each([["addCRMContactsToList"], ["removeCRMContactsFromList"]])(
+      "%s requires a signed in user",
+      async (field) => {
+        await expect(
+          runQuery(
+            `mutation {
+              ${field}(input: { id: "list-1", contactIDs: ["c-1"] }) {
+                batchJobOrError { __typename }
+              }
+            }`,
+            {}
+          )
+        ).rejects.toThrow("signed in")
+      }
+    )
 
     it.each([
       ["addCRMContactsToList", "addCrmContactsToListLoader"],
