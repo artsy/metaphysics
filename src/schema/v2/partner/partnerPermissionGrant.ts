@@ -168,8 +168,6 @@ export const PartnerPermissionPresetsField: GraphQLFieldConfig<
     new GraphQLList(new GraphQLNonNull(PartnerPermissionPresetType))
   ),
   args: { partnerID: { type: new GraphQLNonNull(GraphQLString) } },
-  resolve: async (_root, { partnerID }, { partnerPermissionPresetsLoader }) => {
-    if (!partnerPermissionPresetsLoader) return []
-    return partnerPermissionPresetsLoader({ partner_id: partnerID })
-  },
+  resolve: (_root, { partnerID }, { partnerPermissionPresetsLoader }) =>
+    loadPresets(partnerPermissionPresetsLoader, partnerID),
 }

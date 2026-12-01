@@ -125,6 +125,28 @@ describe("updatePartnerPermissionGrant", () => {
         .partnerPermissionGrant.presetKey
     ).toEqual("viewer")
   })
+
+  it("returns Gravity's error", async () => {
+    const error = new HTTPError("http://artsy.net - {}", 403, {
+      type: "auth_error",
+      message: "You can't remove your own access to manage this partner",
+      detail: {},
+    })
+
+    const result = await runAuthenticatedQuery(
+      `mutation {
+        updatePartnerPermissionGrant(input: { grantID: "grant-1", presetKey: "viewer" }) { ${grantFields(
+          "UpdatePartnerPermissionGrant"
+        )} }
+      }`,
+      { updatePartnerPermissionGrantLoader: jest.fn().mockRejectedValue(error) }
+    )
+
+    expect(
+      result.updatePartnerPermissionGrant.partnerPermissionGrantOrError
+        .mutationError.message
+    ).toEqual("You can't remove your own access to manage this partner")
+  })
 })
 
 describe("deletePartnerPermissionGrant", () => {
@@ -147,6 +169,28 @@ describe("deletePartnerPermissionGrant", () => {
       result.deletePartnerPermissionGrant.partnerPermissionGrantOrError
         .partnerPermissionGrant.internalID
     ).toEqual("grant-1")
+  })
+
+  it("returns Gravity's error", async () => {
+    const error = new HTTPError("http://artsy.net - {}", 404, {
+      type: "param_error",
+      message: "Grant Not Found",
+      detail: {},
+    })
+
+    const result = await runAuthenticatedQuery(
+      `mutation {
+        deletePartnerPermissionGrant(input: { grantID: "grant-1" }) { ${grantFields(
+          "DeletePartnerPermissionGrant"
+        )} }
+      }`,
+      { deletePartnerPermissionGrantLoader: jest.fn().mockRejectedValue(error) }
+    )
+
+    expect(
+      result.deletePartnerPermissionGrant.partnerPermissionGrantOrError
+        .mutationError.message
+    ).toEqual("Grant Not Found")
   })
 })
 
@@ -175,5 +219,50 @@ describe("enableArtOSForPartner", () => {
       createdGrantsCount: 2,
       skippedUsersCount: 1,
     })
+  })
+
+  it("counts no skipped users when Gravity leaves the list out", async () => {
+    const result = await runAuthenticatedQuery(
+      `mutation {
+        enableArtOSForPartner(input: { partnerID: "partner-1" }) {
+          enablementOrError {
+            ... on EnableArtOSForPartnerSuccess { enablement { createdGrantsCount skippedUsersCount } }
+          }
+        }
+      }`,
+      {
+        enableArtOSForPartnerLoader: jest
+          .fn()
+          .mockResolvedValue({ created_grant_ids: ["grant-1"] }),
+      }
+    )
+
+    expect(result.enableArtOSForPartner.enablementOrError.enablement).toEqual({
+      createdGrantsCount: 1,
+      skippedUsersCount: 0,
+    })
+  })
+
+  it("returns Gravity's error", async () => {
+    const error = new HTTPError("http://artsy.net - {}", 403, {
+      type: "auth_error",
+      message: "Forbidden",
+      detail: {},
+    })
+
+    const result = await runAuthenticatedQuery(
+      `mutation {
+        enableArtOSForPartner(input: { partnerID: "partner-1" }) {
+          enablementOrError {
+            ... on EnableArtOSForPartnerFailure { mutationError { message } }
+          }
+        }
+      }`,
+      { enableArtOSForPartnerLoader: jest.fn().mockRejectedValue(error) }
+    )
+
+    expect(
+      result.enableArtOSForPartner.enablementOrError.mutationError.message
+    ).toEqual("Forbidden")
   })
 })

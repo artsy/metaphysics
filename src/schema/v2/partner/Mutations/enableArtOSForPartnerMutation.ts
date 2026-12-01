@@ -25,7 +25,7 @@ const EnablementType = new GraphQLObjectType<any, ResolverContext>({
     },
     skippedUsersCount: {
       type: new GraphQLNonNull(GraphQLInt),
-      resolve: ({ skipped_user_ids }) => skipped_user_ids.length,
+      resolve: ({ skipped_user_ids }) => (skipped_user_ids ?? []).length,
     },
   }),
 })

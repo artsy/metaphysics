@@ -6,6 +6,7 @@ import {
   GraphQLObjectType,
   GraphQLString,
 } from "graphql"
+import { error } from "lib/loggers"
 import { chunk, keyBy } from "lodash"
 import { PartnerType } from "schema/v2/partner/partner"
 import { StringList } from "schema/v2/partner/partnerPermissionGrant"
@@ -57,19 +58,24 @@ export const ArtOSPartnersField: GraphQLFieldConfig<void, ResolverContext> = {
     { mePartnerPermissionGrantsLoader, partnersLoader }
   ) => {
     if (!mePartnerPermissionGrantsLoader || !partnersLoader) return []
-    const grants = await mePartnerPermissionGrantsLoader()
-    if (grants.length === 0) return []
+    try {
+      const grants = await mePartnerPermissionGrantsLoader()
+      if (grants.length === 0) return []
 
-    const ids = grants.map(({ partner_id }) => partner_id)
-    const pages = await Promise.all(
-      chunk(ids, GRAVITY_MAX_PAGE_SIZE).map((page) =>
-        partnersLoader({ id: page, size: page.length })
+      const ids = grants.map(({ partner_id }) => partner_id)
+      const pages = await Promise.all(
+        chunk(ids, GRAVITY_MAX_PAGE_SIZE).map((page) =>
+          partnersLoader({ id: page, size: page.length })
+        )
       )
-    )
-    const partners = keyBy(
-      pages.flatMap(({ body }) => body),
-      "_id"
-    )
-    return ids.map((id) => partners[id]).filter(Boolean)
+      const partners = keyBy(
+        pages.flatMap(({ body }) => body),
+        "_id"
+      )
+      return ids.map((id) => partners[id]).filter(Boolean)
+    } catch (err) {
+      error("Me.artosPartners", err)
+      return []
+    }
   },
 }

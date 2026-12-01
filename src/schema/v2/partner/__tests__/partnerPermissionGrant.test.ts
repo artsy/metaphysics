@@ -139,6 +139,19 @@ describe("partnerPermissionPresets", () => {
       permissions: ["catalog:read"],
     })
   })
+
+  it("returns no presets, without failing the query, when Gravity refuses", async () => {
+    const result = await runAuthenticatedQuery(
+      `{ partnerPermissionPresets(partnerID: "partner-1") { key } }`,
+      {
+        partnerPermissionPresetsLoader: jest
+          .fn()
+          .mockRejectedValue(new Error("Forbidden")),
+      }
+    )
+
+    expect(result.partnerPermissionPresets).toEqual([])
+  })
 })
 
 describe("Me ArtOS access", () => {
@@ -242,5 +255,20 @@ describe("Me ArtOS access", () => {
 
     expect(result.me.artosPartners).toEqual([])
     expect(partnersLoader).not.toHaveBeenCalled()
+  })
+
+  it("lists no partners, and keeps the rest of me, when Gravity fails", async () => {
+    const result = await runAuthenticatedQuery(
+      `{ me { internalID artosPartners { internalID } } }`,
+      {
+        meLoader: jest.fn().mockResolvedValue({ id: "me", _id: "me" }),
+        mePartnerPermissionGrantsLoader: jest
+          .fn()
+          .mockResolvedValue([{ partner_id: "partner-1" }]),
+        partnersLoader: jest.fn().mockRejectedValue(new Error("timeout")),
+      }
+    )
+
+    expect(result.me).toEqual({ internalID: "me", artosPartners: [] })
   })
 })
