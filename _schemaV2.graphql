@@ -31149,6 +31149,16 @@ type Partner implements Node {
   ): PartnerUserNoteConnection
 
   """
+  Users with ArtOS access to this partner. Null when the viewer may not list them.
+  """
+  usersConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): PartnerUserConnection
+
+  """
   Returns VAT number or a fallback message based on the partner's VAT status.
   """
   vatInformation: String
@@ -33043,6 +33053,56 @@ enum PartnerShowPartnerType {
 }
 
 union PartnerTypes = ExternalPartner | Partner
+
+"""
+A user with ArtOS access to a partner.
+"""
+type PartnerUser {
+  email: String
+
+  """
+  A globally unique ID.
+  """
+  id: ID!
+
+  """
+  A type-specific ID likely used as a database ID.
+  """
+  internalID: ID!
+  name: String
+}
+
+"""
+A connection to a list of items.
+"""
+type PartnerUserConnection {
+  """
+  A list of edges.
+  """
+  edges: [PartnerUserEdge]
+  pageCursors: PageCursors!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An edge in a connection.
+"""
+type PartnerUserEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+
+  """
+  The item at the end of the edge
+  """
+  node: PartnerUser
+}
 
 """
 A partner's private note about a collector.
