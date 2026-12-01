@@ -50,7 +50,8 @@ it("tries to parse the response when there is a String and resolves with it (3)"
     statusCode: 400,
     request: {
       uri: {
-        href: "http://api.artsy.net/api/v1/me",
+        href: "http://api-internal:8080/api/v1/me",
+        path: "/api/v1/me",
       },
     },
     body: `{ "type": "other_error", "message": "undefined method \`[]' for nil:NilClass" }`,
@@ -60,11 +61,12 @@ it("tries to parse the response when there is a String and resolves with it (3)"
     callback(null, reqResponse)
   )
 
-  expect.assertions(3)
+  expect.assertions(4)
 
   return fetch("foo/bar").catch((error) => {
+    expect(error.url).toEqual("http://api-internal:8080/api/v1/me")
     expect(error.message).toEqual(
-      `http://api.artsy.net/api/v1/me - { "type": "other_error", "message": "undefined method \`[]' for nil:NilClass" }`
+      `/api/v1/me - { "type": "other_error", "message": "undefined method \`[]' for nil:NilClass" }`
     )
     expect(error.statusCode).toEqual(400)
     expect(error.body).toEqual(

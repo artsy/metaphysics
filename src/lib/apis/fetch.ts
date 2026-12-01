@@ -103,12 +103,16 @@ export default (url: string, options = {}) => {
             ? response.body
             : response.statusMessage
 
-        const message = compact([get(response, "request.uri.href"), body]).join(
-          " - "
+        // Clients see this message, so leave out the (cluster-internal) host.
+        const uri = get(response, "request.uri")
+        const message = compact([uri?.path, body]).join(" - ")
+        const httpError = new HTTPError(
+          message,
+          response.statusCode || 500,
+          response.body
         )
-        return reject(
-          new HTTPError(message, response.statusCode || 500, response.body)
-        )
+        httpError.url = uri?.href
+        return reject(httpError)
       }
 
       try {
