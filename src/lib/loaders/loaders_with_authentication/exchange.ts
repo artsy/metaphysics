@@ -165,6 +165,10 @@ export const exchangeLoaders = (accessToken, opts) => {
     { headers: true }
   )
 
+  const buyerActivityLoader = exchangeLoader(
+    (buyerId: string) => `buyers/${encodeURIComponent(buyerId)}/activity`
+  )
+
   const partnerBuyerActivityLoader = exchangeLoader<
     any,
     { partnerId: string; buyerId: string }
@@ -246,6 +250,7 @@ export const exchangeLoaders = (accessToken, opts) => {
     meOfferRejectLoader,
     meOfferSubmitLoader,
     stripeConfirmationTokenLoader,
+    buyerActivityLoader,
     partnerBuyerActivityLoader,
     partnerOrdersLoader,
     partnerOrderLoader,
