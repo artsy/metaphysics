@@ -6,6 +6,7 @@ import {
   GraphQLUnionType,
 } from "graphql"
 import { mutationWithClientMutationId } from "graphql-relay"
+import { isNil, omitBy } from "lodash"
 import {
   formatGravityError,
   GravityMutationErrorType,
@@ -84,10 +85,13 @@ export const updatePartnerPermissionGrantMutation = mutationWithClientMutationId
     }
 
     try {
-      return await updatePartnerPermissionGrantLoader(input.grantID, {
-        permissions: input.permissions,
-        preset_key: input.presetKey,
-      })
+      return await updatePartnerPermissionGrantLoader(
+        input.grantID,
+        omitBy(
+          { permissions: input.permissions, preset_key: input.presetKey },
+          isNil
+        )
+      )
     } catch (error) {
       const formattedErr = formatGravityError(error)
       if (formattedErr) {

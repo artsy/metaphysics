@@ -160,11 +160,11 @@ export const PartnerPermissionPresetsField: GraphQLFieldConfig<
   { partnerID: string }
 > = {
   description:
-    "The presets that can be granted on a partner. Requires access to the partner’s grants.",
-  type: new GraphQLNonNull(
-    new GraphQLList(new GraphQLNonNull(PartnerPermissionPresetType))
-  ),
+    "The presets that can be granted on a partner. Requires access to the partner’s grants; null with an error when that’s refused.",
+  type: new GraphQLList(new GraphQLNonNull(PartnerPermissionPresetType)),
   args: { partnerID: { type: new GraphQLNonNull(GraphQLString) } },
-  resolve: (_root, { partnerID }, { partnerPermissionPresetsLoader }) =>
-    loadPresets(partnerPermissionPresetsLoader, partnerID),
+  resolve: (_root, { partnerID }, { partnerPermissionPresetsLoader }) => {
+    if (!partnerPermissionPresetsLoader) return null
+    return partnerPermissionPresetsLoader({ partner_id: partnerID })
+  },
 }

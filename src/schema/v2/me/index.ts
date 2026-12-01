@@ -58,10 +58,10 @@ import { PreviewSavedSearchAttributesType } from "../previewSavedSearch"
 import { quiz } from "../quiz"
 import { SaleArtworksConnectionField } from "../sale_artworks"
 import { ArtistRecommendations } from "./artistRecommendations"
+import { ArtOSPartnersField, ArtOSPermissionsField } from "./artosPermissions"
 import { ArtworkRecommendations } from "./artworkRecommendations"
 import ArtworkInquiries from "./artwork_inquiries"
 import AuctionResultsByFollowedArtists from "./auctionResultsByFollowedArtists"
-import { ArtOSPartnersField, ArtOSPermissionsField } from "./artosPermissions"
 import { authentications } from "./authentications"
 import { emailAccounts } from "./emailAccount"
 import { instagramAccounts } from "./instagramAccount"
@@ -860,6 +860,8 @@ const MeField: GraphQLFieldConfig<void, ResolverContext> = {
     const fieldsNotRequireLoader = [
       "id",
       "internalID",
+      "artosPartners",
+      "artosPermissions",
       "creditCards",
       "hasCreditCards",
       "hasQualifiedCreditCards",

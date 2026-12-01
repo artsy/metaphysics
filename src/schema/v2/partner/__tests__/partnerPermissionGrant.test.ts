@@ -142,17 +142,25 @@ describe("partnerPermissionPresets", () => {
     })
   })
 
-  it("returns no presets, without failing the query, when Gravity refuses", async () => {
-    const result = await runAuthenticatedQuery(
-      `{ partnerPermissionPresets(partnerID: "partner-1") { key } }`,
-      {
+  it("returns null with an error, without failing the query, when Gravity refuses", async () => {
+    const result = await graphql({
+      schema,
+      source: `{ partnerPermissionPresets(partnerID: "partner-1") { key } me { internalID } }`,
+      contextValue: {
+        accessToken: "secret",
+        userID: "user-42",
+        meLoader: jest.fn(),
         partnerPermissionPresetsLoader: jest
           .fn()
           .mockRejectedValue(new Error("Forbidden")),
-      }
-    )
+      },
+    })
 
-    expect(result.partnerPermissionPresets).toEqual([])
+    expect(result.data).toEqual({
+      partnerPermissionPresets: null,
+      me: { internalID: "user-42" },
+    })
+    expect(result.errors?.[0].path).toEqual(["partnerPermissionPresets"])
   })
 })
 
@@ -291,7 +299,10 @@ describe("Me ArtOS access", () => {
       },
     })
 
-    expect(result.data?.me).toEqual({ internalID: "me", artosPartners: null })
+    expect(result.data?.me).toEqual({
+      internalID: "user-42",
+      artosPartners: null,
+    })
     expect(result.errors?.[0].path).toEqual(["me", "artosPartners"])
   })
 })

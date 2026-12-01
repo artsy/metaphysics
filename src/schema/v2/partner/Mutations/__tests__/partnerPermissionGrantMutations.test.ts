@@ -149,6 +149,28 @@ describe("updatePartnerPermissionGrant", () => {
   })
 })
 
+describe("explicit nulls", () => {
+  it("leaves null fields out of the Gravity request", async () => {
+    const updatePartnerPermissionGrantLoader = jest.fn().mockResolvedValue({
+      ...grant,
+      preset_key: null,
+      permissions: ["catalog:read"],
+    })
+
+    await runAuthenticatedQuery(
+      `mutation {
+        updatePartnerPermissionGrant(input: { grantID: "grant-1", presetKey: null, permissions: ["catalog:read"] }) { ${grantFields(
+          "UpdatePartnerPermissionGrant"
+        )} }
+      }`,
+      { updatePartnerPermissionGrantLoader }
+    )
+
+    const [, body] = updatePartnerPermissionGrantLoader.mock.calls[0]
+    expect(Object.keys(body)).toEqual(["permissions"])
+  })
+})
+
 describe("deletePartnerPermissionGrant", () => {
   it("deletes the grant", async () => {
     const deletePartnerPermissionGrantLoader = jest

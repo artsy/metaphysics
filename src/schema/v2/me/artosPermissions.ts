@@ -52,7 +52,7 @@ export const ArtOSPermissionsField: GraphQLFieldConfig<
 
 export const ArtOSPartnersField: GraphQLFieldConfig<void, ResolverContext> = {
   description:
-    "Partners the current user holds an ArtOS grant for, for choosing a partner without CMS access. Null when Gravity can't be reached.",
+    "Partners the current user holds an ArtOS grant for, for choosing a partner without CMS access. Null when Gravity can’t be reached.",
   type: new GraphQLList(new GraphQLNonNull(PartnerType)),
   resolve: async (
     _root,
