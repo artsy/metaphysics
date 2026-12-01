@@ -1466,6 +1466,27 @@ describe("Exchange REST writes", () => {
       })
     })
 
+    it("returns a not_found failure for a 404", async () => {
+      const context = buildContext({
+        buyerOrderActionLoader: jest
+          .fn()
+          .mockRejectedValue(
+            new HTTPError("Not Found", 404, { errors: ["Not found"] })
+          ),
+      })
+
+      const result = await runMutation(FORCE_FIX_FAILED_PAYMENT, context, {
+        input,
+      })
+
+      expect(result.errors).toBeUndefined()
+      expect(orderOrError(result, "commerceFixFailedPayment")).toEqual({
+        __typename: "CommerceOrderWithMutationFailure",
+        error: { type: "validation", code: "not_found", data: "null" },
+      })
+      expect(mockDelegateToExchange).not.toHaveBeenCalled()
+    })
+
     it("delegates when only the offer id is given", async () => {
       const context = buildContext()
 
