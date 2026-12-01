@@ -230,7 +230,12 @@ export const exchangeLoaders = (accessToken, opts) => {
   const partnerOrderLoader = exchangeLoader<
     any,
     { partnerId: string; orderId: string }
-  >(({ partnerId, orderId }) => `partners/${partnerId}/orders/${orderId}`)
+  >(
+    ({ partnerId, orderId }) =>
+      `partners/${encodeURIComponent(partnerId)}/orders/${encodeURIComponent(
+        orderId
+      )}`
+  )
 
   return {
     buyerOfferActionLoader,
