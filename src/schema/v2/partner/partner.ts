@@ -22,7 +22,6 @@ import {
   isUnderListPath,
 } from "lib/helpers"
 import cached from "schema/v2/fields/cached"
-import { PartnerPermissionGrantsConnectionField } from "schema/v2/partner/partnerPermissionGrant"
 import initials from "schema/v2/fields/initials"
 import Profile from "schema/v2/profile"
 import { locationsConnection, LocationType } from "schema/v2/location"
@@ -70,6 +69,7 @@ import { setVersion } from "schema/v2/image/normalize"
 import { compact } from "lodash"
 import { InquiryRequestType } from "./partnerInquiryRequest"
 import { PartnerDocumentsConnection } from "./partnerDocumentsConnection"
+import { PartnerPermissionGrantsConnectionField } from "./partnerPermissionGrant"
 import { UserNotesConnection } from "./PartnerUserNote/PartnerUserNoteType"
 import { AlertType, PartnerAlertsEdgeFields } from "../Alerts"
 import {

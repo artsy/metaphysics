@@ -165,6 +165,23 @@ describe("partnerPermissionPresets", () => {
 })
 
 describe("Me ArtOS access", () => {
+  it("keeps the permissions when Gravity sends a source this schema doesn't know", async () => {
+    const result = await runAuthenticatedQuery(
+      `{ me { artosPermissions(partnerID: "partner-1") { permissions source } } }`,
+      {
+        meLoader: jest.fn().mockResolvedValue({ id: "me" }),
+        mePartnerPermissionsLoader: jest
+          .fn()
+          .mockResolvedValue({ permissions: ["catalog:read"], source: "sso" }),
+      }
+    )
+
+    expect(result.me.artosPermissions).toEqual({
+      permissions: ["catalog:read"],
+      source: null,
+    })
+  })
+
   it("returns no permissions and no source for a user without access", async () => {
     const result = await runAuthenticatedQuery(
       `{ me { artosPermissions(partnerID: "partner-1") { permissions source } } }`,

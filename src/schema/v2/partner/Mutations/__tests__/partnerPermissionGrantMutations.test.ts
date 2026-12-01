@@ -147,9 +147,7 @@ describe("updatePartnerPermissionGrant", () => {
         .mutationError.message
     ).toEqual("You can't remove your own access to manage this partner")
   })
-})
 
-describe("explicit nulls", () => {
   it("leaves null fields out of the Gravity request", async () => {
     const updatePartnerPermissionGrantLoader = jest.fn().mockResolvedValue({
       ...grant,

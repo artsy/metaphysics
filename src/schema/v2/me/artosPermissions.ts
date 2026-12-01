@@ -6,6 +6,7 @@ import {
   GraphQLObjectType,
   GraphQLString,
 } from "graphql"
+import { warn } from "lib/loggers"
 import { chunk, keyBy } from "lodash"
 import { StringList } from "schema/v2/fields/stringList"
 import { PartnerType } from "schema/v2/partner/partner"
@@ -32,6 +33,12 @@ const ArtOSPermissionsType = new GraphQLObjectType<any, ResolverContext>({
       type: ArtOSPermissionSourceEnum,
       description:
         "Where the access comes from: a grant, or the artos_support role. Null when there is none.",
+      resolve: ({ source }) =>
+        ArtOSPermissionSourceEnum.getValues().some(
+          ({ value }) => value === source
+        )
+          ? source
+          : null,
     },
   }),
 })
@@ -73,6 +80,10 @@ export const ArtOSPartnersField: GraphQLFieldConfig<void, ResolverContext> = {
       pages.flatMap(({ body }) => body),
       "_id"
     )
+    const missing = ids.filter((id) => !partners[id])
+    if (missing.length > 0) {
+      warn(`Me.artosPartners: no partner for grants ${missing.join(", ")}`)
+    }
     return ids.map((id) => partners[id]).filter(Boolean)
   },
 }
