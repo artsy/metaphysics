@@ -142,6 +142,21 @@ describe("commerceMyOrders from Exchange REST", () => {
     expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
+  it("throws other REST errors without falling back", async () => {
+    const context = buildContext({
+      meOrdersLoader: jest
+        .fn()
+        .mockRejectedValue(
+          Object.assign(new Error("Bad Gateway"), { statusCode: 502 })
+        ),
+    })
+
+    const result = await runQuery(myOrdersQuery("first: 10"), context)
+
+    expect(result.errors?.[0].message).toEqual("Bad Gateway")
+    expect(mockDelegateToExchange).not.toHaveBeenCalled()
+  })
+
   describe("stays on Exchange GraphQL", () => {
     it.each([
       ["states", "first: 10, states: [SUBMITTED]"],
@@ -164,6 +179,21 @@ describe("commerceMyOrders from Exchange REST", () => {
       await runQuery(myOrdersQuery("first: 10", "commissionRate"), context)
 
       expect(context.meOrdersLoader).not.toHaveBeenCalled()
+      expect(mockDelegateToExchange).toHaveBeenCalled()
+    })
+
+    it("when me/orders 404s", async () => {
+      const context = buildContext({
+        meOrdersLoader: jest
+          .fn()
+          .mockRejectedValue(
+            Object.assign(new Error("Not Found"), { statusCode: 404 })
+          ),
+      })
+
+      await runQuery(myOrdersQuery("first: 10"), context)
+
+      expect(context.meOrdersLoader).toHaveBeenCalled()
       expect(mockDelegateToExchange).toHaveBeenCalled()
     })
 
