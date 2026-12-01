@@ -166,7 +166,7 @@ export const exchangeLoaders = (accessToken, opts) => {
   )
 
   const buyerActivityLoader = exchangeLoader(
-    (buyerId) => `buyers/${buyerId}/activity`
+    (buyerId: string) => `buyers/${encodeURIComponent(buyerId)}/activity`
   )
 
   const partnerBuyerActivityLoader = exchangeLoader<
