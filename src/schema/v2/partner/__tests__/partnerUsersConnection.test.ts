@@ -10,7 +10,6 @@ const query = gql`
           node {
             internalID
             name
-            email
           }
         }
       }
@@ -23,36 +22,33 @@ const partnerLoader = jest
   .mockResolvedValue({ _id: "p1", id: "partner-id" })
 
 describe("Partner.usersConnection", () => {
-  it("returns the users from the partner's permission grants", async () => {
-    const partnerPermissionGrantsLoader = jest.fn().mockResolvedValue({
-      body: [
-        { user: { id: "u1", name: "Ada", email: "ada@example.com" } },
-        { user: null },
-      ],
-      headers: { "x-total-count": "2" },
+  it("returns the partner's ArtOS users", async () => {
+    const partnerPermissionGrantMembersLoader = jest.fn().mockResolvedValue({
+      body: [{ id: "u1", name: "Ada" }],
+      headers: { "x-total-count": "1" },
     })
 
     const { partner } = await runAuthenticatedQuery(query, {
       partnerLoader,
-      partnerPermissionGrantsLoader,
+      partnerPermissionGrantMembersLoader,
     })
 
-    expect(partnerPermissionGrantsLoader).toHaveBeenCalledWith(
+    expect(partnerPermissionGrantMembersLoader).toHaveBeenCalledWith(
       expect.objectContaining({ partner_id: "p1" })
     )
     expect(partner.usersConnection.edges).toEqual([
-      { node: { internalID: "u1", name: "Ada", email: "ada@example.com" } },
+      { node: { internalID: "u1", name: "Ada" } },
     ])
   })
 
   it("returns null when Gravity answers 403", async () => {
-    const partnerPermissionGrantsLoader = jest
+    const partnerPermissionGrantMembersLoader = jest
       .fn()
       .mockRejectedValue({ statusCode: 403 })
 
     const { partner } = await runAuthenticatedQuery(query, {
       partnerLoader,
-      partnerPermissionGrantsLoader,
+      partnerPermissionGrantMembersLoader,
     })
 
     expect(partner.usersConnection).toBeNull()

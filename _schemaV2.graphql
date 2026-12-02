@@ -31149,7 +31149,7 @@ type Partner implements Node {
   ): PartnerUserNoteConnection
 
   """
-  Users with ArtOS access to this partner. Null when the viewer may not list them.
+  Users with ArtOS access to this partner. Null unless the viewer has ArtOS access to the partner.
   """
   usersConnection(
     after: String
@@ -33058,8 +33058,6 @@ union PartnerTypes = ExternalPartner | Partner
 A user with ArtOS access to a partner.
 """
 type PartnerUser {
-  email: String
-
   """
   A globally unique ID.
   """

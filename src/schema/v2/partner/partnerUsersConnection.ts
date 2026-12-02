@@ -14,7 +14,6 @@ export const PartnerUserType = new GraphQLObjectType<any, ResolverContext>({
   fields: {
     ...InternalIDFields,
     name: { type: GraphQLString },
-    email: { type: GraphQLString },
   },
 })
 
@@ -24,30 +23,28 @@ const partnerUsersConnectionType = connectionWithCursorInfo({
 
 export const PartnerUsersConnection = {
   description:
-    "Users with ArtOS access to this partner. Null when the viewer may not list them.",
+    "Users with ArtOS access to this partner. Null unless the viewer has ArtOS access to the partner.",
   type: partnerUsersConnectionType.connectionType,
   args: pageable(),
-  resolve: async ({ _id }, args, { partnerPermissionGrantsLoader }) => {
-    if (!partnerPermissionGrantsLoader) return null
+  resolve: async ({ _id }, args, { partnerPermissionGrantMembersLoader }) => {
+    if (!partnerPermissionGrantMembersLoader) return null
 
     const { page, size, offset } = convertConnectionArgsToGravityArgs(args)
 
     try {
-      const { body, headers } = await partnerPermissionGrantsLoader({
+      const { body, headers } = await partnerPermissionGrantMembersLoader({
         partner_id: _id,
         page,
         size,
         total_count: true,
       })
 
-      const users = body.map(({ user }) => user).filter(Boolean)
-
       return paginationResolver({
         totalCount: parseInt(headers["x-total-count"] || "0", 10),
         offset,
         page,
         size,
-        body: users,
+        body,
         args,
       })
     } catch (error) {
