@@ -94,6 +94,7 @@ import { ArtworkDuplicatePairsConnection } from "schema/v2/artworkDuplicatePair/
 import { BrandKitType } from "./brandKit"
 import { bulkUpdateMetadataPreview } from "./BulkOperation/bulkUpdateMetadataPreview"
 import { inquiryMetricsField } from "./inquiryMetrics"
+import { PartnerUsersConnection } from "./partnerUsersConnection"
 
 // Partner-scoped loaders answer 403 (user cannot manage the partner) and 404
 // (resource missing, deleted, or owned by another partner) for anything the
@@ -938,6 +939,7 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
       },
       artworkDuplicatePairsConnection: ArtworkDuplicatePairsConnection,
       userNotesConnection: UserNotesConnection,
+      usersConnection: PartnerUsersConnection,
       conversationMessageTemplatesConnection: ConversationMessageTemplatesConnection,
       artworkTemplatesConnection: ArtworkTemplatesConnection,
       conversationMessageTemplateExamples: {

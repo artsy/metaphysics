@@ -1384,6 +1384,16 @@ export default (accessToken, userID, opts) => {
       {},
       { headers: true }
     ),
+    partnerPermissionGrantsLoader: gravityLoader(
+      "partner_permission_grants",
+      {},
+      { headers: true }
+    ),
+    partnerPermissionGrantMembersLoader: gravityLoader(
+      "partner_permission_grants/members",
+      {},
+      { headers: true }
+    ),
     partnerUserNoteLoader: gravityLoader((id) => `partner_user_note/${id}`),
     partnerUserNotesLoader: gravityLoader(
       "partner_user_notes",
