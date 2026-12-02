@@ -4051,6 +4051,63 @@ type ArtnetArtwork {
 }
 
 """
+An artwork Artnet probably does not hold what Gravity says it does, and every push still unaccounted for. Gravity records a push the moment Artnet accepts it, before Artnet has done the work, so a push Artnet rejected, never answered for, or that Gravity gave up on leaves the two disagreeing with nothing on the artwork to say so.
+"""
+type ArtnetArtworkDrift {
+  """
+  Gravity's mirror of what Artnet holds for this artwork.
+  """
+  artnetArtworkID: String!
+
+  """
+  Artnet's own id for the artwork. Null when the Create that would have linked it never came back.
+  """
+  artnetID: String
+
+  """
+  The Gravity artwork the drifted record belongs to.
+  """
+  artwork: Artwork
+
+  """
+  One entry per push still unaccounted for, most recent first. Artnet attaches its messages to a push rather than to a field, so every field that push carried is listed together.
+  """
+  issues: [ArtnetDriftIssue]
+}
+
+"""
+A connection to a list of items.
+"""
+type ArtnetArtworkDriftConnection {
+  """
+  A list of edges.
+  """
+  edges: [ArtnetArtworkDriftEdge]
+  pageCursors: PageCursors!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An edge in a connection.
+"""
+type ArtnetArtworkDriftEdge {
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+
+  """
+  The item at the end of the edge
+  """
+  node: ArtnetArtworkDrift
+}
+
+"""
 An image of an artwork on Artnet, or one sent to Artnet.
 """
 type ArtnetArtworkImage {
@@ -30617,6 +30674,16 @@ type Partner implements Node {
     size: Int
     sort: ArtistAlertsSort
   ): ArtistsWithAlertCountsConnection
+
+  """
+  The partner's artworks whose pushes to Artnet did not land. Computed from Gravity's push ledger on every request rather than stored, so an entry drops off as soon as a later push carrying the same field comes back cleanly — there is no flag to acknowledge. `totalCount` is the number of artworks outstanding, not the number of issues.
+  """
+  artnetArtworkDriftsConnection(
+    after: String
+    before: String
+    first: Int
+    last: Int
+  ): ArtnetArtworkDriftConnection
 
   """
   An Artwork belonging to this partner, scoped so it can only resolve artworks this partner owns and the current user can manage. Requires authentication.

@@ -21,7 +21,7 @@ export interface ArtnetDriftGravityResponse {
   issues: ArtnetDriftIssueGravityResponse[]
 }
 
-const ArtnetDriftIssueType = new GraphQLObjectType<
+export const ArtnetDriftIssueType = new GraphQLObjectType<
   ArtnetDriftIssueGravityResponse,
   ResolverContext
 >({
