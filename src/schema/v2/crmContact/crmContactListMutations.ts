@@ -22,7 +22,7 @@ const contactIDField = {
 const CRMContactListBatchJobType = new GraphQLObjectType<any, ResolverContext>({
   name: "CRMContactListBatchJob",
   description:
-    "A background job that adds or removes contacts of a list. Progress is sent to the partner's websocket channel under this job ID.",
+    "A background job that adds or removes contacts of a list. Progress is sent to the partner’s websocket channel under this job ID.",
   fields: {
     jobID: {
       type: new GraphQLNonNull(GraphQLString),

@@ -322,8 +322,8 @@ import {
   addCRMContactToListMutation,
   createCRMContactListMutation,
   deleteCRMContactListMutation,
-  removeCRMContactsFromListMutation,
   removeCRMContactFromListMutation,
+  removeCRMContactsFromListMutation,
   updateCRMContactListMutation,
 } from "./crmContact/crmContactListMutations"
 import { crmActivitiesConnection } from "./crmContact/crmActivity"
