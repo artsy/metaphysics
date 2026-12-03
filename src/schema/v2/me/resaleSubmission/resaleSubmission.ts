@@ -15,6 +15,7 @@ import { date } from "../../fields/date"
 import { ImageType, normalizeImageData } from "../../image"
 import { Money, resolveMinorAndCurrencyFieldsToMoney } from "../../fields/money"
 import { InternalIDFields } from "../../object_identification"
+import { PhoneNumberType, resolvePhoneNumber } from "../../phoneNumber"
 
 export const ResaleSubmissionChannelEnum = new GraphQLEnumType({
   name: "ResaleSubmissionChannel",
@@ -158,6 +159,26 @@ export const ResaleSubmissionType = new GraphQLObjectType<any, ResolverContext>(
       packer: {
         type: ResaleSubmissionPackerEnum,
         description: "The seller’s answer to who will pack the work.",
+      },
+      phoneNumber: {
+        type: GraphQLString,
+        description: "The seller’s phone number, as they entered it.",
+        resolve: ({ phone_number }) => phone_number,
+      },
+      phoneNumberCountryCode: {
+        type: GraphQLString,
+        description:
+          "The phone number’s two-letter region code (ISO 3166-1 alpha-2).",
+        resolve: ({ phone_number_country_code }) => phone_number_country_code,
+      },
+      phoneNumberParsed: {
+        type: PhoneNumberType,
+        description: "The phone number with parsing and validation details.",
+        resolve: ({ phone_number, phone_number_country_code }) =>
+          resolvePhoneNumber({
+            phoneNumber: phone_number,
+            regionCode: phone_number_country_code,
+          }),
       },
       condition: {
         type: ArtworkConditionType,

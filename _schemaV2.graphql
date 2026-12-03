@@ -29275,7 +29275,7 @@ type Mutation {
   updateQuiz(input: updateQuizMutationInput!): updateQuizMutationPayload
 
   """
-  Update the condition, asking price, shipping preferences, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.
+  Update the condition, asking price, shipping preferences, phone number, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.
   """
   updateResaleSubmission(
     input: UpdateResaleSubmissionInput!
@@ -38348,6 +38348,21 @@ type ResaleSubmission {
   packer: ResaleSubmissionPacker
 
   """
+  The seller’s phone number, as they entered it.
+  """
+  phoneNumber: String
+
+  """
+  The phone number’s two-letter region code (ISO 3166-1 alpha-2).
+  """
+  phoneNumberCountryCode: String
+
+  """
+  The phone number with parsing and validation details.
+  """
+  phoneNumberParsed: PhoneNumberType
+
+  """
   The seller’s asking price.
   """
   priceListed: Money
@@ -44875,6 +44890,16 @@ input UpdateResaleSubmissionInput {
   Who will pack the work.
   """
   packer: ResaleSubmissionPacker
+
+  """
+  The seller’s phone number, as they entered it.
+  """
+  phoneNumber: String
+
+  """
+  The phone number’s two-letter region code (ISO 3166-1 alpha-2), like “US”.
+  """
+  phoneNumberCountryCode: String
 
   """
   The asking price in US dollars, as a plain number like “2500” or “2500.50”, without a currency symbol or separators.

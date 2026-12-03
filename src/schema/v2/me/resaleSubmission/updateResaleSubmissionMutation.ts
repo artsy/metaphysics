@@ -31,6 +31,8 @@ interface Input {
   notes?: string | null
   packaging?: string | null
   packer?: string | null
+  phoneNumber?: string | null
+  phoneNumberCountryCode?: string | null
   priceListed?: string | null
 }
 
@@ -73,7 +75,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
 >({
   name: "UpdateResaleSubmission",
   description:
-    "Update the condition, asking price, shipping preferences, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
+    "Update the condition, asking price, shipping preferences, phone number, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
   inputFields: {
     condition: {
       type: ArtworkConditionEnum,
@@ -104,6 +106,15 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       type: ResaleSubmissionPackerEnum,
       description: "Who will pack the work.",
     },
+    phoneNumber: {
+      type: GraphQLString,
+      description: "The seller’s phone number, as they entered it.",
+    },
+    phoneNumberCountryCode: {
+      type: GraphQLString,
+      description:
+        "The phone number’s two-letter region code (ISO 3166-1 alpha-2), like “US”.",
+    },
     priceListed: {
       type: GraphQLString,
       description:
@@ -126,6 +137,8 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       notes,
       packaging,
       packer,
+      phoneNumber,
+      phoneNumberCountryCode,
       priceListed,
     },
     {
@@ -160,6 +173,10 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
     if (courierHandoff != null) gravityParams.courier_handoff = courierHandoff
     if (notes != null) gravityParams.notes = notes
     if (condition != null) gravityParams.condition = condition
+    if (phoneNumber != null) gravityParams.phone_number = phoneNumber
+    if (phoneNumberCountryCode != null) {
+      gravityParams.phone_number_country_code = phoneNumberCountryCode
+    }
 
     const imageUrls = (externalImageUrls ?? []).filter(
       (url): url is string => !!url
