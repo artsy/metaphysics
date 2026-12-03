@@ -1,4 +1,5 @@
 import {
+  GraphQLID,
   GraphQLList,
   GraphQLNonNull,
   GraphQLObjectType,
@@ -111,7 +112,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
         "The asking price in US dollars, as a plain number like “2500” or “2500.50”, without a currency symbol or separators.",
     },
     userAddressID: {
-      type: GraphQLString,
+      type: GraphQLID,
       description:
         "The internal ID of the seller’s saved address that the work ships from.",
     },

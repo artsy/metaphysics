@@ -44884,7 +44884,7 @@ input UpdateResaleSubmissionInput {
   """
   The internal ID of the seller’s saved address that the work ships from.
   """
-  userAddressID: String
+  userAddressID: ID
 }
 
 type UpdateResaleSubmissionPayload {
