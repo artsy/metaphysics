@@ -38,14 +38,20 @@ const keyPrefix = () =>
     ? CACHE_NAMESPACE + uncompressedKeyPrefix
     : CACHE_NAMESPACE + cacheVersion
 
-export const cacheKey = (key) => {
+// Single source of truth for the key + whether it was hashed, so cacheKey and
+// the cache.key_hashed metric can't drift apart.
+const buildKey = (key): { key: string; hashed: boolean } => {
   const prefix = keyPrefix()
   const fullKey = prefix + key
   if (Buffer.byteLength(fullKey) <= MAX_KEY_LENGTH) {
-    return fullKey
+    return { key: fullKey, hashed: false }
   }
-  return prefix + "h:" + createHash("md5").update(String(key)).digest("hex")
+  const hashed =
+    prefix + "h:" + createHash("md5").update(String(key)).digest("hex")
+  return { key: hashed, hashed: true }
 }
+
+export const cacheKey = (key) => buildKey(key).key
 
 const deflateP = (dataz) => {
   return new Promise<Buffer>((resolve, reject) =>
@@ -61,14 +67,25 @@ const deflateP = (dataz) => {
 
 function createMockClient() {
   const store = {}
+  // Mirror memcached: reject keys over the byte limit, so tests fail if the
+  // production code ever hands an unhashed over-long key to the client.
+  const rejectIfTooLong = (key, cb) => {
+    if (Buffer.byteLength(key) > MAX_KEY_LENGTH) {
+      cb(new Error(`Key too long: ${Buffer.byteLength(key)} bytes`))
+      return true
+    }
+    return false
+  }
   return {
     store,
-    get: (key, cb) => cb(null, store[key]),
+    get: (key, cb) => rejectIfTooLong(key, cb) || cb(null, store[key]),
     set: (key, data, _options, cb) => {
+      if (rejectIfTooLong(key, cb)) return
       store[key] = data
       cb()
     },
     del: (key, cb) => {
+      if (rejectIfTooLong(key, cb)) return
       delete store[key]
       cb()
     },
@@ -99,7 +116,7 @@ const statsClient = isTest ? null : createStatsClient()
 const keyRoot = (key) => String(key).split(/[/?]/)[0]
 
 const trackKeyLength = (key) => {
-  if (Buffer.byteLength(keyPrefix() + String(key)) > MAX_KEY_LENGTH) {
+  if (buildKey(key).hashed) {
     statsClient?.increment("cache.key_hashed", 1, { root: keyRoot(key) })
   }
 }
@@ -109,7 +126,9 @@ function _get<T>(key) {
   return new Promise<T>((resolve, reject) => {
     let timeoutId: NodeJS.Timeout | null = setTimeout(() => {
       timeoutId = null
-      const err = new Error(`[Cache#get] Timeout for key ${cacheKey(key)}`)
+      const err = new Error(
+        `[Cache#get] Timeout for key ${cacheKey(key)} (raw: ${key})`
+      )
       statsClient.increment("cache.timeout")
       error(err)
       reject(err)

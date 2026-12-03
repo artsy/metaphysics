@@ -45,6 +45,11 @@ describe("Cache with compression enabled", () => {
         const data = await cache.get(longKey)
 
         expect(data.bar).toBe("baz")
+        // Stored under the hashed, within-limit key — the mock rejects over-long
+        // keys, so this fails if _set/_get ever disagree or stop hashing.
+        const storedKey = cacheKey(longKey)
+        expect(Buffer.byteLength(storedKey)).toBeLessThanOrEqual(250)
+        expect((client as any).store[storedKey]).toBeDefined()
       })
     })
 
@@ -134,6 +139,11 @@ describe("Cache with compression disabled", () => {
         const data = await cache.get(longKey)
 
         expect(data.bar).toBe("baz")
+        // Stored under the hashed, within-limit key — the mock rejects over-long
+        // keys, so this fails if _set/_get ever disagree or stop hashing.
+        const storedKey = cacheKey(longKey)
+        expect(Buffer.byteLength(storedKey)).toBeLessThanOrEqual(250)
+        expect((client as any).store[storedKey]).toBeDefined()
       })
     })
 
@@ -220,6 +230,18 @@ describe("cacheKey", () => {
     expect(result.length).toBeLessThanOrEqual(250)
     expect(result.startsWith(prefix + "h:")).toBe(true)
     expect(result.slice((prefix + "h:").length)).toMatch(/^[0-9a-f]{32}$/)
+  })
+
+  it("hashes a key under 250 characters but over 250 bytes (multi-byte)", () => {
+    const key = "é".repeat(130) // 130 chars, 260 bytes in UTF-8
+
+    expect(key.length).toBeLessThanOrEqual(250)
+    expect(Buffer.byteLength(key)).toBeGreaterThan(250)
+
+    const result = cacheKey(key)
+
+    expect(result.startsWith(prefix + "h:")).toBe(true)
+    expect(Buffer.byteLength(result)).toBeLessThanOrEqual(250)
   })
 
   it("is deterministic and collision-free for long keys", () => {
