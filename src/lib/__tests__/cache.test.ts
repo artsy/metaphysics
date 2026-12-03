@@ -36,6 +36,21 @@ describe("Cache with compression enabled", () => {
 
         expect(data.bar).toBe("baz")
       })
+
+      it("round-trips a key longer than memcached's 250-byte limit", async () => {
+        const longKey = "get_long/" + "a".repeat(300)
+        expect(longKey.length).toBeGreaterThan(250)
+
+        await cache.set(longKey, { bar: "baz" })
+        const data = await cache.get(longKey)
+
+        expect(data.bar).toBe("baz")
+        // Stored under the hashed, within-limit key — the mock rejects over-long
+        // keys, so this fails if _set/_get ever disagree or stop hashing.
+        const storedKey = cacheKey(longKey)
+        expect(Buffer.byteLength(storedKey)).toBeLessThanOrEqual(250)
+        expect((client as any).store[storedKey]).toBeDefined()
+      })
     })
 
     describe("#delete", () => {
@@ -115,6 +130,21 @@ describe("Cache with compression disabled", () => {
 
         expect(data.bar).toBe("baz")
       })
+
+      it("round-trips a key longer than memcached's 250-byte limit", async () => {
+        const longKey = "get_long/" + "a".repeat(300)
+        expect(longKey.length).toBeGreaterThan(250)
+
+        await cache.set(longKey, { bar: "baz" })
+        const data = await cache.get(longKey)
+
+        expect(data.bar).toBe("baz")
+        // Stored under the hashed, within-limit key — the mock rejects over-long
+        // keys, so this fails if _set/_get ever disagree or stop hashing.
+        const storedKey = cacheKey(longKey)
+        expect(Buffer.byteLength(storedKey)).toBeLessThanOrEqual(250)
+        expect((client as any).store[storedKey]).toBeDefined()
+      })
     })
 
     describe("#delete", () => {
@@ -175,5 +205,50 @@ describe("Cache with compression disabled", () => {
         })
       })
     })
+  })
+})
+
+describe("cacheKey", () => {
+  // A short key returns the raw prefix, so it's config-agnostic.
+  const prefix = cacheKey("")
+
+  it("returns short keys verbatim (prefix + key)", () => {
+    expect(cacheKey("artists/andy-warhol")).toBe(prefix + "artists/andy-warhol")
+  })
+
+  it("hashes keys that would exceed memcached's 250-byte limit", () => {
+    const longKey =
+      "articles/counts?" +
+      Array.from(
+        { length: 50 },
+        (_x, i) => `artist_ids[]=${i}${"a".repeat(23)}`
+      ).join("&")
+
+    const result = cacheKey(longKey)
+
+    expect(longKey.length).toBeGreaterThan(250)
+    expect(result.length).toBeLessThanOrEqual(250)
+    expect(result.startsWith(prefix + "h:")).toBe(true)
+    expect(result.slice((prefix + "h:").length)).toMatch(/^[0-9a-f]{64}$/)
+  })
+
+  it("hashes a key under 250 characters but over 250 bytes (multi-byte)", () => {
+    const key = "é".repeat(130) // 130 chars, 260 bytes in UTF-8
+
+    expect(key.length).toBeLessThanOrEqual(250)
+    expect(Buffer.byteLength(key)).toBeGreaterThan(250)
+
+    const result = cacheKey(key)
+
+    expect(result.startsWith(prefix + "h:")).toBe(true)
+    expect(Buffer.byteLength(result)).toBeLessThanOrEqual(250)
+  })
+
+  it("is deterministic and collision-free for long keys", () => {
+    const a = "x".repeat(400)
+    const b = "y".repeat(400)
+
+    expect(cacheKey(a)).toBe(cacheKey(a))
+    expect(cacheKey(a)).not.toBe(cacheKey(b))
   })
 })
