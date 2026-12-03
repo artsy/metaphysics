@@ -58,6 +58,7 @@ import { PreviewSavedSearchAttributesType } from "../previewSavedSearch"
 import { quiz } from "../quiz"
 import { SaleArtworksConnectionField } from "../sale_artworks"
 import { ArtistRecommendations } from "./artistRecommendations"
+import { ArtOSPartnersField, ArtOSPermissionsField } from "./artosPermissions"
 import { ArtworkRecommendations } from "./artworkRecommendations"
 import ArtworkInquiries from "./artwork_inquiries"
 import AuctionResultsByFollowedArtists from "./auctionResultsByFollowedArtists"
@@ -221,6 +222,8 @@ export const meType = new GraphQLObjectType<any, ResolverContext>({
     },
     addressConnection: UserAddressesConnection,
     artistRecommendations: ArtistRecommendations,
+    artosPartners: ArtOSPartnersField,
+    artosPermissions: ArtOSPermissionsField,
     artworkRecommendations: ArtworkRecommendations,
     artworkInquiriesConnection: ArtworkInquiries,
     auctionResultsByFollowedArtists: AuctionResultsByFollowedArtists,
@@ -857,6 +860,8 @@ const MeField: GraphQLFieldConfig<void, ResolverContext> = {
     const fieldsNotRequireLoader = [
       "id",
       "internalID",
+      "artosPartners",
+      "artosPermissions",
       "creditCards",
       "hasCreditCards",
       "hasQualifiedCreditCards",
