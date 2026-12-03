@@ -51,6 +51,7 @@ interface UpdateArtnetArtworkMutationInputProps {
   primaryMedium?: string
   additionalMediums?: string[]
   materials?: string
+  description?: string
   priceFromMinor?: number
   priceToMinor?: number | null
   syncFields?: string[]
@@ -99,7 +100,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
 >({
   name: "UpdateArtnetArtworkMutation",
   description:
-    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
+    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
   inputFields: {
     id: {
       type: new GraphQLNonNull(GraphQLString),
@@ -128,6 +129,11 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       type: GraphQLString,
       description:
         'Free-text materials ("oil on canvas"). Omit to leave it unchanged; cannot be cleared, since Gravity clears on an empty string, which is indistinguishable from null by the time a request reaches it from here.',
+    },
+    description: {
+      type: GraphQLString,
+      description:
+        "Artnet's own description of the artwork, replacing what Artnet holds. Omit to leave it unchanged.",
     },
     priceFromMinor: {
       type: GraphQLLong,
@@ -201,6 +207,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       primaryMedium,
       additionalMediums,
       materials,
+      description,
       priceFromMinor,
       priceToMinor,
       syncFields,
@@ -237,6 +244,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
             additionalMediums:
               additionalMediums?.length === 0 ? null : additionalMediums,
             materials,
+            description,
             priceFromMinor,
             priceToMinor,
             syncFields,

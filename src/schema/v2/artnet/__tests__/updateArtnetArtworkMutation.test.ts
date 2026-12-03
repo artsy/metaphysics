@@ -189,6 +189,40 @@ describe("updateArtnetArtwork mutation", () => {
     })
   })
 
+  it("passes description through and returns Artnet's own", async () => {
+    const query = `
+      mutation {
+        updateArtnetArtwork(
+          input: { id: "artnet-artwork-1", description: "Artnet's own text." }
+        ) {
+          artnetArtworkOrError {
+            ... on UpdateArtnetArtworkSuccess {
+              artnetArtwork {
+                description
+              }
+            }
+          }
+        }
+      }
+    `
+
+    const updateArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+      description: "Artnet's own text.",
+    })
+
+    const result = await runAuthenticatedQuery(query, {
+      updateArtnetArtworkLoader,
+    })
+
+    expect(updateArtnetArtworkLoader).toHaveBeenCalledWith("artnet-artwork-1", {
+      description: "Artnet's own text.",
+    })
+    expect(
+      result.updateArtnetArtwork.artnetArtworkOrError.artnetArtwork.description
+    ).toEqual("Artnet's own text.")
+  })
+
   it("sends price_to_minor as null to clear it", async () => {
     const query = `
       mutation {

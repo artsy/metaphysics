@@ -27,6 +27,7 @@ export interface ArtnetArtworkGravityResponse {
   primary_medium: string | null
   additional_mediums: string[]
   materials: string | null
+  description?: string | null
   availability: string | null
   price_currency: string | null
   price_from_minor: number | null
@@ -84,6 +85,12 @@ export const ArtnetArtworkType = new GraphQLObjectType<
       description:
         'Free-text materials (e.g. "oil on canvas"), distinct from the medium vocabulary.',
       resolve: ({ materials }) => materials,
+    },
+    description: {
+      type: GraphQLString,
+      description:
+        "Artnet's own description of the artwork, which can differ from the inventory description.",
+      resolve: ({ description }) => description,
     },
     availability: {
       type: GraphQLString,
