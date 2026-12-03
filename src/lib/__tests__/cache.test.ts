@@ -1,4 +1,5 @@
 import zlib from "zlib"
+import { randomBytes } from "crypto"
 import config from "config"
 import cache, { client, cacheKey } from "lib/cache"
 
@@ -250,5 +251,35 @@ describe("cacheKey", () => {
 
     expect(cacheKey(a)).toBe(cacheKey(a))
     expect(cacheKey(a)).not.toBe(cacheKey(b))
+  })
+})
+
+describe("size cap for hashed values", () => {
+  const store = (client as any).store
+  const longKey = () => "skip_large/" + "a".repeat(300)
+  // Incompressible, so the stored payload exceeds the 100 KB cap in both the
+  // compressed and uncompressed paths.
+  const bigValue = { blob: randomBytes(200_000).toString("hex") }
+
+  it("does not cache a hashed (long) key whose value exceeds the cap", async () => {
+    const key = longKey()
+
+    await cache.set(key, bigValue)
+
+    expect(store[cacheKey(key)]).toBeUndefined()
+  })
+
+  it("still caches a hashed key when the value is small", async () => {
+    const key = longKey()
+
+    await cache.set(key, { small: "ok" })
+
+    expect(store[cacheKey(key)]).toBeDefined()
+  })
+
+  it("does not cap short keys — only hashed values are gated", async () => {
+    await cache.set("short_big", bigValue)
+
+    expect(store[cacheKey("short_big")]).toBeDefined()
   })
 })

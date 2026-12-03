@@ -13,6 +13,7 @@ const {
   MEMCACHED_MAX_POOL,
   CACHE_COMPRESSION_DISABLED,
   CACHE_LIFETIME_IN_SECONDS,
+  CACHE_MAX_HASHED_VALUE_BYTES,
   CACHE_NAMESPACE,
   CACHE_RETRIEVAL_TIMEOUT_MS,
 } = config
@@ -120,15 +121,26 @@ const keyRoot = (key) => String(key).split(/[/?]/)[0]
 // Build the memcached key once per call, emitting cache.key_hashed if it was
 // hashed. Callers reuse the returned key for both the client and any logging.
 const resolveKey = (key) => {
-  const { key: resolved, hashed } = buildKey(key)
-  if (hashed) {
+  const built = buildKey(key)
+  if (built.hashed) {
     statsClient?.increment("cache.key_hashed", 1, { root: keyRoot(key) })
   }
-  return resolved
+  return built
+}
+
+// Hashed (long-key) values were never cacheable before, so skipping the large
+// ones can't regress an existing entry — it just stops oversized batch bodies
+// from filling memcached and evicting live keys.
+const skipOversizedHashedValue = (hashed, payload, key) => {
+  if (hashed && Buffer.byteLength(payload) > CACHE_MAX_HASHED_VALUE_BYTES) {
+    statsClient?.increment("cache.key_skipped_large", 1, { root: keyRoot(key) })
+    return true
+  }
+  return false
 }
 
 function _get<T>(key) {
-  const memcachedKey = resolveKey(key)
+  const { key: memcachedKey } = resolveKey(key)
   return new Promise<T>((resolve, reject) => {
     let timeoutId: NodeJS.Timeout | null = setTimeout(() => {
       timeoutId = null
@@ -175,7 +187,7 @@ export interface CacheOptions {
 }
 
 function _set(key, data, options: CacheOptions) {
-  const memcachedKey = resolveKey(key)
+  const { key: memcachedKey, hashed } = resolveKey(key)
   const timestamp = new Date().getTime()
   /* eslint-disable no-param-reassign */
   if (isArray(data)) {
@@ -191,6 +203,10 @@ function _set(key, data, options: CacheOptions) {
   if (CACHE_COMPRESSION_DISABLED) {
     return new Promise<void>((resolve, reject) => {
       const payload = JSON.stringify(data)
+      if (skipOversizedHashedValue(hashed, payload, key)) {
+        resolve()
+        return
+      }
       verbose(`CACHE SET: ${memcachedKey}: ${payload}`)
       client.set(memcachedKey, payload, cacheTtl, (err) => {
         err ? reject(err) : resolve()
@@ -200,6 +216,7 @@ function _set(key, data, options: CacheOptions) {
     return deflateP(data)
       .then((deflatedData) => {
         const payload = deflatedData.toString("base64")
+        if (skipOversizedHashedValue(hashed, payload, key)) return
         verbose(`CACHE SET: ${memcachedKey}: ${payload}`)
 
         return new Promise<void>((resolve, reject) => {
