@@ -1,4 +1,5 @@
 import zlib from "zlib"
+import { createHash } from "crypto"
 import { isArray } from "lodash"
 import config from "config"
 import { error, verbose } from "./loggers"
@@ -29,13 +30,30 @@ const VerboseEvents = [
 const uncompressedKeyPrefix = "::"
 const cacheVersion = "v1"
 
-export const cacheKey = (key) => {
-  if (CACHE_COMPRESSION_DISABLED) {
-    return CACHE_NAMESPACE + uncompressedKeyPrefix + key
-  } else {
-    return CACHE_NAMESPACE + cacheVersion + key
+// Hash keys over memcached's 250-byte limit; short keys stay verbatim, so no existing entry changes.
+const MAX_KEY_LENGTH = 250
+
+const keyPrefix = () =>
+  CACHE_COMPRESSION_DISABLED
+    ? CACHE_NAMESPACE + uncompressedKeyPrefix
+    : CACHE_NAMESPACE + cacheVersion
+
+// Single source of truth for the key + whether it was hashed, so cacheKey and
+// the cache.key_hashed metric can't drift apart.
+const buildKey = (key): { key: string; hashed: boolean } => {
+  const prefix = keyPrefix()
+  const fullKey = prefix + key
+  if (Buffer.byteLength(fullKey) <= MAX_KEY_LENGTH) {
+    return { key: fullKey, hashed: false }
   }
+  // sha256 (not md5): md5 throws under FIPS-mode Node and trips scanners; the
+  // 64-char hex digest still fits well under the 250-byte limit.
+  const hashed =
+    prefix + "h:" + createHash("sha256").update(String(key)).digest("hex")
+  return { key: hashed, hashed: true }
 }
+
+export const cacheKey = (key) => buildKey(key).key
 
 const deflateP = (dataz) => {
   return new Promise<Buffer>((resolve, reject) =>
@@ -51,14 +69,25 @@ const deflateP = (dataz) => {
 
 function createMockClient() {
   const store = {}
+  // Mirror memcached: reject keys over the byte limit, so tests fail if the
+  // production code ever hands an unhashed over-long key to the client.
+  const rejectIfTooLong = (key, cb) => {
+    if (Buffer.byteLength(key) > MAX_KEY_LENGTH) {
+      cb(new Error(`Key too long: ${Buffer.byteLength(key)} bytes`))
+      return true
+    }
+    return false
+  }
   return {
     store,
-    get: (key, cb) => cb(null, store[key]),
+    get: (key, cb) => rejectIfTooLong(key, cb) || cb(null, store[key]),
     set: (key, data, _options, cb) => {
+      if (rejectIfTooLong(key, cb)) return
       store[key] = data
       cb()
     },
     del: (key, cb) => {
+      if (rejectIfTooLong(key, cb)) return
       delete store[key]
       cb()
     },
@@ -85,17 +114,33 @@ const cacheTracer: ReturnType<typeof createCacheTracer> = isTest
 
 const statsClient = isTest ? null : createStatsClient()
 
+// First path segment only — a bounded tag value; the full path carries ids that would blow up cardinality.
+const keyRoot = (key) => String(key).split(/[/?]/)[0]
+
+// Build the memcached key once per call, emitting cache.key_hashed if it was
+// hashed. Callers reuse the returned key for both the client and any logging.
+const resolveKey = (key) => {
+  const { key: resolved, hashed } = buildKey(key)
+  if (hashed) {
+    statsClient?.increment("cache.key_hashed", 1, { root: keyRoot(key) })
+  }
+  return resolved
+}
+
 function _get<T>(key) {
+  const memcachedKey = resolveKey(key)
   return new Promise<T>((resolve, reject) => {
     let timeoutId: NodeJS.Timeout | null = setTimeout(() => {
       timeoutId = null
-      const err = new Error(`[Cache#get] Timeout for key ${cacheKey(key)}`)
+      const err = new Error(
+        `[Cache#get] Timeout for key ${memcachedKey} (raw: ${key})`
+      )
       statsClient.increment("cache.timeout")
       error(err)
       reject(err)
     }, CACHE_RETRIEVAL_TIMEOUT_MS)
 
-    client.get(cacheKey(key), (err, data) => {
+    client.get(memcachedKey, (err, data) => {
       if (timeoutId) {
         clearTimeout(timeoutId)
       } else {
@@ -130,6 +175,7 @@ export interface CacheOptions {
 }
 
 function _set(key, data, options: CacheOptions) {
+  const memcachedKey = resolveKey(key)
   const timestamp = new Date().getTime()
   /* eslint-disable no-param-reassign */
   if (isArray(data)) {
@@ -145,8 +191,8 @@ function _set(key, data, options: CacheOptions) {
   if (CACHE_COMPRESSION_DISABLED) {
     return new Promise<void>((resolve, reject) => {
       const payload = JSON.stringify(data)
-      verbose(`CACHE SET: ${cacheKey(key)}: ${payload}`)
-      client.set(cacheKey(key), payload, cacheTtl, (err) => {
+      verbose(`CACHE SET: ${memcachedKey}: ${payload}`)
+      client.set(memcachedKey, payload, cacheTtl, (err) => {
         err ? reject(err) : resolve()
       })
     }).catch(error)
@@ -154,10 +200,10 @@ function _set(key, data, options: CacheOptions) {
     return deflateP(data)
       .then((deflatedData) => {
         const payload = deflatedData.toString("base64")
-        verbose(`CACHE SET: ${cacheKey(key)}: ${payload}`)
+        verbose(`CACHE SET: ${memcachedKey}: ${payload}`)
 
         return new Promise<void>((resolve, reject) => {
-          client.set(cacheKey(key), payload, cacheTtl, (err) =>
+          client.set(memcachedKey, payload, cacheTtl, (err) =>
             err ? reject(err) : resolve()
           )
         })
