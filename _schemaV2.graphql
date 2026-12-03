@@ -38348,19 +38348,9 @@ type ResaleSubmission {
   packer: ResaleSubmissionPacker
 
   """
-  The seller’s phone number, as they entered it.
+  The seller’s phone number. Null until given.
   """
-  phoneNumber: String
-
-  """
-  The phone number’s two-letter region code (ISO 3166-1 alpha-2).
-  """
-  phoneNumberCountryCode: String
-
-  """
-  The phone number with parsing and validation details.
-  """
-  phoneNumberParsed: PhoneNumberType
+  phoneNumber: PhoneNumberType
 
   """
   The seller’s asking price.

@@ -134,9 +134,9 @@ describe("me.resaleSubmission", () => {
       query {
         me {
           resaleSubmission(id: "submission-1") {
-            phoneNumber
-            phoneNumberCountryCode
-            phoneNumberParsed {
+            phoneNumber {
+              originalNumber
+              regionCode
               isValid
               display(format: INTERNATIONAL)
             }
@@ -145,7 +145,7 @@ describe("me.resaleSubmission", () => {
       }
     `
 
-    it("returns the phone number with its parsed form", async () => {
+    it("returns the parsed phone number", async () => {
       ;(context.meResaleSubmissionLoader as jest.Mock).mockResolvedValue({
         ...acceptedSubmission,
         phone_number: "212 555 0199",
@@ -154,18 +154,18 @@ describe("me.resaleSubmission", () => {
 
       const { me } = await runAuthenticatedQuery(phoneQuery, context)
 
-      expect(me.resaleSubmission).toEqual({
-        phoneNumber: "212 555 0199",
-        phoneNumberCountryCode: "US",
-        phoneNumberParsed: { isValid: true, display: "+1 212-555-0199" },
+      expect(me.resaleSubmission.phoneNumber).toEqual({
+        originalNumber: "212 555 0199",
+        regionCode: "us",
+        isValid: true,
+        display: "+1 212-555-0199",
       })
     })
 
-    it("returns nulls when the seller hasn’t given one", async () => {
+    it("returns null when the seller hasn’t given one", async () => {
       const { me } = await runAuthenticatedQuery(phoneQuery, context)
 
       expect(me.resaleSubmission.phoneNumber).toBeNull()
-      expect(me.resaleSubmission.phoneNumberCountryCode).toBeNull()
     })
   })
 

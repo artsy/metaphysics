@@ -161,19 +161,8 @@ export const ResaleSubmissionType = new GraphQLObjectType<any, ResolverContext>(
         description: "The seller’s answer to who will pack the work.",
       },
       phoneNumber: {
-        type: GraphQLString,
-        description: "The seller’s phone number, as they entered it.",
-        resolve: ({ phone_number }) => phone_number,
-      },
-      phoneNumberCountryCode: {
-        type: GraphQLString,
-        description:
-          "The phone number’s two-letter region code (ISO 3166-1 alpha-2).",
-        resolve: ({ phone_number_country_code }) => phone_number_country_code,
-      },
-      phoneNumberParsed: {
         type: PhoneNumberType,
-        description: "The phone number with parsing and validation details.",
+        description: "The seller’s phone number. Null until given.",
         resolve: ({ phone_number, phone_number_country_code }) =>
           resolvePhoneNumber({
             phoneNumber: phone_number,
