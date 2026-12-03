@@ -229,7 +229,7 @@ describe("cacheKey", () => {
     expect(longKey.length).toBeGreaterThan(250)
     expect(result.length).toBeLessThanOrEqual(250)
     expect(result.startsWith(prefix + "h:")).toBe(true)
-    expect(result.slice((prefix + "h:").length)).toMatch(/^[0-9a-f]{32}$/)
+    expect(result.slice((prefix + "h:").length)).toMatch(/^[0-9a-f]{64}$/)
   })
 
   it("hashes a key under 250 characters but over 250 bytes (multi-byte)", () => {

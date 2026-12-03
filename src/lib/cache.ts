@@ -46,8 +46,10 @@ const buildKey = (key): { key: string; hashed: boolean } => {
   if (Buffer.byteLength(fullKey) <= MAX_KEY_LENGTH) {
     return { key: fullKey, hashed: false }
   }
+  // sha256 (not md5): md5 throws under FIPS-mode Node and trips scanners; the
+  // 64-char hex digest still fits well under the 250-byte limit.
   const hashed =
-    prefix + "h:" + createHash("md5").update(String(key)).digest("hex")
+    prefix + "h:" + createHash("sha256").update(String(key)).digest("hex")
   return { key: hashed, hashed: true }
 }
 
