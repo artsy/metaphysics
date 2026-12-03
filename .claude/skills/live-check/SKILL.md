@@ -20,7 +20,7 @@ The README is the source of truth for local setup. Read its “Development”, �
 
 Read these from the environment, or ask the developer for them:
 
-- `METAPHYSICS_URL`: the local endpoint from the README, with `/v2` on the end.
+- `METAPHYSICS_URL`: defaults to `http://localhost:5001/v2`. Use another port only if the developer says so.
 - `METAPHYSICS_TOKEN`: the `x-access-token` value from the README.
 - `METAPHYSICS_USER_ID`: the `x-user-id` value from the README, needed for `me`-scoped fields.
 

@@ -37,6 +37,14 @@ Find the closest existing field in `src/schema/v2/` and match its shape. For con
 - Non-null fields backed by a loader must not throw. Degrade instead, or GraphQL drops the parent node.
 - Register new root fields or mutations in `src/schema/v2/schema.ts`, alphabetically.
 
+### Client directives
+
+Clients add these to queries, not to the schema, but a new field has to work with them:
+
+- `@principalField`: marks the field whose failure should fail the whole page, such as `artwork(id:)` on an artwork page. Metaphysics reports the upstream status in `extensions.principalField.httpStatusCode`, so let the loader's `HTTPError` propagate. Don't catch it and return `null`, and don't rethrow it as `new Error(message)`, which drops the status.
+- `@optionalField`: the client tolerates this field failing. Errors are reported in `extensions.optionalFields` with their status, so the same rule applies.
+- `@cacheable`: Force sends these queries without `X-Access-Token` so the CDN can cache them (see [docs/cdn.md](../../../docs/cdn.md)). A field meant for such pages must work without a user and must never return user-specific data.
+
 ## 4. Tests
 
 Follow `docs/testing.md`. Assert how each loader was called, not only what came back.

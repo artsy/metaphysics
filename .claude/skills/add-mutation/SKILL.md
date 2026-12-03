@@ -90,7 +90,7 @@ export const updateThingMutation = mutationWithClientMutationId<
       if (formattedErr) {
         return { ...formattedErr, _type: "GravityMutationError" }
       }
-      throw new Error(error)
+      throw error
     }
   },
 })
