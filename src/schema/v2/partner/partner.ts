@@ -69,6 +69,7 @@ import { setVersion } from "schema/v2/image/normalize"
 import { compact } from "lodash"
 import { InquiryRequestType } from "./partnerInquiryRequest"
 import { PartnerDocumentsConnection } from "./partnerDocumentsConnection"
+import { PartnerPermissionGrantsConnectionField } from "./partnerPermissionGrant"
 import { UserNotesConnection } from "./PartnerUserNote/PartnerUserNoteType"
 import { AlertType, PartnerAlertsEdgeFields } from "../Alerts"
 import {
@@ -83,6 +84,7 @@ import {
 import { ViewingRoomType } from "schema/v2/viewingRoom"
 import { ShippingPresetsConnection } from "schema/v2/shippingPreset"
 import { contactsConnection, ContactType } from "schema/v2/Contacts"
+import { ArtnetArtworkDriftsConnection } from "schema/v2/artnet/artnetArtworkDriftsConnection"
 import { ConversationMessageTemplatesConnection } from "schema/v2/conversationMessageTemplate/conversationMessageTemplatesConnection"
 import {
   ConversationMessageTemplateExampleType,
@@ -937,6 +939,7 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
       },
       artworkDuplicatePairsConnection: ArtworkDuplicatePairsConnection,
       userNotesConnection: UserNotesConnection,
+      artnetArtworkDriftsConnection: ArtnetArtworkDriftsConnection,
       conversationMessageTemplatesConnection: ConversationMessageTemplatesConnection,
       artworkTemplatesConnection: ArtworkTemplatesConnection,
       conversationMessageTemplateExamples: {
@@ -1689,6 +1692,7 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
           })
         },
       },
+      permissionGrantsConnection: PartnerPermissionGrantsConnectionField,
       type: {
         type: GraphQLString,
         resolve: ({ name, type }) => {

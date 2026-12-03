@@ -17,6 +17,7 @@ describe("Artist type", () => {
     context = {
       artistLoader: () => artist,
       articlesLoader: () => Promise.resolve({ count: 22 }),
+      articleCountsLoader: () => Promise.resolve(22),
       auctionLotsLoader: () => Promise.resolve({ total_count: 123 }),
       artistGenesLoader: () => Promise.resolve([{ name: "Foo Bar" }]),
       relatedMainArtistsLoader: () =>
@@ -457,6 +458,62 @@ describe("Artist type", () => {
               },
             },
           })
+        })
+      })
+    })
+
+    describe("when the artsy blurb is whitespace only", () => {
+      it("falls back to the featured partner bio", () => {
+        artist.blurb = "\n"
+        const partnerArtists = Promise.resolve([
+          {
+            biography: "new catty bio",
+            partner: {
+              name: "Catty Partner",
+              id: "catty-partner",
+            },
+          },
+        ])
+        context.partnerArtistsForArtistLoader = sinon
+          .stub()
+          .withArgs(artist.id)
+          .returns(partnerArtists)
+
+        const query = `
+          {
+            artist(id: "foo-bar") {
+              biographyBlurb(format: HTML) {
+                text
+                credit
+                partnerID
+              }
+            }
+          }
+        `
+        return runQuery(query, context).then((data) => {
+          expect(data.artist.biographyBlurb.text).toContain("new catty bio")
+          expect(data.artist.biographyBlurb.credit).toContain("Catty Partner")
+          expect(data.artist.biographyBlurb.partnerID).toBe("catty-partner")
+        })
+      })
+
+      it("returns null when there is no partner bio either", () => {
+        artist.blurb = " \n\t "
+        context.partnerArtistsForArtistLoader = sinon
+          .stub()
+          .returns(Promise.resolve([]))
+
+        const query = `
+          {
+            artist(id: "foo-bar") {
+              biographyBlurb {
+                text
+              }
+            }
+          }
+        `
+        return runQuery(query, context).then((data) => {
+          expect(data).toEqual({ artist: { biographyBlurb: null } })
         })
       })
     })

@@ -33,6 +33,16 @@ export const exchangeLoaders = (accessToken, opts) => {
 
   const meOrdersLoader = exchangeLoader("me/orders", {}, { headers: true })
 
+  const meOrderCreateLoader = exchangeLoader(
+    "me/orders",
+    {},
+    {
+      method: "POST",
+      // Same client headers as the Exchange GraphQL link
+      forwardRequestIDs: true,
+    }
+  )
+
   const meOrderUpdateLoader = exchangeLoader(
     (id) => `me/orders/${id}`,
     {},
@@ -155,14 +165,76 @@ export const exchangeLoaders = (accessToken, opts) => {
     { headers: true }
   )
 
+  const buyerActivityLoader = exchangeLoader(
+    (buyerId: string) => `buyers/${encodeURIComponent(buyerId)}/activity`
+  )
+
+  const partnerBuyerActivityLoader = exchangeLoader<
+    any,
+    { partnerId: string; buyerId: string }
+  >(
+    ({ partnerId, buyerId }) =>
+      `partners/${partnerId}/buyers/${buyerId}/activity`
+  )
+
+  // Offer-keyed buyer actions (counter, submit, accept, reject), like the
+  // seller routes below: the stitched buyer mutations only get an offer id
+  const buyerOfferActionLoader = exchangeLoader<
+    any,
+    { offerId: string; action: string }
+  >(
+    ({ offerId, action }) =>
+      `buyer/offers/${encodeURIComponent(offerId)}/${action}`,
+    {},
+    {
+      method: "POST",
+      // Same client headers as the Exchange GraphQL link
+      forwardRequestIDs: true,
+    }
+  )
+
+  const sellerOfferActionLoader = exchangeLoader<
+    any,
+    { offerId: string; action: string }
+  >(
+    ({ offerId, action }) =>
+      `seller/offers/${encodeURIComponent(offerId)}/${action}`,
+    {},
+    {
+      method: "POST",
+      // Same client headers as the Exchange GraphQL link
+      forwardRequestIDs: true,
+    }
+  )
+
+  const sellerOrderActionLoader = exchangeLoader<
+    any,
+    { orderId: string; action: string }
+  >(
+    ({ orderId, action }) =>
+      `seller/orders/${encodeURIComponent(orderId)}/${action}`,
+    {},
+    {
+      method: "POST",
+      // Same client headers as the Exchange GraphQL link
+      forwardRequestIDs: true,
+    }
+  )
+
+  const sellerOrderLoader = exchangeLoader(
+    (orderId: string) => `seller/orders/${encodeURIComponent(orderId)}`
+  )
+
   const partnerOrderLoader = exchangeLoader<
     any,
     { partnerId: string; orderId: string }
   >(({ partnerId, orderId }) => `partners/${partnerId}/orders/${orderId}`)
 
   return {
+    buyerOfferActionLoader,
     exchangeTokenLoader,
     meOrderBankAccountBalanceCheckLoader,
+    meOrderCreateLoader,
     meOrderLoader,
     meOrdersLoader,
     meOrderUpdateLoader,
@@ -178,7 +250,12 @@ export const exchangeLoaders = (accessToken, opts) => {
     meOfferRejectLoader,
     meOfferSubmitLoader,
     stripeConfirmationTokenLoader,
+    buyerActivityLoader,
+    partnerBuyerActivityLoader,
     partnerOrdersLoader,
     partnerOrderLoader,
+    sellerOfferActionLoader,
+    sellerOrderActionLoader,
+    sellerOrderLoader,
   }
 }

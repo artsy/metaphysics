@@ -251,6 +251,88 @@ describe("updateArtnetArtwork mutation", () => {
     )
   })
 
+  it("passes syncCore through", async () => {
+    const query = `
+      mutation {
+        updateArtnetArtwork(
+          input: { id: "artnet-artwork-1", syncCore: true }
+        ) {
+          artnetArtworkOrError {
+            ... on UpdateArtnetArtworkSuccess {
+              artnetArtwork {
+                internalID
+              }
+            }
+          }
+        }
+      }
+    `
+
+    const updateArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+    })
+
+    await runAuthenticatedQuery(query, { updateArtnetArtworkLoader })
+
+    expect(updateArtnetArtworkLoader).toHaveBeenCalledWith("artnet-artwork-1", {
+      sync_core: true,
+    })
+  })
+
+  it("refuses an empty editionSetIDs", async () => {
+    const query = `
+      mutation {
+        updateArtnetArtwork(
+          input: { id: "artnet-artwork-1", syncFields: [PRICE], editionSetIDs: [] }
+        ) {
+          artnetArtworkOrError {
+            __typename
+          }
+        }
+      }
+    `
+
+    const updateArtnetArtworkLoader = jest.fn()
+
+    await expect(
+      runAuthenticatedQuery(query, { updateArtnetArtworkLoader })
+    ).rejects.toThrow("editionSetIDs can't be empty")
+    expect(updateArtnetArtworkLoader).not.toHaveBeenCalled()
+  })
+
+  it("passes syncFields and editionSetIDs through", async () => {
+    const query = `
+      mutation {
+        updateArtnetArtwork(
+          input: {
+            id: "artnet-artwork-1"
+            syncFields: [PRICE, AVAILABILITY]
+            editionSetIDs: ["edition-set-1"]
+          }
+        ) {
+          artnetArtworkOrError {
+            ... on UpdateArtnetArtworkSuccess {
+              artnetArtwork {
+                internalID
+              }
+            }
+          }
+        }
+      }
+    `
+
+    const updateArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+    })
+
+    await runAuthenticatedQuery(query, { updateArtnetArtworkLoader })
+
+    expect(updateArtnetArtworkLoader).toHaveBeenCalledWith("artnet-artwork-1", {
+      sync_fields: ["price", "availability"],
+      edition_set_ids: ["edition-set-1"],
+    })
+  })
+
   it("refuses a priceToMinor it cannot read rather than clearing the price", async () => {
     const badQuery = `
       mutation {

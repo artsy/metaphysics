@@ -13,6 +13,7 @@ import { PrivateViewingRoomArtworkType } from "./privateViewingRoomArtwork"
 import {
   ViewingRoomArtworkLayoutEnum,
   ViewingRoomHeroStyleEnum,
+  ViewingRoomElementAlignmentsType,
   ViewingRoomTextAlignmentEnum,
 } from "./partnerListPublication"
 
@@ -30,6 +31,11 @@ const contentFields = () => ({
   heading: {
     type: GraphQLString,
   },
+  subtitle: {
+    type: GraphQLString,
+    description:
+      "Optional subtitle under the heading (viewing rooms rebuild). Omitted when the gallery didn't add one, and for a gated room until authenticated.",
+  },
   description: {
     type: GraphQLString,
   },
@@ -42,6 +48,12 @@ const contentFields = () => ({
   applyBrand: {
     type: GraphQLBoolean,
     resolve: ({ apply_brand }) => apply_brand,
+  },
+  showLogo: {
+    type: GraphQLBoolean,
+    description:
+      "Whether to show the brand kit logo, apart from the gallery name. Null on a room published before the logo had its own setting, which shows the logo in place of the name when the brand is applied. The brand kit also comes with it when only the logo is on; apply its colors and font only when applyBrand is true.",
+    resolve: ({ show_logo }) => show_logo,
   },
   brandKit: {
     type: BrandKitType,
@@ -64,6 +76,12 @@ const contentFields = () => ({
     description:
       "Alignment of the heading and text (viewing rooms rebuild). Omitted like heroStyle.",
     resolve: ({ text_alignment }) => text_alignment,
+  },
+  elementAlignments: {
+    type: ViewingRoomElementAlignmentsType,
+    description:
+      "Where each element of the room is aligned (viewing rooms rebuild). Omitted like heroStyle; a room without it falls back to textAlignment for its text.",
+    resolve: ({ element_alignments }) => element_alignments,
   },
   artworkLayout: {
     type: ViewingRoomArtworkLayoutEnum,

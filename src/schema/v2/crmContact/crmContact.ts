@@ -7,6 +7,7 @@ import {
   GraphQLNonNull,
   GraphQLObjectType,
   GraphQLFloat,
+  GraphQLInt,
   GraphQLString,
 } from "graphql"
 import { omitBy, isNil } from "lodash"
@@ -21,6 +22,8 @@ import { InternalIDFields } from "../object_identification"
 import { date } from "../fields/date"
 import { CRMContactEmailType } from "./crmContactEmail"
 import { CRMContactLocationType } from "./crmContactLocation"
+import { CRMContactAddressType } from "./crmContactAddress"
+import { CRMContactListType } from "./crmContactList"
 
 export const CRMContactTypeEnum = new GraphQLEnumType({
   name: "CRMContactType",
@@ -41,8 +44,22 @@ export const CRMContactStatusEnum = new GraphQLEnumType({
 export const CRMContactSortEnum = new GraphQLEnumType({
   name: "CRMContactSort",
   values: {
+    CREATED_AT_ASC: { value: "created_at" },
+    CREATED_AT_DESC: { value: "-created_at" },
     DISPLAY_NAME_ASC: { value: "display_name" },
     DISPLAY_NAME_DESC: { value: "-display_name" },
+  },
+})
+
+export const CRMContactCustomFieldType = new GraphQLObjectType<
+  any,
+  ResolverContext
+>({
+  name: "CRMContactCustomField",
+  description: "A free-form name and value pair the gallery defines",
+  fields: {
+    name: { type: new GraphQLNonNull(GraphQLString) },
+    value: { type: new GraphQLNonNull(GraphQLString) },
   },
 })
 
@@ -96,6 +113,11 @@ export const CRMContactType = new GraphQLObjectType<any, ResolverContext>({
       description:
         "Any of collector, artist, enthusiast, advisor, critic, curator, journalist, gallery, institution, museum, buyer, government",
     },
+    customFields: {
+      type: new GraphQLList(new GraphQLNonNull(CRMContactCustomFieldType)),
+      description: "Free-form name and value pairs, in the order entered",
+      resolve: ({ custom_fields }) => custom_fields ?? [],
+    },
     notes: { type: GraphQLString },
     budgetMin: {
       type: GraphQLFloat,
@@ -122,6 +144,17 @@ export const CRMContactType = new GraphQLObjectType<any, ResolverContext>({
       type: new GraphQLList(new GraphQLNonNull(CRMContactLocationType)),
       resolve: ({ locations }) => locations ?? [],
     },
+    addresses: {
+      type: new GraphQLList(new GraphQLNonNull(CRMContactAddressType)),
+      description: "At most one per address type",
+      resolve: ({ addresses }) => addresses ?? [],
+    },
+    lists: {
+      type: new GraphQLList(new GraphQLNonNull(CRMContactListType)),
+      description:
+        "Lists the contact is in. Only internalID, name and color are set.",
+      resolve: ({ lists }) => lists ?? [],
+    },
     createdAt: date(),
     updatedAt: date(),
   }),
@@ -147,6 +180,36 @@ export const crmContact: GraphQLFieldConfig<any, ResolverContext> = {
   },
 }
 
+export const crmContactCustomFieldNames: GraphQLFieldConfig<
+  any,
+  ResolverContext
+> = {
+  type: new GraphQLList(new GraphQLNonNull(GraphQLString)),
+  description:
+    "Custom field names a partner’s contacts use, most used first. Names differing only in case are merged.",
+  args: {
+    partnerID: {
+      type: new GraphQLNonNull(GraphQLString),
+      description: "The partner ID to list names for",
+    },
+    size: {
+      type: GraphQLInt,
+      description: "Maximum number of names, 1–500. Defaults to 100.",
+    },
+  },
+  resolve: async (
+    _root,
+    { partnerID, size },
+    { crmContactCustomFieldNamesLoader }
+  ) => {
+    if (!crmContactCustomFieldNamesLoader) return null
+
+    return crmContactCustomFieldNamesLoader(
+      omitBy({ partner_id: partnerID, size }, isNil)
+    )
+  },
+}
+
 export const crmContactsConnection: GraphQLFieldConfig<any, ResolverContext> = {
   type: CRMContactConnectionType,
   description: "A connection of CRM contacts for a partner",
@@ -160,10 +223,10 @@ export const crmContactsConnection: GraphQLFieldConfig<any, ResolverContext> = {
       description:
         "Defaults to ACTIVE. There is no way to list both statuses in one request.",
     },
-    category: {
-      type: GraphQLString,
+    categories: {
+      type: new GraphQLList(new GraphQLNonNull(GraphQLString)),
       description:
-        "Only contacts with this category. Case-insensitive, one value only.",
+        "Only contacts with any of these categories. Case-insensitive.",
     },
     query: {
       type: GraphQLString,
@@ -179,6 +242,18 @@ export const crmContactsConnection: GraphQLFieldConfig<any, ResolverContext> = {
       type: GraphQLBoolean,
       description:
         "Only contacts with no assignee. Cannot be combined with assignedToUserID.",
+    },
+    listID: {
+      type: GraphQLString,
+      description: "Only contacts in this CRM contact list",
+    },
+    listIDs: {
+      type: new GraphQLList(new GraphQLNonNull(GraphQLString)),
+      description: "Only contacts in any of these CRM contact lists",
+    },
+    excludeListIDs: {
+      type: new GraphQLList(new GraphQLNonNull(GraphQLString)),
+      description: "Only contacts in none of these CRM contact lists",
     },
     sort: {
       type: CRMContactSortEnum,
@@ -202,10 +277,15 @@ export const crmContactsConnection: GraphQLFieldConfig<any, ResolverContext> = {
         {
           partner_id: args.partnerID,
           status: args.status,
-          category: args.category,
+          categories: args.categories?.length ? args.categories : undefined,
           q: args.query,
           assigned_to_user_id: args.assignedToUserID,
           unassigned: args.isUnassigned || undefined,
+          list_id: args.listID,
+          list_ids: args.listIDs?.length ? args.listIDs : undefined,
+          exclude_list_ids: args.excludeListIDs?.length
+            ? args.excludeListIDs
+            : undefined,
           sort: args.sort,
           total_count: true,
           size,

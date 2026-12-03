@@ -2,6 +2,7 @@ import trackedEntityLoaderFactory from "lib/loaders/loaders_with_authentication/
 import factories from "../api"
 import { searchLoader } from "../searchLoader"
 import { createBatchItineraryStopMembershipsLoader } from "../batchItineraryStopMembershipsLoader"
+import { createBatchCollectionMembershipLoader } from "../batchCollectionMembershipLoader"
 
 export default (accessToken, userID, opts) => {
   const gravityAccessTokenLoader = () => Promise.resolve(accessToken)
@@ -244,6 +245,10 @@ export default (accessToken, userID, opts) => {
       user_id: userID,
     }),
     collectionsLoader: gravityLoader("collections", {}, { headers: true }),
+    collectionMembershipLoader: createBatchCollectionMembershipLoader(
+      gravityLoader("collections"),
+      userID
+    ),
     collectorProfilesLoader: gravityLoader(
       "collector_profiles",
       {},
@@ -285,6 +290,11 @@ export default (accessToken, userID, opts) => {
       (id) => `artnet_edition_set/${id}`,
       {},
       { method: "PUT" }
+    ),
+    artnetArtworkDriftsLoader: gravityLoader(
+      "artnet_artwork_drifts",
+      {},
+      { headers: true }
     ),
     artnetImportLoader: gravityLoader((id) => `artnet_import/${id}`),
     updateArtnetImportLoader: gravityLoader(
@@ -385,6 +395,11 @@ export default (accessToken, userID, opts) => {
       (id) => `me/second_factors/${id}`,
       {},
       { method: "DELETE" }
+    ),
+    enableArtOSForPartnerLoader: gravityLoader(
+      "artos_enablement",
+      {},
+      { method: "POST" }
     ),
     enableSecondFactorLoader: gravityLoader(
       (id) => `me/second_factors/${id}/enable`,
@@ -552,6 +567,11 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "POST" }
     ),
+    createPartnerPermissionGrantLoader: gravityLoader(
+      "partner_permission_grant",
+      {},
+      { method: "POST" }
+    ),
     createPartnerShowLoader: gravityLoader(
       (partnerID) => `partner/${partnerID}/show`,
       {},
@@ -688,6 +708,11 @@ export default (accessToken, userID, opts) => {
     >(
       ({ partnerId, locationId }) =>
         `partner/${partnerId}/location/${locationId}`,
+      {},
+      { method: "DELETE" }
+    ),
+    deletePartnerPermissionGrantLoader: gravityLoader(
+      (id) => `partner_permission_grant/${id}`,
       {},
       { method: "DELETE" }
     ),
@@ -1035,6 +1060,11 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "POST" }
     ),
+    meCreateResaleSubmissionImageLoader: gravityLoader(
+      (id) => `me/resale_submission/${id}/images`,
+      {},
+      { method: "POST" }
+    ),
     meCreateUserInterestLoader: gravityLoader(
       "me/user_interest",
       {},
@@ -1075,6 +1105,10 @@ export default (accessToken, userID, opts) => {
       {},
       { headers: true }
     ),
+    mePartnerPermissionGrantsLoader: gravityLoader(
+      "me/partner_permission_grants"
+    ),
+    mePartnerPermissionsLoader: gravityLoader("me/partner_permissions"),
     mePingLoader: gravityLoader("me/ping"),
     meGuidedTourLoader: gravityLoader("me/guided_tour"),
     recordGuidedTourEventLoader: gravityLoader(
@@ -1102,6 +1136,14 @@ export default (accessToken, userID, opts) => {
       (id) => `me/resale_submission/${id}`,
       {},
       { method: "PUT" }
+    ),
+    meDeleteResaleSubmissionImageLoader: gravityLoader<
+      any,
+      { id: string; imageID: string }
+    >(
+      ({ id, imageID }) => `me/resale_submission/${id}/images/${imageID}`,
+      {},
+      { method: "DELETE" }
     ),
     meUserInterestLoader: gravityLoader((id) => `me/user_interest/${id}`),
     meUserInterestsLoader: gravityLoader(
@@ -1417,6 +1459,12 @@ export default (accessToken, userID, opts) => {
     ),
     partnerOffersLoader: gravityLoader("partner_offers", {}, { headers: true }),
     partnerOfferEligibilityLoader: gravityLoader("partner_offers/eligibility"),
+    partnerPermissionGrantsLoader: gravityLoader(
+      "partner_permission_grants",
+      {},
+      { headers: true }
+    ),
+    partnerPermissionPresetsLoader: gravityLoader("partner_permission_presets"),
     partnerSearchArtistsLoader: gravityLoader(
       (id) => `/match/partner/${id}/artists`,
       {},
@@ -1837,6 +1885,11 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "PUT" }
     ),
+    updatePartnerPermissionGrantLoader: gravityLoader(
+      (id) => `partner_permission_grant/${id}`,
+      {},
+      { method: "PUT" }
+    ),
     updatePartnerShowLoader: gravityLoader<
       any,
       { partnerId: string; showId: string }
@@ -2023,6 +2076,8 @@ export default (accessToken, userID, opts) => {
       {},
       { headers: true }
     ),
+    // Artsy staff (artos_support) only: a user's email accounts, :short fields
+    supportEmailAccountsLoader: gravityLoader("support/partner_email_accounts"),
     // Returns { authorization_url } — OAuth initiation step
     initiateInstagramOAuthLoader: gravityLoader(
       "instagram_account/authorize",
@@ -2114,8 +2169,19 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "DELETE" }
     ),
+    // Latest backfill run of an account (404 when none was requested)
+    emailBackfillRunLoader: gravityLoader(
+      (id) => `partner_email_account/${id}/backfill`
+    ),
     refreshEmailAccountWatchLoader: gravityLoader(
       (id) => `partner_email_account/${id}/refresh_watch`,
+      {},
+      { method: "POST" }
+    ),
+
+    // Queues a backfill from a date (202); returns the run
+    requestEmailBackfillLoader: gravityLoader(
+      (id) => `partner_email_account/${id}/backfill`,
       {},
       { method: "POST" }
     ),
@@ -2149,6 +2215,9 @@ export default (accessToken, userID, opts) => {
 
     // CRM Contact Loaders
     crmContactsLoader: gravityLoader("crm_contacts", {}, { headers: true }),
+    crmContactCustomFieldNamesLoader: gravityLoader(
+      "crm_contacts/custom_field_names"
+    ),
     crmContactLoader: gravityLoader((id) => `crm_contact/${id}`),
     createCrmContactLoader: gravityLoader(
       "crm_contact",
@@ -2169,6 +2238,55 @@ export default (accessToken, userID, opts) => {
       (id) => `crm_contact/${id}/unarchive`,
       {},
       { method: "POST" }
+    ),
+    crmContactListsLoader: gravityLoader(
+      "crm_contact_lists",
+      {},
+      { headers: true }
+    ),
+    crmContactListLoader: gravityLoader((id) => `crm_contact_list/${id}`),
+    createCrmContactListLoader: gravityLoader(
+      "crm_contact_list",
+      {},
+      { method: "POST" }
+    ),
+    updateCrmContactListLoader: gravityLoader(
+      (id) => `crm_contact_list/${id}`,
+      {},
+      { method: "PUT" }
+    ),
+    deleteCrmContactListLoader: gravityLoader(
+      (id) => `crm_contact_list/${id}`,
+      {},
+      { method: "DELETE" }
+    ),
+    addCrmContactToListLoader: gravityLoader<
+      any,
+      { listId: string; contactId: string }
+    >(
+      ({ listId, contactId }) =>
+        `crm_contact_list/${listId}/crm_contact/${contactId}`,
+      {},
+      { method: "POST" }
+    ),
+    removeCrmContactFromListLoader: gravityLoader<
+      any,
+      { listId: string; contactId: string }
+    >(
+      ({ listId, contactId }) =>
+        `crm_contact_list/${listId}/crm_contact/${contactId}`,
+      {},
+      { method: "DELETE" }
+    ),
+    addCrmContactsToListLoader: gravityLoader<any, string>(
+      (listId) => `crm_contact_list/${listId}/crm_contacts`,
+      {},
+      { method: "POST" }
+    ),
+    removeCrmContactsFromListLoader: gravityLoader<any, string>(
+      (listId) => `crm_contact_list/${listId}/crm_contacts`,
+      {},
+      { method: "DELETE" }
     ),
     crmContactEmailsLoader: gravityLoader(
       "crm_contact_emails",
@@ -2214,6 +2332,27 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "DELETE" }
     ),
+    crmContactAddressesLoader: gravityLoader(
+      "crm_contact_addresses",
+      {},
+      { headers: true }
+    ),
+    crmContactAddressLoader: gravityLoader((id) => `crm_contact_address/${id}`),
+    saveCrmContactAddressLoader: gravityLoader(
+      "crm_contact_address",
+      {},
+      { method: "POST" }
+    ),
+    updateCrmContactAddressLoader: gravityLoader(
+      (id) => `crm_contact_address/${id}`,
+      {},
+      { method: "PUT" }
+    ),
+    deleteCrmContactAddressLoader: gravityLoader(
+      (id) => `crm_contact_address/${id}`,
+      {},
+      { method: "DELETE" }
+    ),
 
     crmActivitiesLoader: gravityLoader("crm_activities", {}, { headers: true }),
     createCrmActivityLoader: gravityLoader(
@@ -2253,6 +2392,23 @@ export default (accessToken, userID, opts) => {
       (id) => `email_sender_review/${id}/unskip`,
       {},
       { method: "POST" }
+    ),
+
+    // Email Ignore Rule Loaders
+    crmEmailIgnoreRulesLoader: gravityLoader(
+      "crm_email_ignore_rules",
+      {},
+      { headers: true }
+    ),
+    createCRMEmailIgnoreRuleLoader: gravityLoader(
+      "crm_email_ignore_rule",
+      {},
+      { method: "POST" }
+    ),
+    deleteCRMEmailIgnoreRuleLoader: gravityLoader(
+      (id) => `crm_email_ignore_rule/${id}`,
+      {},
+      { method: "DELETE" }
     ),
 
     // Brand Kit Loaders

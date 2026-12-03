@@ -1,4 +1,5 @@
 import {
+  GraphQLList,
   GraphQLNonNull,
   GraphQLObjectType,
   GraphQLString,
@@ -10,6 +11,7 @@ import {
   GravityMutationErrorType,
 } from "lib/gravityErrorHandler"
 import { majorToMinor } from "lib/moneyHelpers"
+import { ArtworkConditionEnum } from "schema/v2/artwork/artworkCondition"
 import { ResolverContext } from "types/graphql"
 import {
   ResaleSubmissionCourierHandoffEnum,
@@ -18,9 +20,15 @@ import {
   ResaleSubmissionType,
 } from "./resaleSubmission"
 
+// Matches Gravity's limit of 10 condition photos per submission
+const MAX_IMAGE_URLS = 10
+
 interface Input {
+  condition?: string | null
   courierHandoff?: string | null
+  externalImageUrls?: string[] | null
   id: string
+  notes?: string | null
   packaging?: string | null
   packer?: string | null
   priceListed?: string | null
@@ -65,15 +73,28 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
 >({
   name: "UpdateResaleSubmission",
   description:
-    "Update the asking price and shipping preferences of a resale submission. Omitted or null fields are left unchanged.",
+    "Update the condition, asking price, shipping preferences, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
   inputFields: {
+    condition: {
+      type: ArtworkConditionEnum,
+      description: "The work’s condition.",
+    },
     courierHandoff: {
       type: ResaleSubmissionCourierHandoffEnum,
       description: "How the work will get to its buyer.",
     },
+    externalImageUrls: {
+      type: new GraphQLList(GraphQLString),
+      description: `S3 URLs of uploaded photos to add as condition photos, in order, at most ${MAX_IMAGE_URLS}. Each is added separately: if one fails, the ones before it stay saved, so reload conditionPhotos before retrying.`,
+    },
     id: {
       type: new GraphQLNonNull(GraphQLString),
       description: "The internal ID of the resale submission to update.",
+    },
+    notes: {
+      type: GraphQLString,
+      description:
+        "Free-text notes about the work. Send an empty string to clear them.",
     },
     packaging: {
       type: ResaleSubmissionPackagingEnum,
@@ -97,10 +118,27 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
     },
   },
   mutateAndGetPayload: async (
-    { courierHandoff, id, packaging, packer, priceListed },
-    { meUpdateResaleSubmissionLoader }
+    {
+      condition,
+      courierHandoff,
+      externalImageUrls,
+      id,
+      notes,
+      packaging,
+      packer,
+      priceListed,
+    },
+    {
+      meCreateResaleSubmissionImageLoader,
+      meResaleSubmissionLoader,
+      meUpdateResaleSubmissionLoader,
+    }
   ) => {
-    if (!meUpdateResaleSubmissionLoader) {
+    if (
+      !meCreateResaleSubmissionImageLoader ||
+      !meResaleSubmissionLoader ||
+      !meUpdateResaleSubmissionLoader
+    ) {
       throw new Error("You need to be signed in to perform this action")
     }
 
@@ -120,9 +158,33 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
     if (packaging != null) gravityParams.packaging = packaging
     if (packer != null) gravityParams.packer = packer
     if (courierHandoff != null) gravityParams.courier_handoff = courierHandoff
+    if (notes != null) gravityParams.notes = notes
+    if (condition != null) gravityParams.condition = condition
+
+    const imageUrls = (externalImageUrls ?? []).filter(
+      (url): url is string => !!url
+    )
+
+    if (imageUrls.length > MAX_IMAGE_URLS) {
+      throw new Error(
+        `A submission can have at most ${MAX_IMAGE_URLS} condition photos`
+      )
+    }
 
     try {
-      return await meUpdateResaleSubmissionLoader(id, gravityParams)
+      if (imageUrls.length === 0) {
+        return await meUpdateResaleSubmissionLoader(id, gravityParams)
+      }
+
+      if (Object.keys(gravityParams).length > 0) {
+        await meUpdateResaleSubmissionLoader(id, gravityParams)
+      }
+
+      for (const imageUrl of imageUrls) {
+        await meCreateResaleSubmissionImageLoader(id, { image_url: imageUrl })
+      }
+
+      return await meResaleSubmissionLoader(id)
     } catch (error) {
       const formattedErr = formatGravityError(error)
       if (formattedErr) {

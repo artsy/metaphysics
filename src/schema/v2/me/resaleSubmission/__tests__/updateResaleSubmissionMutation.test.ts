@@ -18,6 +18,15 @@ const mutationWith = (input: string) => gql`
             packaging
             packer
             courierHandoff
+            notes
+            conditionPhotos {
+              internalID
+            }
+            condition {
+              value
+              displayText
+              description
+            }
           }
         }
         ... on UpdateResaleSubmissionFailure {
@@ -48,6 +57,8 @@ const updatedSubmission = {
   packaging: "framed",
   packer: "courier",
   courier_handoff: "seller_dropoff",
+  notes: "Small tear on the verso",
+  condition: "very_good",
   missing_requirements: [],
 }
 
@@ -80,6 +91,33 @@ describe("updateResaleSubmission", () => {
     })
   })
 
+  it("sends the notes to Gravity", async () => {
+    await runAuthenticatedQuery(
+      mutationWith(`notes: "Small tear on the verso"`),
+      context
+    )
+
+    expect(
+      context.meUpdateResaleSubmissionLoader as jest.Mock
+    ).toHaveBeenCalledWith("submission-1", { notes: "Small tear on the verso" })
+  })
+
+  it("sends an empty string so that Gravity clears the notes", async () => {
+    await runAuthenticatedQuery(mutationWith(`notes: ""`), context)
+
+    expect(
+      context.meUpdateResaleSubmissionLoader as jest.Mock
+    ).toHaveBeenCalledWith("submission-1", { notes: "" })
+  })
+
+  it("sends the condition to Gravity", async () => {
+    await runAuthenticatedQuery(mutationWith(`condition: VERY_GOOD`), context)
+
+    expect(
+      context.meUpdateResaleSubmissionLoader as jest.Mock
+    ).toHaveBeenCalledWith("submission-1", { condition: "very_good" })
+  })
+
   it("only sends the fields that were given", async () => {
     await runAuthenticatedQuery(mutationWith(`packer: SELLER`), context)
 
@@ -90,7 +128,9 @@ describe("updateResaleSubmission", () => {
 
   it("does not send fields that are explicitly null", async () => {
     await runAuthenticatedQuery(
-      mutationWith(`priceListed: null, packaging: null, packer: SELLER`),
+      mutationWith(
+        `priceListed: null, packaging: null, notes: null, packer: SELLER`
+      ),
       context
     )
 
@@ -113,6 +153,13 @@ describe("updateResaleSubmission", () => {
         packaging: "FRAMED",
         packer: "COURIER",
         courierHandoff: "SELLER_DROPOFF",
+        notes: "Small tear on the verso",
+        conditionPhotos: [],
+        condition: {
+          value: "VERY_GOOD",
+          displayText: "Very good",
+          description: null,
+        },
       },
     })
   })
@@ -194,6 +241,138 @@ describe("updateResaleSubmission", () => {
       await expect(
         runAuthenticatedQuery(mutationWith(`packer: SELLER`), context)
       ).rejects.toThrow("socket hang up")
+    })
+  })
+
+  describe("externalImageUrls", () => {
+    const reloadedSubmission = {
+      ...updatedSubmission,
+      images: [
+        { id: "image-1", image_url: "https://example.com/1.jpg" },
+        { id: "image-2", image_url: "https://example.com/2.jpg" },
+      ],
+    }
+
+    beforeEach(() => {
+      context.meCreateResaleSubmissionImageLoader = jest.fn(() =>
+        Promise.resolve(updatedSubmission)
+      )
+      context.meResaleSubmissionLoader = jest.fn(() =>
+        Promise.resolve(reloadedSubmission)
+      )
+    })
+
+    it("adds each photo, then returns the reloaded submission", async () => {
+      const response = await runAuthenticatedQuery(
+        mutationWith(
+          `externalImageUrls: ["https://bucket.s3.amazonaws.com/1.jpg", "https://bucket.s3.amazonaws.com/2.jpg"]`
+        ),
+        context
+      )
+
+      const createImage = context.meCreateResaleSubmissionImageLoader as jest.Mock
+      expect(createImage.mock.calls).toEqual([
+        [
+          "submission-1",
+          { image_url: "https://bucket.s3.amazonaws.com/1.jpg" },
+        ],
+        [
+          "submission-1",
+          { image_url: "https://bucket.s3.amazonaws.com/2.jpg" },
+        ],
+      ])
+      expect(
+        context.meResaleSubmissionLoader as jest.Mock
+      ).toHaveBeenCalledWith("submission-1")
+      expect(
+        response.updateResaleSubmission.resaleSubmissionOrError
+      ).toMatchObject({
+        __typename: "UpdateResaleSubmissionSuccess",
+        resaleSubmission: {
+          conditionPhotos: [
+            { internalID: "image-1" },
+            { internalID: "image-2" },
+          ],
+        },
+      })
+    })
+
+    it("skips the update when only photos were given", async () => {
+      await runAuthenticatedQuery(
+        mutationWith(
+          `externalImageUrls: ["https://bucket.s3.amazonaws.com/1.jpg"]`
+        ),
+        context
+      )
+
+      expect(
+        context.meUpdateResaleSubmissionLoader as jest.Mock
+      ).not.toHaveBeenCalled()
+    })
+
+    it("updates the other fields before adding photos", async () => {
+      await runAuthenticatedQuery(
+        mutationWith(
+          `packer: SELLER, externalImageUrls: ["https://bucket.s3.amazonaws.com/1.jpg"]`
+        ),
+        context
+      )
+
+      const update = context.meUpdateResaleSubmissionLoader as jest.Mock
+      const createImage = context.meCreateResaleSubmissionImageLoader as jest.Mock
+      expect(update).toHaveBeenCalledWith("submission-1", { packer: "seller" })
+      expect(update.mock.invocationCallOrder[0]).toBeLessThan(
+        createImage.mock.invocationCallOrder[0]
+      )
+    })
+
+    it("rejects more than 10 photos without calling Gravity", async () => {
+      const urls = Array.from(
+        { length: 11 },
+        (_, i) => `"https://bucket.s3.amazonaws.com/${i}.jpg"`
+      )
+
+      await expect(
+        runAuthenticatedQuery(
+          mutationWith(`externalImageUrls: [${urls.join(", ")}]`),
+          context
+        )
+      ).rejects.toThrow("at most 10 condition photos")
+
+      expect(
+        context.meCreateResaleSubmissionImageLoader as jest.Mock
+      ).not.toHaveBeenCalled()
+    })
+
+    it("returns a failure when Gravity rejects a photo", async () => {
+      context.meCreateResaleSubmissionImageLoader = jest.fn(() =>
+        Promise.reject(
+          new HTTPError("Bad Request", 400, {
+            type: "param_error",
+            message: "Submission already has 10 images",
+          })
+        )
+      )
+
+      const response = await runAuthenticatedQuery(
+        mutationWith(
+          `externalImageUrls: ["https://bucket.s3.amazonaws.com/1.jpg"]`
+        ),
+        context
+      )
+
+      expect(response.updateResaleSubmission.resaleSubmissionOrError).toEqual({
+        __typename: "UpdateResaleSubmissionFailure",
+        mutationError: {
+          type: "param_error",
+          message: "Submission already has 10 images",
+          statusCode: 400,
+          fieldErrors: null,
+        },
+      })
+      expect(
+        context.meResaleSubmissionLoader as jest.Mock
+      ).not.toHaveBeenCalled()
     })
   })
 

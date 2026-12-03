@@ -48,6 +48,7 @@ import { PartnerType } from "schema/v2/partner/partner"
 import ArtistArtworksFilters from "./artwork_filters"
 import ArtistCarousel from "./carousel"
 import { CurrentEvent } from "./current"
+import { VANGUARD_ARTICLE_SLUGS } from "./helpers"
 import ArtistHighlights from "./highlights"
 import { ArtistInsights } from "./insights"
 import { InstagramMedia } from "./artistInstagramMedia"
@@ -513,8 +514,8 @@ export const ArtistType = new GraphQLObjectType<any, ResolverContext>({
           { format },
           { partnerArtistsForArtistLoader }
         ) => {
-          // Return the Artsy bio if one exists
-          if (blurb && blurb.length) {
+          // Return the Artsy bio if one exists.
+          if (blurb?.trim()) {
             return { text: formatMarkdownValue(blurb, format) }
           }
 
@@ -624,13 +625,8 @@ export const ArtistType = new GraphQLObjectType<any, ResolverContext>({
             },
             articles: {
               type: GraphQLInt,
-              resolve: ({ _id }, _options, { articlesLoader }) =>
-                articlesLoader({
-                  artist_id: _id,
-                  published: true,
-                  limit: 0,
-                  count: true,
-                }).then(({ count }) => count),
+              resolve: ({ _id }, _options, { articleCountsLoader }) =>
+                articleCountsLoader({ artistId: _id }),
             },
             ecommerceArtworks: numeral(
               ({ ecommerce_artworks_count }) => ecommerce_artworks_count
@@ -1115,6 +1111,15 @@ export const ArtistType = new GraphQLObjectType<any, ResolverContext>({
       },
       statuses: ArtistStatuses,
       targetSupply: ArtistTargetSupply,
+      vanguardArticle: {
+        type: Article.type,
+        resolve: ({ id }, _options, { articleLoader }) => {
+          const slug = VANGUARD_ARTICLE_SLUGS[id]
+          if (!slug) return null
+
+          return articleLoader(slug).catch(() => null)
+        },
+      },
       vanguardYear: {
         type: GraphQLString,
         resolve: ({ vanguard_year }) => vanguard_year,

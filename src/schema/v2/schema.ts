@@ -240,6 +240,7 @@ import { requestPriceEstimateMutation } from "./me/requestPriceEstimate"
 import { requestConditionReportMutation } from "./me/requestConditionReportMutation"
 import { cancelResaleSubmissionMutation } from "./me/resaleSubmission/cancelResaleSubmissionMutation"
 import { createResaleSubmissionsMutation } from "./me/resaleSubmission/createResaleSubmissionsMutation"
+import { deleteResaleSubmissionImageMutation } from "./me/resaleSubmission/deleteResaleSubmissionImageMutation"
 import { updateResaleSubmissionMutation } from "./me/resaleSubmission/updateResaleSubmissionMutation"
 import { sendIdentityVerificationEmailMutation } from "./me/sendIdentityVerificationEmailMutation"
 import { triggerCampaignMutation } from "./me/triggerCampaignMutation"
@@ -283,6 +284,9 @@ import { completeEmailOAuthMutation } from "./me/completeEmailOAuthMutation"
 import { deleteEmailAccountMutation } from "./me/deleteEmailAccountMutation"
 import { refreshEmailAccountWatchMutation } from "./me/refreshEmailAccountWatchMutation"
 import { updateEmailAccountMutation } from "./me/updateEmailAccountMutation"
+import { requestEmailBackfillMutation } from "./me/requestEmailBackfillMutation"
+import { emailBackfillRun } from "./me/emailBackfillRun"
+import { supportEmailAccounts } from "./me/emailAccount"
 import { syncEmailAccountMutation } from "./me/syncEmailAccountMutation"
 import { replyToEmailMessageMutation } from "./me/replyToEmailMessageMutation"
 import { authorizeInstagramAccountMutation } from "./me/authorizeInstagramAccountMutation"
@@ -294,6 +298,11 @@ import { completeMailchimpOAuthMutation } from "./me/completeMailchimpOAuthMutat
 import { deleteMailchimpAccountMutation } from "./me/deleteMailchimpAccountMutation"
 import { createMailchimpCampaignMutation } from "./createMailchimpCampaignMutation"
 import { createBrandKitMutation } from "./partner/Mutations/createBrandKitMutation"
+import { createPartnerPermissionGrantMutation } from "./partner/Mutations/createPartnerPermissionGrantMutation"
+import { deletePartnerPermissionGrantMutation } from "./partner/Mutations/deletePartnerPermissionGrantMutation"
+import { enableArtOSForPartnerMutation } from "./partner/Mutations/enableArtOSForPartnerMutation"
+import { updatePartnerPermissionGrantMutation } from "./partner/Mutations/updatePartnerPermissionGrantMutation"
+import { PartnerPermissionPresetsField } from "./partner/partnerPermissionGrant"
 import { updateBrandKitMutation } from "./partner/Mutations/updateBrandKitMutation"
 import { deleteBrandKitMutation } from "./partner/Mutations/deleteBrandKitMutation"
 import { updateBrandKitLogoMutation } from "./partner/Mutations/updateBrandKitLogoMutation"
@@ -304,7 +313,24 @@ import {
   mailchimpCampaign,
   mailchimpCampaignsConnection,
 } from "./mailchimpCampaign"
-import { crmContact, crmContactsConnection } from "./crmContact/crmContact"
+import {
+  crmContact,
+  crmContactCustomFieldNames,
+  crmContactsConnection,
+} from "./crmContact/crmContact"
+import {
+  crmContactList,
+  crmContactListsConnection,
+} from "./crmContact/crmContactList"
+import {
+  addCRMContactsToListMutation,
+  addCRMContactToListMutation,
+  createCRMContactListMutation,
+  deleteCRMContactListMutation,
+  removeCRMContactFromListMutation,
+  removeCRMContactsFromListMutation,
+  updateCRMContactListMutation,
+} from "./crmContact/crmContactListMutations"
 import { crmActivitiesConnection } from "./crmContact/crmActivity"
 import {
   emailSenderReview,
@@ -315,6 +341,15 @@ import {
   crmContactEmailsConnection,
 } from "./crmContact/crmContactEmail"
 import {
+  crmContactAddress,
+  crmContactAddressesConnection,
+} from "./crmContact/crmContactAddress"
+import {
+  saveCRMContactAddressMutation,
+  deleteCRMContactAddressMutation,
+  updateCRMContactAddressMutation,
+} from "./crmContact/crmContactAddressMutations"
+import {
   crmContactLocation,
   crmContactLocationsConnection,
 } from "./crmContact/crmContactLocation"
@@ -324,6 +359,11 @@ import {
   unarchiveCRMContactMutation,
   updateCRMContactMutation,
 } from "./crmContact/crmContactMutations"
+import { crmEmailIgnoreRulesConnection } from "./crmEmailIgnoreRule/crmEmailIgnoreRule"
+import {
+  createCRMEmailIgnoreRuleMutation,
+  deleteCRMEmailIgnoreRuleMutation,
+} from "./crmEmailIgnoreRule/crmEmailIgnoreRuleMutations"
 import {
   approveEmailSenderReviewMutation,
   skipEmailSenderReviewMutation,
@@ -654,17 +694,25 @@ const rootFields = {
   marketingCategories: MarketingCategories,
   instagramPost,
   instagramPostsConnection,
+  emailBackfillRun: emailBackfillRun,
+  supportEmailAccounts: supportEmailAccounts,
   mailchimpCampaign: mailchimpCampaign,
   mailchimpCampaignsConnection,
   crmContact,
+  crmContactCustomFieldNames,
   crmContactsConnection,
   crmActivitiesConnection,
   emailSenderReview,
   emailSenderReviewsConnection,
+  crmEmailIgnoreRulesConnection,
   crmContactEmail,
   crmContactEmailsConnection,
+  crmContactList,
+  crmContactListsConnection,
   crmContactLocation,
   crmContactLocationsConnection,
+  crmContactAddress,
+  crmContactAddressesConnection,
   me: Me,
   modelChangesConnection,
   node: ObjectIdentification.NodeField,
@@ -680,6 +728,7 @@ const rootFields = {
   partnerArtworks: PartnerArtworks,
   partnerCategories: PartnerCategories,
   partnerCategory: PartnerCategory,
+  partnerPermissionPresets: PartnerPermissionPresetsField,
   partnersConnection: PartnersConnection,
   partnerShowDocumentsConnection: PartnerShowDocumentsConnection,
   partnerUserNote: PartnerUserNote,
@@ -808,6 +857,7 @@ export default new GraphQLSchema({
       createNavigationItem: createNavigationItemMutation,
       createOrderedSet: createOrderedSetMutation,
       createPartnerContact: CreatePartnerContactMutation,
+      createPartnerPermissionGrant: createPartnerPermissionGrantMutation,
       createPartnerUserNote: CreatePartnerUserNoteMutation,
       createPartnerLocation: CreatePartnerLocationMutation,
       createPartnerLocationDaySchedules: CreatePartnerLocationDaySchedulesMutation,
@@ -826,6 +876,7 @@ export default new GraphQLSchema({
       refreshArtistAccentColorOptions: refreshArtistAccentColorOptionsMutation,
       refreshEmailAccountWatch: refreshEmailAccountWatchMutation,
       updateEmailAccount: updateEmailAccountMutation,
+      requestEmailBackfill: requestEmailBackfillMutation,
       syncEmailAccount: syncEmailAccountMutation,
       replyToEmailMessage: replyToEmailMessageMutation,
       authorizeInstagramAccount: authorizeInstagramAccountMutation,
@@ -841,6 +892,15 @@ export default new GraphQLSchema({
       updateCRMContact: updateCRMContactMutation,
       archiveCRMContact: archiveCRMContactMutation,
       unarchiveCRMContact: unarchiveCRMContactMutation,
+      createCRMContactList: createCRMContactListMutation,
+      updateCRMContactList: updateCRMContactListMutation,
+      deleteCRMContactList: deleteCRMContactListMutation,
+      addCRMContactToList: addCRMContactToListMutation,
+      addCRMContactsToList: addCRMContactsToListMutation,
+      removeCRMContactFromList: removeCRMContactFromListMutation,
+      createCRMEmailIgnoreRule: createCRMEmailIgnoreRuleMutation,
+      deleteCRMEmailIgnoreRule: deleteCRMEmailIgnoreRuleMutation,
+      removeCRMContactsFromList: removeCRMContactsFromListMutation,
       approveEmailSenderReview: approveEmailSenderReviewMutation,
       skipEmailSenderReview: skipEmailSenderReviewMutation,
       unskipEmailSenderReview: unskipEmailSenderReviewMutation,
@@ -853,6 +913,9 @@ export default new GraphQLSchema({
       createCRMContactLocation: createCRMContactLocationMutation,
       updateCRMContactLocation: updateCRMContactLocationMutation,
       deleteCRMContactLocation: deleteCRMContactLocationMutation,
+      saveCRMContactAddress: saveCRMContactAddressMutation,
+      updateCRMContactAddress: updateCRMContactAddressMutation,
+      deleteCRMContactAddress: deleteCRMContactAddressMutation,
       createBrandKit: createBrandKitMutation,
       updateBrandKit: updateBrandKitMutation,
       deleteBrandKit: deleteBrandKitMutation,
@@ -912,6 +975,7 @@ export default new GraphQLSchema({
       deletePartnerList: deletePartnerListMutation,
       deletePartnerArtist: deletePartnerArtistMutation,
       deletePartnerContact: DeletePartnerContactMutation,
+      deletePartnerPermissionGrant: deletePartnerPermissionGrantMutation,
       deletePartnerUserNote: DeletePartnerUserNoteMutation,
       deletePartnerArtistDocument: deletePartnerArtistDocumentMutation,
       deletePartnerLocation: DeletePartnerLocationMutation,
@@ -925,6 +989,7 @@ export default new GraphQLSchema({
       deleteOrderedSetItem: deleteOrderedSetItemMutation,
       deletePage: DeletePageMutation,
       deletePurchase: deletePurchaseMutation,
+      deleteResaleSubmissionImage: deleteResaleSubmissionImageMutation,
       deleteUser: deleteUserMutation,
       deleteUserAdminNote: deleteUserAdminNoteMutation,
       deleteUserAddress: deleteUserAddressMutation,
@@ -942,6 +1007,7 @@ export default new GraphQLSchema({
       dismissPartnerListSyncConfirmation: dismissPartnerListSyncConfirmationMutation,
       dislikeArtwork: dislikeArtworkMutation,
       dismissTask: dismissTaskMutation,
+      enableArtOSForPartner: enableArtOSForPartnerMutation,
       enableSecondFactor: enableSecondFactorMutation,
       endSale: endSaleMutation,
       finalizeArtnetImport: finalizeArtnetImportMutation,
@@ -1044,6 +1110,7 @@ export default new GraphQLSchema({
       updatePage: UpdatePageMutation,
       updatePurchase: updatePurchaseMutation,
       updatePartnerContact: UpdatePartnerContactMutation,
+      updatePartnerPermissionGrant: updatePartnerPermissionGrantMutation,
       updatePartnerUserNote: UpdatePartnerUserNoteMutation,
       updatePartnerLocation: UpdatePartnerLocationMutation,
       updatePartnerProfileImage: UpdatePartnerProfileImageMutation,

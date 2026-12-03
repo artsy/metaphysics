@@ -325,6 +325,147 @@ describe("PublishPartnerListPublicationMutation", () => {
     })
   })
 
+  it("sends the subtitle to Gravity and returns it", async () => {
+    const withSubtitle = gql`
+      mutation {
+        publishPartnerListPublication(
+          input: { partnerListID: "list-abc", subtitle: "Recent paintings" }
+        ) {
+          partnerListPublicationOrError {
+            ... on PublishPartnerListPublicationSuccess {
+              partnerListPublication {
+                subtitle
+              }
+            }
+          }
+        }
+      }
+    `
+    const context = {
+      publishPartnerListPublicationLoader: jest
+        .fn()
+        .mockResolvedValue({ id: "pub-1", subtitle: "Recent paintings" }),
+    }
+
+    const result = await runAuthenticatedQuery(withSubtitle, context)
+
+    expect(
+      context.publishPartnerListPublicationLoader
+    ).toHaveBeenCalledWith("list-abc", { subtitle: "Recent paintings" })
+    expect(
+      result.publishPartnerListPublication.partnerListPublicationOrError
+        .partnerListPublication
+    ).toEqual({ subtitle: "Recent paintings" })
+  })
+
+  it("sends each element's alignment to Gravity and returns them", async () => {
+    const withAlignments = gql`
+      mutation {
+        publishPartnerListPublication(
+          input: {
+            partnerListID: "list-abc"
+            elementAlignments: {
+              galleryName: LEFT
+              heading: CENTER
+              curatorialText: RIGHT
+            }
+          }
+        ) {
+          partnerListPublicationOrError {
+            ... on PublishPartnerListPublicationSuccess {
+              partnerListPublication {
+                elementAlignments {
+                  galleryName
+                  heading
+                  subtitle
+                  curatorialText
+                }
+              }
+            }
+          }
+        }
+      }
+    `
+    const context = {
+      publishPartnerListPublicationLoader: jest.fn().mockResolvedValue({
+        id: "pub-1",
+        element_alignments: {
+          gallery_name: "left",
+          heading: "center",
+          curatorial_text: "right",
+        },
+      }),
+    }
+
+    const result = await runAuthenticatedQuery(withAlignments, context)
+
+    expect(context.publishPartnerListPublicationLoader).toHaveBeenCalledWith(
+      "list-abc",
+      {
+        element_alignments: {
+          gallery_name: "left",
+          heading: "center",
+          curatorial_text: "right",
+        },
+      }
+    )
+    expect(
+      result.publishPartnerListPublication.partnerListPublicationOrError
+        .partnerListPublication
+    ).toEqual({
+      elementAlignments: {
+        galleryName: "LEFT",
+        heading: "CENTER",
+        subtitle: null,
+        curatorialText: "RIGHT",
+      },
+    })
+  })
+
+  it("sends showLogo to Gravity and returns it", async () => {
+    const withLogo = gql`
+      mutation {
+        publishPartnerListPublication(
+          input: {
+            partnerListID: "list-abc"
+            showLogo: true
+            showGalleryName: true
+          }
+        ) {
+          partnerListPublicationOrError {
+            ... on PublishPartnerListPublicationSuccess {
+              partnerListPublication {
+                showLogo
+                showGalleryName
+              }
+            }
+          }
+        }
+      }
+    `
+    const context = {
+      publishPartnerListPublicationLoader: jest.fn().mockResolvedValue({
+        id: "pub-1",
+        show_logo: true,
+        show_gallery_name: true,
+      }),
+    }
+
+    const result = await runAuthenticatedQuery(withLogo, context)
+
+    expect(context.publishPartnerListPublicationLoader).toHaveBeenCalledWith(
+      "list-abc",
+      {
+        show_logo: true,
+        show_gallery_name: true,
+      }
+    )
+    expect(
+      result.publishPartnerListPublication.partnerListPublicationOrError
+        .partnerListPublication
+    ).toEqual({ showLogo: true, showGalleryName: true })
+  })
+
   it("accepts location and certificateOfAuthenticity visibility keys", async () => {
     const withNewVisibilityKeys = gql`
       mutation {
