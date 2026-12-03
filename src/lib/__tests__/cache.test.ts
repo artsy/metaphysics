@@ -36,6 +36,16 @@ describe("Cache with compression enabled", () => {
 
         expect(data.bar).toBe("baz")
       })
+
+      it("round-trips a key longer than memcached's 250-byte limit", async () => {
+        const longKey = "get_long/" + "a".repeat(300)
+        expect(longKey.length).toBeGreaterThan(250)
+
+        await cache.set(longKey, { bar: "baz" })
+        const data = await cache.get(longKey)
+
+        expect(data.bar).toBe("baz")
+      })
     })
 
     describe("#delete", () => {
@@ -112,6 +122,16 @@ describe("Cache with compression disabled", () => {
 
       it("parses the data and resolves the promise", async () => {
         const data = await cache.get("get_foo")
+
+        expect(data.bar).toBe("baz")
+      })
+
+      it("round-trips a key longer than memcached's 250-byte limit", async () => {
+        const longKey = "get_long/" + "a".repeat(300)
+        expect(longKey.length).toBeGreaterThan(250)
+
+        await cache.set(longKey, { bar: "baz" })
+        const data = await cache.get(longKey)
 
         expect(data.bar).toBe("baz")
       })

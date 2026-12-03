@@ -41,7 +41,7 @@ const keyPrefix = () =>
 export const cacheKey = (key) => {
   const prefix = keyPrefix()
   const fullKey = prefix + key
-  if (fullKey.length <= MAX_KEY_LENGTH) {
+  if (Buffer.byteLength(fullKey) <= MAX_KEY_LENGTH) {
     return fullKey
   }
   return prefix + "h:" + createHash("md5").update(String(key)).digest("hex")
@@ -99,7 +99,7 @@ const statsClient = isTest ? null : createStatsClient()
 const keyRoot = (key) => String(key).split(/[/?]/)[0]
 
 const trackKeyLength = (key) => {
-  if (keyPrefix().length + String(key).length > MAX_KEY_LENGTH) {
+  if (Buffer.byteLength(keyPrefix() + String(key)) > MAX_KEY_LENGTH) {
     statsClient?.increment("cache.key_hashed", 1, { root: keyRoot(key) })
   }
 }
