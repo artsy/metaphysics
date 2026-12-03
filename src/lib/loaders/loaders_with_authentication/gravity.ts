@@ -2350,18 +2350,18 @@ export default (accessToken, userID, opts) => {
     ),
 
     // Email Ignore Rule Loaders
-    emailIgnoreRulesLoader: gravityLoader(
-      "email_ignore_rules",
+    crmEmailIgnoreRulesLoader: gravityLoader(
+      "crm_email_ignore_rules",
       {},
       { headers: true }
     ),
-    createEmailIgnoreRuleLoader: gravityLoader(
-      "email_ignore_rule",
+    createCRMEmailIgnoreRuleLoader: gravityLoader(
+      "crm_email_ignore_rule",
       {},
       { method: "POST" }
     ),
-    deleteEmailIgnoreRuleLoader: gravityLoader(
-      (id) => `email_ignore_rule/${id}`,
+    deleteCRMEmailIgnoreRuleLoader: gravityLoader(
+      (id) => `crm_email_ignore_rule/${id}`,
       {},
       { method: "DELETE" }
     ),

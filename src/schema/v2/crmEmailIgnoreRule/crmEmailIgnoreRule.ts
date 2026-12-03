@@ -16,8 +16,8 @@ import { ResolverContext } from "types/graphql"
 import { InternalIDFields } from "../object_identification"
 import { date } from "../fields/date"
 
-export const EmailIgnoreRuleKindEnum = new GraphQLEnumType({
-  name: "EmailIgnoreRuleKind",
+export const CRMEmailIgnoreRuleKindEnum = new GraphQLEnumType({
+  name: "CRMEmailIgnoreRuleKind",
   values: {
     SENDER_CONTAINS: {
       value: "sender_contains",
@@ -27,49 +27,47 @@ export const EmailIgnoreRuleKindEnum = new GraphQLEnumType({
   },
 })
 
-// A sender pattern that keeps mail out of the Inbox review queue. Rules with no
-// partner are system rules that apply to every partner.
-export const EmailIgnoreRuleType = new GraphQLObjectType<any, ResolverContext>({
-  name: "EmailIgnoreRule",
+// A sender pattern that keeps mail out of the Mayola Inbox review queue. Rules
+// apply to every partner.
+export const CRMEmailIgnoreRuleType = new GraphQLObjectType<
+  any,
+  ResolverContext
+>({
+  name: "CRMEmailIgnoreRule",
   fields: () => ({
     ...InternalIDFields,
-    partnerID: {
-      type: GraphQLString,
-      description: "Null for a system rule that applies to every partner",
-      resolve: ({ partner_id }) => partner_id,
-    },
-    kind: { type: new GraphQLNonNull(EmailIgnoreRuleKindEnum) },
+    kind: { type: new GraphQLNonNull(CRMEmailIgnoreRuleKindEnum) },
     pattern: {
       type: new GraphQLNonNull(GraphQLString),
       description: "Lowercased text matched against the sender's address",
     },
     createdByID: {
       type: GraphQLString,
-      description: "The user who added the rule. Null when seeded.",
+      description: "The user who added the rule",
       resolve: ({ created_by_id }) => created_by_id,
     },
     createdAt: date(),
   }),
 })
 
-export const EmailIgnoreRuleConnectionType = connectionWithCursorInfo({
-  name: "EmailIgnoreRule",
-  nodeType: EmailIgnoreRuleType,
+export const CRMEmailIgnoreRuleConnectionType = connectionWithCursorInfo({
+  name: "CRMEmailIgnoreRule",
+  nodeType: CRMEmailIgnoreRuleType,
 }).connectionType
 
-export const emailIgnoreRulesConnection: GraphQLFieldConfig<
+export const crmEmailIgnoreRulesConnection: GraphQLFieldConfig<
   any,
   ResolverContext
 > = {
-  type: EmailIgnoreRuleConnectionType,
-  description: "A connection of the system email ignore rules",
+  type: CRMEmailIgnoreRuleConnectionType,
+  description: "A connection of the email ignore rules",
   args: pageable({}),
-  resolve: async (_root, args, { emailIgnoreRulesLoader }) => {
-    if (!emailIgnoreRulesLoader) return null
+  resolve: async (_root, args, { crmEmailIgnoreRulesLoader }) => {
+    if (!crmEmailIgnoreRulesLoader) return null
 
     const { page, size, offset } = convertConnectionArgsToGravityArgs(args)
 
-    const { body, headers } = await emailIgnoreRulesLoader(
+    const { body, headers } = await crmEmailIgnoreRulesLoader(
       omitBy({ total_count: true, size, offset }, isNil)
     )
 

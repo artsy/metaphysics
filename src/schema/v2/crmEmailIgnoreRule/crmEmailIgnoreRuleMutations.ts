@@ -6,34 +6,37 @@ import {
   responseOrErrorType,
   withGravityMutationError,
 } from "../crmContact/mutationHelpers"
-import { EmailIgnoreRuleKindEnum, EmailIgnoreRuleType } from "./emailIgnoreRule"
+import {
+  CRMEmailIgnoreRuleKindEnum,
+  CRMEmailIgnoreRuleType,
+} from "./crmEmailIgnoreRule"
 
 const CreateResponseOrErrorType = responseOrErrorType({
-  name: "CreateEmailIgnoreRule",
-  payloadField: "emailIgnoreRule",
-  payloadType: EmailIgnoreRuleType,
+  name: "CreateCRMEmailIgnoreRule",
+  payloadField: "crmEmailIgnoreRule",
+  payloadType: CRMEmailIgnoreRuleType,
 })
 
-export const createEmailIgnoreRuleMutation = mutationWithClientMutationId<
+export const createCRMEmailIgnoreRuleMutation = mutationWithClientMutationId<
   any,
   any,
   ResolverContext
 >({
-  name: "CreateEmailIgnoreRule",
+  name: "CreateCRMEmailIgnoreRule",
   description:
-    "Create a system email ignore rule. Senders matching it no longer reach the Inbox review queue.",
+    "Create an email ignore rule. Senders matching it no longer reach the Inbox review queue.",
   inputFields: {
     pattern: {
       type: new GraphQLNonNull(GraphQLString),
       description: "Text to find in the sender's address, ignoring case",
     },
     kind: {
-      type: EmailIgnoreRuleKindEnum,
+      type: CRMEmailIgnoreRuleKindEnum,
       description: "Defaults to SENDER_CONTAINS",
     },
   },
   outputFields: {
-    emailIgnoreRuleOrError: {
+    crmEmailIgnoreRuleOrError: {
       type: CreateResponseOrErrorType,
       description: "On success: the created rule",
       resolve: (result) => result,
@@ -41,29 +44,29 @@ export const createEmailIgnoreRuleMutation = mutationWithClientMutationId<
   },
   mutateAndGetPayload: async (
     { pattern, kind },
-    { createEmailIgnoreRuleLoader }
+    { createCRMEmailIgnoreRuleLoader }
   ) => {
-    if (!createEmailIgnoreRuleLoader) throw new Error(NOT_SIGNED_IN)
+    if (!createCRMEmailIgnoreRuleLoader) throw new Error(NOT_SIGNED_IN)
 
     return withGravityMutationError(() =>
-      createEmailIgnoreRuleLoader({ pattern, kind })
+      createCRMEmailIgnoreRuleLoader({ pattern, kind })
     )
   },
 })
 
 const DeleteResponseOrErrorType = responseOrErrorType({
-  name: "DeleteEmailIgnoreRule",
-  payloadField: "emailIgnoreRule",
-  payloadType: EmailIgnoreRuleType,
+  name: "DeleteCRMEmailIgnoreRule",
+  payloadField: "crmEmailIgnoreRule",
+  payloadType: CRMEmailIgnoreRuleType,
 })
 
-export const deleteEmailIgnoreRuleMutation = mutationWithClientMutationId<
+export const deleteCRMEmailIgnoreRuleMutation = mutationWithClientMutationId<
   any,
   any,
   ResolverContext
 >({
-  name: "DeleteEmailIgnoreRule",
-  description: "Delete a system email ignore rule.",
+  name: "DeleteCRMEmailIgnoreRule",
+  description: "Delete an email ignore rule.",
   inputFields: {
     id: {
       type: new GraphQLNonNull(GraphQLString),
@@ -71,15 +74,15 @@ export const deleteEmailIgnoreRuleMutation = mutationWithClientMutationId<
     },
   },
   outputFields: {
-    emailIgnoreRuleOrError: {
+    crmEmailIgnoreRuleOrError: {
       type: DeleteResponseOrErrorType,
       description: "On success: the deleted rule",
       resolve: (result) => result,
     },
   },
-  mutateAndGetPayload: async ({ id }, { deleteEmailIgnoreRuleLoader }) => {
-    if (!deleteEmailIgnoreRuleLoader) throw new Error(NOT_SIGNED_IN)
+  mutateAndGetPayload: async ({ id }, { deleteCRMEmailIgnoreRuleLoader }) => {
+    if (!deleteCRMEmailIgnoreRuleLoader) throw new Error(NOT_SIGNED_IN)
 
-    return withGravityMutationError(() => deleteEmailIgnoreRuleLoader(id))
+    return withGravityMutationError(() => deleteCRMEmailIgnoreRuleLoader(id))
   },
 })
