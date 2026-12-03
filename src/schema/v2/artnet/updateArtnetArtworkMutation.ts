@@ -52,6 +52,7 @@ interface UpdateArtnetArtworkMutationInputProps {
   additionalMediums?: string[]
   materials?: string
   excludeFromAllArtworks?: boolean
+  description?: string
   priceFromMinor?: number
   priceToMinor?: number | null
   syncFields?: string[]
@@ -100,7 +101,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
 >({
   name: "UpdateArtnetArtworkMutation",
   description:
-    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
+    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
   inputFields: {
     id: {
       type: new GraphQLNonNull(GraphQLString),
@@ -134,6 +135,11 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       type: GraphQLBoolean,
       description:
         "Artnet's Exclude Artwork? setting. True keeps the artwork off the artists and artworks tabs of the member site (it still shows under any exhibition or art fair it is assigned to); false turns it back on. Omit to leave it unchanged.",
+    },
+    description: {
+      type: GraphQLString,
+      description:
+        "Artnet's own description of the artwork, replacing what Artnet holds. Omit to leave it unchanged.",
     },
     priceFromMinor: {
       type: GraphQLLong,
@@ -208,6 +214,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       additionalMediums,
       materials,
       excludeFromAllArtworks,
+      description,
       priceFromMinor,
       priceToMinor,
       syncFields,
@@ -245,6 +252,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
               additionalMediums?.length === 0 ? null : additionalMediums,
             materials,
             excludeFromAllArtworks,
+            description,
             priceFromMinor,
             priceToMinor,
             syncFields,
