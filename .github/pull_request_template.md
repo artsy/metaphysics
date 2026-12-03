@@ -1,9 +1,9 @@
 This PR resolves [] <!-- eg [PROJECT-XXXX] -->
 
-## What changed
+## Description
 
 <!--
-1–2 sentences: what clients can now do, and why.
+What clients can now do, and why. Add any background a reviewer needs.
 Show schema changes as a diff. Call out any deprecated or removed field.
 
 ```diff
@@ -13,7 +13,7 @@ Show schema changes as a diff. Call out any deprecated or removed field.
 ```
 -->
 
-## Verified
+## Verification
 
 <!--
 The query or mutation you ran against a local server on staging data, and its
