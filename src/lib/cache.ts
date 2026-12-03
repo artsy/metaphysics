@@ -115,26 +115,30 @@ const statsClient = isTest ? null : createStatsClient()
 // First path segment only — a bounded tag value; the full path carries ids that would blow up cardinality.
 const keyRoot = (key) => String(key).split(/[/?]/)[0]
 
-const trackKeyLength = (key) => {
-  if (buildKey(key).hashed) {
+// Build the memcached key once per call, emitting cache.key_hashed if it was
+// hashed. Callers reuse the returned key for both the client and any logging.
+const resolveKey = (key) => {
+  const { key: resolved, hashed } = buildKey(key)
+  if (hashed) {
     statsClient?.increment("cache.key_hashed", 1, { root: keyRoot(key) })
   }
+  return resolved
 }
 
 function _get<T>(key) {
-  trackKeyLength(key)
+  const memcachedKey = resolveKey(key)
   return new Promise<T>((resolve, reject) => {
     let timeoutId: NodeJS.Timeout | null = setTimeout(() => {
       timeoutId = null
       const err = new Error(
-        `[Cache#get] Timeout for key ${cacheKey(key)} (raw: ${key})`
+        `[Cache#get] Timeout for key ${memcachedKey} (raw: ${key})`
       )
       statsClient.increment("cache.timeout")
       error(err)
       reject(err)
     }, CACHE_RETRIEVAL_TIMEOUT_MS)
 
-    client.get(cacheKey(key), (err, data) => {
+    client.get(memcachedKey, (err, data) => {
       if (timeoutId) {
         clearTimeout(timeoutId)
       } else {
@@ -169,7 +173,7 @@ export interface CacheOptions {
 }
 
 function _set(key, data, options: CacheOptions) {
-  trackKeyLength(key)
+  const memcachedKey = resolveKey(key)
   const timestamp = new Date().getTime()
   /* eslint-disable no-param-reassign */
   if (isArray(data)) {
@@ -185,8 +189,8 @@ function _set(key, data, options: CacheOptions) {
   if (CACHE_COMPRESSION_DISABLED) {
     return new Promise<void>((resolve, reject) => {
       const payload = JSON.stringify(data)
-      verbose(`CACHE SET: ${cacheKey(key)}: ${payload}`)
-      client.set(cacheKey(key), payload, cacheTtl, (err) => {
+      verbose(`CACHE SET: ${memcachedKey}: ${payload}`)
+      client.set(memcachedKey, payload, cacheTtl, (err) => {
         err ? reject(err) : resolve()
       })
     }).catch(error)
@@ -194,10 +198,10 @@ function _set(key, data, options: CacheOptions) {
     return deflateP(data)
       .then((deflatedData) => {
         const payload = deflatedData.toString("base64")
-        verbose(`CACHE SET: ${cacheKey(key)}: ${payload}`)
+        verbose(`CACHE SET: ${memcachedKey}: ${payload}`)
 
         return new Promise<void>((resolve, reject) => {
-          client.set(cacheKey(key), payload, cacheTtl, (err) =>
+          client.set(memcachedKey, payload, cacheTtl, (err) =>
             err ? reject(err) : resolve()
           )
         })
