@@ -359,6 +359,11 @@ import {
   unarchiveCRMContactMutation,
   updateCRMContactMutation,
 } from "./crmContact/crmContactMutations"
+import { crmEmailIgnoreRulesConnection } from "./crmEmailIgnoreRule/crmEmailIgnoreRule"
+import {
+  createCRMEmailIgnoreRuleMutation,
+  deleteCRMEmailIgnoreRuleMutation,
+} from "./crmEmailIgnoreRule/crmEmailIgnoreRuleMutations"
 import {
   approveEmailSenderReviewMutation,
   skipEmailSenderReviewMutation,
@@ -699,6 +704,7 @@ const rootFields = {
   crmActivitiesConnection,
   emailSenderReview,
   emailSenderReviewsConnection,
+  crmEmailIgnoreRulesConnection,
   crmContactEmail,
   crmContactEmailsConnection,
   crmContactList,
@@ -892,6 +898,8 @@ export default new GraphQLSchema({
       addCRMContactToList: addCRMContactToListMutation,
       addCRMContactsToList: addCRMContactsToListMutation,
       removeCRMContactFromList: removeCRMContactFromListMutation,
+      createCRMEmailIgnoreRule: createCRMEmailIgnoreRuleMutation,
+      deleteCRMEmailIgnoreRule: deleteCRMEmailIgnoreRuleMutation,
       removeCRMContactsFromList: removeCRMContactsFromListMutation,
       approveEmailSenderReview: approveEmailSenderReviewMutation,
       skipEmailSenderReview: skipEmailSenderReviewMutation,

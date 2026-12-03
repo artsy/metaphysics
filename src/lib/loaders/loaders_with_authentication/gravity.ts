@@ -2394,6 +2394,23 @@ export default (accessToken, userID, opts) => {
       { method: "POST" }
     ),
 
+    // Email Ignore Rule Loaders
+    crmEmailIgnoreRulesLoader: gravityLoader(
+      "crm_email_ignore_rules",
+      {},
+      { headers: true }
+    ),
+    createCRMEmailIgnoreRuleLoader: gravityLoader(
+      "crm_email_ignore_rule",
+      {},
+      { method: "POST" }
+    ),
+    deleteCRMEmailIgnoreRuleLoader: gravityLoader(
+      (id) => `crm_email_ignore_rule/${id}`,
+      {},
+      { method: "DELETE" }
+    ),
+
     // Brand Kit Loaders
     brandKitLoader: gravityLoader("brand_kit"),
     createBrandKitLoader: gravityLoader("brand_kit", {}, { method: "POST" }),
