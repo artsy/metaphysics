@@ -37,6 +37,7 @@ import { createArtistStoryVideoMutation } from "./artistStory/mutations/createAr
 import { updateArtistStoryMutation } from "./artistStory/mutations/updateArtistStoryMutation"
 import { updateArtistStoryVideoMutation } from "./artistStory/mutations/updateArtistStoryVideoMutation"
 import { deleteArtistStoryMutation } from "./artistStory/mutations/deleteArtistStoryMutation"
+import { deleteArtistStoryHeaderImageMutation } from "./artistStory/mutations/deleteArtistStoryHeaderImageMutation"
 import { deleteArtistStoryVideoMutation } from "./artistStory/mutations/deleteArtistStoryVideoMutation"
 import { createAccountRequestMutation } from "./createAccountRequestMutation"
 import { createVerifiedRepresentativeMutation } from "./verifiedRepresentative/createVerifiedRepresentativeMutation"
@@ -946,6 +947,7 @@ export default new GraphQLSchema({
       deleteArtist: deleteArtistMutation,
       deleteArtnetArtwork: deleteArtnetArtworkMutation,
       deleteArtistStory: deleteArtistStoryMutation,
+      deleteArtistStoryHeaderImage: deleteArtistStoryHeaderImageMutation,
       deleteArtistStoryVideo: deleteArtistStoryVideoMutation,
       deleteNavigationItem: deleteNavigationItemMutation,
       deleteArtwork: deleteArtworkMutation,

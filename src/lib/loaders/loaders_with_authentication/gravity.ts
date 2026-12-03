@@ -1275,6 +1275,11 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "DELETE" }
     ),
+    deleteArtistStoryHeaderImageLoader: gravityLoader(
+      (id) => `artist_story/${id}/header_image`,
+      {},
+      { method: "DELETE" }
+    ),
     createArtistStoryVideoLoader: gravityLoader(
       "artist_story_video",
       {},
