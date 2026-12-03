@@ -32,6 +32,7 @@ interface Input {
   packaging?: string | null
   packer?: string | null
   priceListed?: string | null
+  userAddressID?: string | null
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
@@ -73,7 +74,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
 >({
   name: "UpdateResaleSubmission",
   description:
-    "Update the condition, asking price, shipping preferences, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
+    "Update the condition, asking price, shipping preferences, shipping address, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
   inputFields: {
     condition: {
       type: ArtworkConditionEnum,
@@ -109,6 +110,11 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       description:
         "The asking price in US dollars, as a plain number like “2500” or “2500.50”, without a currency symbol or separators.",
     },
+    userAddressID: {
+      type: GraphQLString,
+      description:
+        "The internal ID of the seller’s saved address that the work ships from.",
+    },
   },
   outputFields: {
     resaleSubmissionOrError: {
@@ -127,6 +133,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       packaging,
       packer,
       priceListed,
+      userAddressID,
     },
     {
       meCreateResaleSubmissionImageLoader,
@@ -160,6 +167,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
     if (courierHandoff != null) gravityParams.courier_handoff = courierHandoff
     if (notes != null) gravityParams.notes = notes
     if (condition != null) gravityParams.condition = condition
+    if (userAddressID != null) gravityParams.user_address_id = userAddressID
 
     const imageUrls = (externalImageUrls ?? []).filter(
       (url): url is string => !!url
