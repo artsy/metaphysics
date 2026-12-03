@@ -118,7 +118,7 @@ describe("updateResaleSubmission", () => {
     ).toHaveBeenCalledWith("submission-1", { condition: "very_good" })
   })
 
-  it("sends the shipping address ID to Gravity", async () => {
+  it("sends the artwork location’s address ID to Gravity", async () => {
     await runAuthenticatedQuery(
       mutationWith(`userAddressID: "address-1"`),
       context

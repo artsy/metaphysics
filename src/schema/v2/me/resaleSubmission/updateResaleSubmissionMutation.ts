@@ -75,7 +75,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
 >({
   name: "UpdateResaleSubmission",
   description:
-    "Update the condition, asking price, shipping preferences, shipping address, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
+    "Update the condition, asking price, shipping preferences, artwork location, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
   inputFields: {
     condition: {
       type: ArtworkConditionEnum,
@@ -115,7 +115,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       // Matches userAddressID in the user address mutations, e.g. updateUserAddressMutation
       type: GraphQLID,
       description:
-        "The internal ID of the seller’s saved address that the work ships from.",
+        "The artwork location: the internal ID of the seller’s saved address where the work is, for pickup or drop-off.",
     },
   },
   outputFields: {

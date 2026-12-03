@@ -29275,7 +29275,7 @@ type Mutation {
   updateQuiz(input: updateQuizMutationInput!): updateQuizMutationPayload
 
   """
-  Update the condition, asking price, shipping preferences, shipping address, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.
+  Update the condition, asking price, shipping preferences, artwork location, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.
   """
   updateResaleSubmission(
     input: UpdateResaleSubmissionInput!
@@ -44882,7 +44882,7 @@ input UpdateResaleSubmissionInput {
   priceListed: String
 
   """
-  The internal ID of the seller’s saved address that the work ships from.
+  The artwork location: the internal ID of the seller’s saved address where the work is, for pickup or drop-off.
   """
   userAddressID: ID
 }
