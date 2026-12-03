@@ -159,8 +159,10 @@ export default {
   CACHE_DISABLED: CACHE_DISABLED === "true",
   CACHE_LIFETIME_IN_SECONDS: Number(CACHE_LIFETIME_IN_SECONDS) || 60, // 1 minute
   // Skip caching hashed (previously-uncacheable) values larger than this, so
-  // large batch bodies don't fill memcached and evict live keys. 100 KB stored.
-  CACHE_MAX_HASHED_VALUE_BYTES: Number(CACHE_MAX_HASHED_VALUE_BYTES) || 100_000,
+  // large batch bodies don't fill memcached and evict live keys. 0 disables the
+  // cap (observe-only): the size is still recorded via cache.hashed_value_bytes,
+  // so the threshold can be set from the real per-root distribution.
+  CACHE_MAX_HASHED_VALUE_BYTES: Number(CACHE_MAX_HASHED_VALUE_BYTES) || 0,
   CACHE_NAMESPACE: CACHE_NAMESPACE || "",
   CACHE_RETRIEVAL_TIMEOUT_MS: Number(CACHE_RETRIEVAL_TIMEOUT_MS) || 2000,
   CAUSALITY_API_BASE,

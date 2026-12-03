@@ -261,6 +261,11 @@ describe("size cap for hashed values", () => {
   // compressed and uncompressed paths.
   const bigValue = { blob: randomBytes(200_000).toString("hex") }
 
+  // The cap is observe-only (0) by default; enable it for these tests.
+  const originalCap = config.CACHE_MAX_HASHED_VALUE_BYTES
+  beforeAll(() => (config.CACHE_MAX_HASHED_VALUE_BYTES = 100_000))
+  afterAll(() => (config.CACHE_MAX_HASHED_VALUE_BYTES = originalCap))
+
   it("does not cache a hashed (long) key whose value exceeds the cap", async () => {
     const key = longKey()
 
@@ -281,5 +286,15 @@ describe("size cap for hashed values", () => {
     await cache.set("short_big", bigValue)
 
     expect(store[cacheKey("short_big")]).toBeDefined()
+  })
+
+  it("caches an oversized hashed value when the cap is disabled (observe-only)", async () => {
+    config.CACHE_MAX_HASHED_VALUE_BYTES = 0
+    const key = "observe_only/" + "a".repeat(300)
+
+    await cache.set(key, bigValue)
+
+    expect(store[cacheKey(key)]).toBeDefined()
+    config.CACHE_MAX_HASHED_VALUE_BYTES = 100_000
   })
 })

@@ -13,7 +13,6 @@ const {
   MEMCACHED_MAX_POOL,
   CACHE_COMPRESSION_DISABLED,
   CACHE_LIFETIME_IN_SECONDS,
-  CACHE_MAX_HASHED_VALUE_BYTES,
   CACHE_NAMESPACE,
   CACHE_RETRIEVAL_TIMEOUT_MS,
 } = config
@@ -130,9 +129,18 @@ const resolveKey = (key) => {
 
 // Hashed (long-key) values were never cacheable before, so skipping the large
 // ones can't regress an existing entry — it just stops oversized batch bodies
-// from filling memcached and evicting live keys.
+// from filling memcached and evicting live keys. Record every hashed value's
+// stored size by root so the cap can be tuned against the real distribution.
 const skipOversizedHashedValue = (hashed, payload, key) => {
-  if (hashed && Buffer.byteLength(payload) > CACHE_MAX_HASHED_VALUE_BYTES) {
+  if (!hashed) return false
+  const bytes = Buffer.byteLength(payload)
+  statsClient?.distribution("cache.hashed_value_bytes", bytes, {
+    root: keyRoot(key),
+  })
+  // Read dynamically so the cap can be tuned (and tested) without a redeploy;
+  // 0 means observe-only — record the size but don't skip.
+  const cap = config.CACHE_MAX_HASHED_VALUE_BYTES
+  if (cap > 0 && bytes > cap) {
     statsClient?.increment("cache.key_skipped_large", 1, { root: keyRoot(key) })
     return true
   }
