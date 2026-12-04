@@ -1437,6 +1437,7 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "DELETE" }
     ),
+    partnerArtOSEnablementLoader: gravityLoader("artos_enablement"),
     partnerInquiryRequestLoader: gravityLoader<
       any,
       { partnerId: string; inquiryId: string }
@@ -1464,7 +1465,6 @@ export default (accessToken, userID, opts) => {
     ),
     partnerOffersLoader: gravityLoader("partner_offers", {}, { headers: true }),
     partnerOfferEligibilityLoader: gravityLoader("partner_offers/eligibility"),
-    partnerArtOSEnablementLoader: gravityLoader("artos_enablement"),
     partnerPermissionGrantsLoader: gravityLoader(
       "partner_permission_grants",
       {},

@@ -4,6 +4,7 @@ import {
   GraphQLList,
   GraphQLNonNull,
   GraphQLObjectType,
+  GraphQLResolveInfo,
   GraphQLString,
 } from "graphql"
 import { convertConnectionArgsToGravityArgs } from "lib/helpers"
@@ -170,19 +171,24 @@ export const PartnerPermissionPresetsField: GraphQLFieldConfig<
   },
 }
 
+// Gravity answers one partner per call, so lists would make one call per partner.
+const isInList = (path: GraphQLResolveInfo["path"] | undefined): boolean =>
+  !!path && (typeof path.key === "number" || isInList(path.prev))
+
 export const PartnerArtOSPermissionsEnabledField: GraphQLFieldConfig<
   any,
   ResolverContext
 > = {
   description:
-    "Whether ArtOS uses this partner’s grants, which it does once the partner is in the amber_artos_permissions flag. Requires access to the partner’s grants.",
+    "Whether ArtOS uses this partner’s grants. Only for a single partner: null in lists. Requires access to the partner’s grants; null with an error when that’s refused.",
   type: GraphQLBoolean,
   resolve: async (
     { _id: partnerID },
     _args,
-    { partnerArtOSEnablementLoader }
+    { partnerArtOSEnablementLoader },
+    info
   ) => {
-    if (!partnerArtOSEnablementLoader) return null
+    if (!partnerArtOSEnablementLoader || isInList(info.path)) return null
     const { enabled } = await partnerArtOSEnablementLoader({
       partner_id: partnerID,
     })

@@ -346,6 +346,50 @@ describe("Partner.artosPermissionsEnabled", () => {
     })
   })
 
+  it("returns null with an error, keeping the partner, when Gravity refuses", async () => {
+    const result = await graphql({
+      schema,
+      source: `{ partner(id: "partner-1") { internalID artosPermissionsEnabled } }`,
+      contextValue: {
+        accessToken: "secret",
+        userID: "user-42",
+        partnerLoader,
+        partnerArtOSEnablementLoader: jest
+          .fn()
+          .mockRejectedValue(new Error("Forbidden")),
+      },
+    })
+
+    expect(result.data).toEqual({
+      partner: { internalID: "partner-1-id", artosPermissionsEnabled: null },
+    })
+    expect(result.errors?.[0].path).toEqual([
+      "partner",
+      "artosPermissionsEnabled",
+    ])
+  })
+
+  it("is null in lists, without calling Gravity", async () => {
+    const partnerArtOSEnablementLoader = jest.fn()
+
+    const result = await runAuthenticatedQuery(
+      `{ me { artosPartners { artosPermissionsEnabled } } }`,
+      {
+        meLoader: jest.fn().mockResolvedValue({}),
+        mePartnerPermissionGrantsLoader: jest
+          .fn()
+          .mockResolvedValue([{ partner_id: "partner-1-id" }]),
+        partnersLoader: jest.fn().mockResolvedValue({
+          body: [{ _id: "partner-1-id", id: "partner-1" }],
+        }),
+        partnerArtOSEnablementLoader,
+      }
+    )
+
+    expect(result.me.artosPartners).toEqual([{ artosPermissionsEnabled: null }])
+    expect(partnerArtOSEnablementLoader).not.toHaveBeenCalled()
+  })
+
   it("is null when signed out", async () => {
     const result = await runQuery(query, { partnerLoader })
 

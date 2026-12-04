@@ -30954,7 +30954,7 @@ type Partner implements Node {
   ): ArtnetArtworkDriftConnection
 
   """
-  Whether ArtOS uses this partner’s grants, which it does once the partner is in the amber_artos_permissions flag. Requires access to the partner’s grants.
+  Whether ArtOS uses this partner’s grants. Only for a single partner: null in lists. Requires access to the partner’s grants; null with an error when that’s refused.
   """
   artosPermissionsEnabled: Boolean
 
