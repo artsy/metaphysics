@@ -193,6 +193,21 @@ export const exchangeLoaders = (accessToken, opts) => {
     }
   )
 
+  // Order-keyed buyer actions (fix_failed_payment)
+  const buyerOrderActionLoader = exchangeLoader<
+    any,
+    { orderId: string; action: string }
+  >(
+    ({ orderId, action }) =>
+      `buyer/orders/${encodeURIComponent(orderId)}/${action}`,
+    {},
+    {
+      method: "POST",
+      // Same client headers as the Exchange GraphQL link
+      forwardRequestIDs: true,
+    }
+  )
+
   const sellerOfferActionLoader = exchangeLoader<
     any,
     { offerId: string; action: string }
@@ -232,6 +247,7 @@ export const exchangeLoaders = (accessToken, opts) => {
 
   return {
     buyerOfferActionLoader,
+    buyerOrderActionLoader,
     exchangeTokenLoader,
     meOrderBankAccountBalanceCheckLoader,
     meOrderCreateLoader,
