@@ -180,7 +180,7 @@ export const PartnerArtOSPermissionsEnabledField: GraphQLFieldConfig<
   ResolverContext
 > = {
   description:
-    "Whether ArtOS uses this partner’s grants. Only for a single partner: null in lists. Requires access to the partner’s grants; null with an error when that’s refused.",
+    "Whether ArtOS uses this partner’s grants. Only for a single partner: null anywhere under a list, such as artworks { partner }. Requires access to the partner’s grants; null with an error when that’s refused.",
   type: GraphQLBoolean,
   resolve: async (
     { _id: partnerID },
