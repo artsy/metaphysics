@@ -2,7 +2,7 @@
   "compilerOptions": {
     "allowJs": true,
     "allowSyntheticDefaultImports": true,
-    "baseUrl": "./src",
+    "paths": { "*": ["./src/*"] },
     "checkJs": false,
     "lib": ["es2019"],
     "module": "commonjs",
