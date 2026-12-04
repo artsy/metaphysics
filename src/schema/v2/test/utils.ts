@@ -14,7 +14,7 @@ export const runQueryOrThrow = (args: GraphQLArgs): Promise<any> => {
           : [...acc, error]
       }, [] as Error[])
       if (errors.length === 1) {
-        throw errors[0]
+        throw toLocalError(errors[0])
       } else {
         const combinedError = new Error("Multiple errors occurred.")
         combinedError.stack = errors
@@ -27,6 +27,16 @@ export const runQueryOrThrow = (args: GraphQLArgs): Promise<any> => {
     }
   })
 }
+
+// Errors from the shared schema come from another realm, where `instanceof
+// Error` fails and Jest's `toThrow` no longer sees them as errors.
+const toLocalError = (error: any) =>
+  error instanceof Error
+    ? error
+    : Object.assign(new Error(error.message), error, {
+        name: error.name,
+        stack: error.stack,
+      })
 
 type Omit<T, K> = Pick<T, Exclude<keyof T, K>>
 
