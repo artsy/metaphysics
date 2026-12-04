@@ -69,7 +69,10 @@ import { setVersion } from "schema/v2/image/normalize"
 import { compact } from "lodash"
 import { InquiryRequestType } from "./partnerInquiryRequest"
 import { PartnerDocumentsConnection } from "./partnerDocumentsConnection"
-import { PartnerPermissionGrantsConnectionField } from "./partnerPermissionGrant"
+import {
+  PartnerArtOSPermissionsEnabledField,
+  PartnerPermissionGrantsConnectionField,
+} from "./partnerPermissionGrant"
 import { UserNotesConnection } from "./PartnerUserNote/PartnerUserNoteType"
 import { AlertType, PartnerAlertsEdgeFields } from "../Alerts"
 import {
@@ -1692,6 +1695,7 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
           })
         },
       },
+      artosPermissionsEnabled: PartnerArtOSPermissionsEnabledField,
       permissionGrantsConnection: PartnerPermissionGrantsConnectionField,
       type: {
         type: GraphQLString,

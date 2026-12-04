@@ -1,4 +1,5 @@
 import {
+  GraphQLBoolean,
   GraphQLFieldConfig,
   GraphQLList,
   GraphQLNonNull,
@@ -166,5 +167,25 @@ export const PartnerPermissionPresetsField: GraphQLFieldConfig<
   resolve: (_root, { partnerID }, { partnerPermissionPresetsLoader }) => {
     if (!partnerPermissionPresetsLoader) return null
     return partnerPermissionPresetsLoader({ partner_id: partnerID })
+  },
+}
+
+export const PartnerArtOSPermissionsEnabledField: GraphQLFieldConfig<
+  any,
+  ResolverContext
+> = {
+  description:
+    "Whether ArtOS uses this partner’s grants, which it does once the partner is in the amber_artos_permissions flag. Requires access to the partner’s grants.",
+  type: GraphQLBoolean,
+  resolve: async (
+    { _id: partnerID },
+    _args,
+    { partnerArtOSEnablementLoader }
+  ) => {
+    if (!partnerArtOSEnablementLoader) return null
+    const { enabled } = await partnerArtOSEnablementLoader({
+      partner_id: partnerID,
+    })
+    return enabled
   },
 }

@@ -1464,6 +1464,7 @@ export default (accessToken, userID, opts) => {
     ),
     partnerOffersLoader: gravityLoader("partner_offers", {}, { headers: true }),
     partnerOfferEligibilityLoader: gravityLoader("partner_offers/eligibility"),
+    partnerArtOSEnablementLoader: gravityLoader("artos_enablement"),
     partnerPermissionGrantsLoader: gravityLoader(
       "partner_permission_grants",
       {},

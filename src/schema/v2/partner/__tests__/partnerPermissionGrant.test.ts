@@ -1,6 +1,6 @@
 import { graphql } from "graphql"
 import { schema } from "schema/v2"
-import { runAuthenticatedQuery } from "schema/v2/test/utils"
+import { runAuthenticatedQuery, runQuery } from "schema/v2/test/utils"
 
 const presets = [
   {
@@ -321,5 +321,34 @@ describe("Me ArtOS access", () => {
       artosPartners: null,
     })
     expect(result.errors?.[0].path).toEqual(["me", "artosPartners"])
+  })
+})
+
+describe("Partner.artosPermissionsEnabled", () => {
+  const query = `{ partner(id: "partner-1") { artosPermissionsEnabled } }`
+  const partnerLoader = jest
+    .fn()
+    .mockResolvedValue({ _id: "partner-1-id", id: "partner-1" })
+
+  it.each([true, false])("returns %s from Gravity", async (enabled) => {
+    const partnerArtOSEnablementLoader = jest
+      .fn()
+      .mockResolvedValue({ enabled })
+
+    const result = await runAuthenticatedQuery(query, {
+      partnerLoader,
+      partnerArtOSEnablementLoader,
+    })
+
+    expect(result.partner.artosPermissionsEnabled).toBe(enabled)
+    expect(partnerArtOSEnablementLoader).toHaveBeenCalledWith({
+      partner_id: "partner-1-id",
+    })
+  })
+
+  it("is null when signed out", async () => {
+    const result = await runQuery(query, { partnerLoader })
+
+    expect(result.partner.artosPermissionsEnabled).toBeNull()
   })
 })
