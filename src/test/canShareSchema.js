@@ -15,7 +15,10 @@ const SAFE_IMPORTS = new Set([
   "lib/gql",
   "lib/HTTPError",
   "schema/v2",
+  "types/graphql",
 ])
+// TypeScript removes these before the code runs.
+const TYPE_ONLY_IMPORT = /import\s+type\s[^;]*?from\s*["'][^"']+["']/g
 const RISKY = /\bsinon\b|console\.\w+\s*=|process\.env|MockDate|\bDate\.now\s*=|\bconfig\b|featureFlag/i
 
 const isSafeImport = (request) => {
@@ -35,7 +38,8 @@ const whyNotShared = (source) => {
     if (!SAFE_JEST_CALLS.has(name)) return `jest.${name}`
   }
   const imports = /(?:from\s+|require\()\s*["']([^"']+)["']/g
-  for (const [, request] of source.matchAll(imports)) {
+  const runtimeSource = source.replace(TYPE_ONLY_IMPORT, "")
+  for (const [, request] of runtimeSource.matchAll(imports)) {
     if (!isSafeImport(request)) return `import "${request}"`
   }
   return null

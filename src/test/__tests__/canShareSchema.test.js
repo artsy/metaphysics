@@ -8,6 +8,9 @@ describe("whyNotShared", () => {
       import gql from "lib/gql"
       import { HTTPError } from "lib/HTTPError"
       import fixture from "./fixtures/artwork.json"
+      import { ResolverContext } from "types/graphql"
+      import type { Artwork } from "types/runtime/gravity"
+      import type { build } from "./support"
       const loader = jest.fn()
       afterEach(() => jest.clearAllMocks())
     `
@@ -42,6 +45,11 @@ describe("whyNotShared", () => {
       "helper imports",
       `import { build } from "./support"`,
       'import "./support"',
+    ],
+    [
+      "runtime type modules",
+      `import { Artwork } from "types/runtime/gravity"`,
+      'import "types/runtime/gravity"',
     ],
   ])("isolates a file with %s", (_name, line, reason) => {
     expect(whyNotShared(`${usesRunQuery}${line}`)).toContain(reason)

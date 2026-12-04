@@ -69,7 +69,7 @@ await expect(
 
 #### Shared schema
 
-Jest gives each test file a fresh set of modules, so loading the v2 schema costs about 1s per file. To avoid that, [`sharedSchemaEnvironment.js`](/src/test/sharedSchemaEnvironment.js) builds the schema once per Jest worker. Test files that can safely use that copy get it through `runQuery`. This takes the full suite from about 115s to 45s.
+Jest gives each test file a fresh set of modules, so loading the v2 schema costs about 1s per file. To avoid that, [`sharedSchemaEnvironment.js`](/src/test/sharedSchemaEnvironment.js) builds the schema once per Jest worker. Test files that can safely use that copy get it through `runQuery`. This takes the full suite from about 115s to 40s.
 
 A file shares the schema only when it clearly can’t change shared state. Mocks, spies, fake timers, `sinon`, `config`, `process.env` and `console` edits only reach the file’s own modules, so any of them keeps the file isolated. So does an import from `lib/`, `schema/` or a local helper. You don’t need to do anything: a file that uses them falls back to loading the schema itself.
 
