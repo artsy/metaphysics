@@ -4,8 +4,11 @@ import { graphql, GraphQLError, GraphQLArgs } from "graphql"
 import { ResolverContext } from "types/graphql"
 import { createLoadersWithAuthentication } from "lib/loaders/loaders_with_authentication"
 
-export const runQueryOrThrow = (args: GraphQLArgs): Promise<any> => {
-  return graphql(args).then((result) => {
+export const runQueryOrThrow = (
+  args: GraphQLArgs,
+  execute: typeof graphql = graphql
+): Promise<any> => {
+  return execute(args).then((result) => {
     if (result.errors) {
       const errors = result.errors.reduce((acc, gqlError) => {
         const error = unpackGraphQLError(gqlError) as Error | CombinedError
@@ -14,7 +17,7 @@ export const runQueryOrThrow = (args: GraphQLArgs): Promise<any> => {
           : [...acc, error]
       }, [] as Error[])
       if (errors.length === 1) {
-        throw errors[0]
+        throw toLocalError(errors[0])
       } else {
         const combinedError = new Error("Multiple errors occurred.")
         combinedError.stack = errors
@@ -27,6 +30,16 @@ export const runQueryOrThrow = (args: GraphQLArgs): Promise<any> => {
     }
   })
 }
+
+// Errors from the per-worker shared schema come from another realm, where
+// `instanceof Error` fails and Jest's `toThrow` no longer sees them as errors.
+const toLocalError = (error: any) =>
+  error instanceof Error
+    ? error
+    : Object.assign(new Error(error.message), error, {
+        name: error.name,
+        stack: error.stack,
+      })
 
 type Omit<T, K> = Pick<T, Exclude<keyof T, K>>
 
@@ -55,20 +68,24 @@ export const runQuery = (
   },
   variableValues: { [variableName: string]: any } = {}
 ) => {
-  const { schema } = require("schema/v2")
-  return runQueryOrThrow({
-    schema,
-    source: query,
-    contextValue: {
-      requestIDs: {
-        requestID: "123456789",
-        xForwardedFor: "123.456.789",
-        ...context.requestIDs,
+  const shared = (global as any).__SHARED_SCHEMA__
+  const { schema } = shared ?? require("schema/v2")
+  return runQueryOrThrow(
+    {
+      schema,
+      source: query,
+      contextValue: {
+        requestIDs: {
+          requestID: "123456789",
+          xForwardedFor: "123.456.789",
+          ...context.requestIDs,
+        },
+        ...context,
       },
-      ...context,
+      variableValues,
     },
-    variableValues,
-  })
+    shared?.graphql
+  )
 }
 
 // This is an error class defined in https://github.com/apollographql/graphql-tools/blob/3f87d907af2ac97a32b5ab375bb97198ebfe9e2c/src/stitching/errors.ts#L87-L93

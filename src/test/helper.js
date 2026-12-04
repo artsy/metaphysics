@@ -44,6 +44,12 @@ global.expectPromiseRejectionToMatch = expectPromiseRejectionToMatch
  * */
 jest.mock("node-uuid")
 
+jest.mock("lib/HTTPError", () =>
+  global.__SHARED_SCHEMA__
+    ? global.__SHARED_SCHEMA__.HTTPError
+    : jest.requireActual("lib/HTTPError")
+)
+
 /**
  * Silence all logging, regardless of what levels the dev may have configured in
  * their env file.
