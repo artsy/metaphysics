@@ -148,14 +148,14 @@ describe("me.resaleSubmission", () => {
     it("returns the parsed phone number", async () => {
       ;(context.meResaleSubmissionLoader as jest.Mock).mockResolvedValue({
         ...acceptedSubmission,
-        phone_number: "212 555 0199",
-        phone_number_country_code: "US",
+        // Gravity stores the number in E.164 form
+        phone_number: "+12125550199",
       })
 
       const { me } = await runAuthenticatedQuery(phoneQuery, context)
 
       expect(me.resaleSubmission.phoneNumber).toEqual({
-        originalNumber: "212 555 0199",
+        originalNumber: "+12125550199",
         regionCode: "us",
         isValid: true,
         display: "+1 212-555-0199",

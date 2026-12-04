@@ -44882,14 +44882,9 @@ input UpdateResaleSubmissionInput {
   packer: ResaleSubmissionPacker
 
   """
-  The seller’s phone number, as they entered it.
+  The seller’s phone number, including the country prefix, e.g. +12125551234.
   """
   phoneNumber: String
-
-  """
-  The phone number’s two-letter region code (ISO 3166-1 alpha-2), like “US”.
-  """
-  phoneNumberCountryCode: String
 
   """
   The asking price in US dollars, as a plain number like “2500” or “2500.50”, without a currency symbol or separators.

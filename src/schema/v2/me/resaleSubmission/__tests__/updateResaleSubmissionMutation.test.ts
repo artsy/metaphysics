@@ -118,18 +118,15 @@ describe("updateResaleSubmission", () => {
     ).toHaveBeenCalledWith("submission-1", { condition: "very_good" })
   })
 
-  it("sends the phone number and its region code to Gravity", async () => {
+  it("sends the phone number to Gravity", async () => {
     await runAuthenticatedQuery(
-      mutationWith(`phoneNumber: "212 555 0199", phoneNumberCountryCode: "US"`),
+      mutationWith(`phoneNumber: "+1 212 555 0199"`),
       context
     )
 
     expect(
       context.meUpdateResaleSubmissionLoader as jest.Mock
-    ).toHaveBeenCalledWith("submission-1", {
-      phone_number: "212 555 0199",
-      phone_number_country_code: "US",
-    })
+    ).toHaveBeenCalledWith("submission-1", { phone_number: "+1 212 555 0199" })
   })
 
   it("only sends the fields that were given", async () => {

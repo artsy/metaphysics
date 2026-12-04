@@ -163,11 +163,8 @@ export const ResaleSubmissionType = new GraphQLObjectType<any, ResolverContext>(
       phoneNumber: {
         type: PhoneNumberType,
         description: "The seller’s phone number. Null until given.",
-        resolve: ({ phone_number, phone_number_country_code }) =>
-          resolvePhoneNumber({
-            phoneNumber: phone_number,
-            regionCode: phone_number_country_code,
-          }),
+        resolve: ({ phone_number }) =>
+          resolvePhoneNumber({ phoneNumber: phone_number, regionCode: null }),
       },
       condition: {
         type: ArtworkConditionType,

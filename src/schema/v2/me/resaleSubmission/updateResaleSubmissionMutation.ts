@@ -32,7 +32,6 @@ interface Input {
   packaging?: string | null
   packer?: string | null
   phoneNumber?: string | null
-  phoneNumberCountryCode?: string | null
   priceListed?: string | null
 }
 
@@ -108,12 +107,8 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
     },
     phoneNumber: {
       type: GraphQLString,
-      description: "The seller’s phone number, as they entered it.",
-    },
-    phoneNumberCountryCode: {
-      type: GraphQLString,
       description:
-        "The phone number’s two-letter region code (ISO 3166-1 alpha-2), like “US”.",
+        "The seller’s phone number, including the country prefix, e.g. +12125551234.",
     },
     priceListed: {
       type: GraphQLString,
@@ -138,7 +133,6 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       packaging,
       packer,
       phoneNumber,
-      phoneNumberCountryCode,
       priceListed,
     },
     {
@@ -174,9 +168,6 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
     if (notes != null) gravityParams.notes = notes
     if (condition != null) gravityParams.condition = condition
     if (phoneNumber != null) gravityParams.phone_number = phoneNumber
-    if (phoneNumberCountryCode != null) {
-      gravityParams.phone_number_country_code = phoneNumberCountryCode
-    }
 
     const imageUrls = (externalImageUrls ?? []).filter(
       (url): url is string => !!url
