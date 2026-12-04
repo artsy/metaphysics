@@ -10,7 +10,15 @@ import { HTTPError } from "lib/HTTPError"
 export default async function artnetDataManagers(
   env: ArtnetEnv,
   path: string,
-  { method = "GET", body }: { method?: string; body?: unknown } = {}
+  {
+    method = "GET",
+    body,
+    userHeaders,
+  }: {
+    method?: string
+    body?: unknown
+    userHeaders?: Record<string, string>
+  } = {}
 ): Promise<{ body: any; headers: Headers }> {
   const accessToken = await getAnonymousAccessToken(env)
 
@@ -19,6 +27,8 @@ export default async function artnetDataManagers(
     "Content-Type": "application/json",
     Authorization: `Bearer ${accessToken}`,
   }
+  Object.assign(headers, userHeaders)
+
   // For local development: artnet-dev.com is protected with Cloudflare Access
   // (never send these credentials to production)
   if (env !== "production" && config.CF_ACCESS_CLIENT_ID) {

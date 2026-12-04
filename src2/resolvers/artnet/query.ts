@@ -7,7 +7,7 @@ export default {
     publicArtworkListings: async (
       _root: unknown,
       { freeformTextQuery, filters, page, pageSize }: Record<string, any>,
-      { artnetEnv }: ResolverContext
+      { artnetEnv, artnetUserHeaders }: ResolverContext
     ) => {
       // TODO: `filters` is passed through as-is until the Artnet filter format
       // is settled.
@@ -16,6 +16,7 @@ export default {
         "coredata/v2/artwork-listings/search",
         {
           method: "POST",
+          userHeaders: artnetUserHeaders(),
           body: { freeformTextQuery, filters, page, pageSize },
         }
       )

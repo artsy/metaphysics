@@ -114,9 +114,10 @@ const usersExecutor: AsyncExecutor = async (request) => {
     executor = buildHTTPExecutor({
       endpoint,
       headers: (executionRequest) => {
-        const { xArtnetToken, xArtnetUserID } =
-          ((executionRequest?.context as unknown) as ResolverContext) ?? {}
+        const context = (executionRequest?.context as unknown) as ResolverContext
+        const { xArtnetToken, xArtnetUserID } = context ?? {}
         return {
+          ...context?.artnetUserHeaders?.(),
           ...(xArtnetToken && { "x-artnet-token": xArtnetToken }),
           ...(xArtnetUserID && { "x-artnet-user-id": xArtnetUserID }),
         }

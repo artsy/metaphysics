@@ -1,5 +1,5 @@
 query CurrentUserBasicInfo {
-  getCurrentUser {
+  currentUser {
     isLoggedIn
     isReauthenticationRequired
     user {

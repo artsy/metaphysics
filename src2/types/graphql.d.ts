@@ -26,6 +26,9 @@ export interface ResolverContextValues {
   /** The Artnet environment for this request (see lib/artnetEnv.ts) */
   artnetEnv: () => ArtnetEnv
 
+  /** Headers identifying the user, to send to Artnet services (`x-artnet-user`, `x-artnet-sso-logged-in`) */
+  artnetUserHeaders: () => Record<string, string>
+
   /** Artnet user credentials, forwarded to the Artnet users service */
   xArtnetToken?: string
   xArtnetUserID?: string

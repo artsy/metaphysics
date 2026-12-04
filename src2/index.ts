@@ -5,6 +5,11 @@ import moment from "moment-timezone"
 import morgan from "@artsy/morgan"
 import config from "./config"
 import { resolveArtnetEnv } from "./lib/artnetEnv"
+import {
+  buildArtnetUserHeaders,
+  getArtnetUserHeader,
+  parseCookieHeader,
+} from "./lib/artnetUser"
 import { bodyParserMiddleware } from "./lib/bodyParserMiddleware"
 import { createLoaders } from "./lib/loaders"
 import { info } from "./lib/loggers"
@@ -67,6 +72,21 @@ const yoga = createYoga<YogaServerContext, ResolverContext>({
     const artnetEnv = () =>
       resolveArtnetEnv({ artnetEnv: xArtnetEnv, host: req.headers.host })
 
+    const cookies = parseCookieHeader(req.headers.cookie)
+
+    // Use to detect the case where the user's access token has expired, but
+    // they still have a current SSO session, at least according to the
+    // non-authoritative 'artnet_sso_logged_in' cookie.
+    const hasArtnetSSOLoggedInCookie = "artnet_sso_logged_in" in cookies
+
+    // Sent to Artnet services: the user's id_token claims (from the gateway
+    // session cookie) as `x-artnet-user`, and `x-artnet-sso-logged-in`
+    const artnetUserHeaders = () =>
+      buildArtnetUserHeaders({
+        user: getArtnetUserHeader(cookies, artnetEnv()),
+        hasSSOLoggedInCookie: hasArtnetSSOLoggedInCookie,
+      })
+
     const { requestIDs } = res.locals
 
     const userID = xUserID || xImpersonateUserID
@@ -95,6 +115,7 @@ const yoga = createYoga<YogaServerContext, ResolverContext>({
       xImpersonateUserID,
       isCMSRequest,
       artnetEnv,
+      artnetUserHeaders,
       xArtnetToken,
       xArtnetUserID,
     }

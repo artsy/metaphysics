@@ -3,31 +3,43 @@ export const ARTNET_ENVS = {
     apiBase: "https://api.artnet.com/data-services/",
     oidcIssuer: "https://login.artnet.com",
     clientIdSuffix: "",
+    // Name of the gateway's session cookie (its `defaultCookieName` setting)
+    sessionCookieName: "gatewaySession",
   },
   staging: {
     apiBase: "https://api.artnet-dev.com/data-services/",
     oidcIssuer: "https://login.artnet-dev.com",
     clientIdSuffix: "",
+    // Name of the gateway's session cookie (its `defaultCookieName` setting)
+    sessionCookieName: "staging_rc1_gatewaySession",
   },
   qa1: {
     apiBase: "https://qa1-api.artnet-dev.com/data-services/",
     oidcIssuer: "https://qa1-login.artnet-dev.com",
     clientIdSuffix: "-qa1",
+    // Name of the gateway's session cookie (its `defaultCookieName` setting)
+    sessionCookieName: "qa1_gatewaySession",
   },
   qa2: {
     apiBase: "https://qa2-api.artnet-dev.com/data-services/",
     oidcIssuer: "https://qa2-login.artnet-dev.com",
     clientIdSuffix: "-qa2",
+    // Name of the gateway's session cookie (its `defaultCookieName` setting)
+    sessionCookieName: "qa2_gatewaySession",
   },
   dev1: {
     apiBase: "https://dev1-api.artnet-dev.com/data-services/",
     oidcIssuer: "https://dev1-login.artnet-dev.com",
     clientIdSuffix: "-dev1",
+    // Name of the gateway's session cookie (its `defaultCookieName` setting)
+    sessionCookieName: "dev1_gatewaySession",
   },
   local: {
     apiBase: "http://localhost:5108/",
     oidcIssuer: "https://login.artnet-dev.com",
     clientIdSuffix: "",
+    // Name of the gateway's session cookie (its `defaultCookieName` setting)
+    sessionCookieName: "gatewaySession",
   },
 } as const
 
