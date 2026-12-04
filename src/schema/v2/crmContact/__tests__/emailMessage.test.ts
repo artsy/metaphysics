@@ -1,3 +1,4 @@
+import { HTTPError } from "lib/HTTPError"
 import { runAuthenticatedQuery, runQuery } from "schema/v2/test/utils"
 
 describe("emailMessage", () => {
@@ -46,6 +47,16 @@ describe("emailMessage", () => {
     })
   })
 
+  it("uses Gravity’s content_visible when it sends one", async () => {
+    const emailMessageLoader = jest
+      .fn()
+      .mockResolvedValue({ id: "message-1", content_visible: false })
+
+    const result = await runAuthenticatedQuery(query, { emailMessageLoader })
+
+    expect(result.emailMessage.contentVisible).toBe(false)
+  })
+
   it("returns null bodies when they were withheld", async () => {
     const emailMessageLoader = jest.fn().mockResolvedValue({
       id: "message-1",
@@ -66,7 +77,7 @@ describe("emailMessage", () => {
   it("propagates the upstream error, such as a 403", async () => {
     const emailMessageLoader = jest
       .fn()
-      .mockRejectedValue(new Error("Unauthorized"))
+      .mockRejectedValue(new HTTPError("Unauthorized", 403))
 
     await expect(
       runAuthenticatedQuery(query, { emailMessageLoader })

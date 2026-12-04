@@ -96,7 +96,11 @@ export const EmailMessageType = new GraphQLObjectType<any, ResolverContext>({
         "The HTML with scripts, event handlers, forms, embedded objects and unsafe URLs removed by Gravity. This is a baseline, so clients should still render it sandboxed. Remote images may remain. Only available when the message is fetched on its own. Null if the body was withheld or purged.",
       resolve: ({ body_html }) => body_html ?? null,
     },
-    bodyPurgedAt: date(),
+    bodyPurgedAt: {
+      ...date(),
+      description:
+        "When the body was purged, if it was. Only available when the message is fetched on its own.",
+    },
     bodyText: {
       type: GraphQLString,
       description:
@@ -105,6 +109,8 @@ export const EmailMessageType = new GraphQLObjectType<any, ResolverContext>({
     },
     bodyWithheld: {
       type: GraphQLBoolean,
+      description:
+        "Whether the body was withheld from the viewer. Null when the message comes through `crmActivitiesConnection`.",
       resolve: ({ body_withheld }) => body_withheld,
     },
     direction: { type: EmailMessageDirectionEnum },
@@ -162,11 +168,10 @@ export const emailMessage: GraphQLFieldConfig<any, ResolverContext> = {
   resolve: async (_root, { id }, { emailMessageLoader }) => {
     if (!emailMessageLoader) return null
 
-    // Gravity’s show endpoint doesn’t return `content_visible` (it isn’t one of
-    // the serialized properties), but it only responds with 200 when the viewer
-    // may read the content, so a successful response means it is visible.
+    // Gravity only responds with 200 when the viewer may read the content, so
+    // a successful response means it is visible unless Gravity says otherwise.
     const message = await emailMessageLoader(id)
-    return { ...message, content_visible: true }
+    return { ...message, content_visible: message.content_visible ?? true }
   },
 }
 
