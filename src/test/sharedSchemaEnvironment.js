@@ -1,43 +1,10 @@
 const fs = require("fs")
 const path = require("path")
 const { TestEnvironment } = require("jest-environment-node")
+const { whyNotShared } = require("./canShareSchema")
+const { globalStubs } = require("./globalStubs")
 
 const SRC = path.resolve(__dirname, "..")
-
-// Mocks, spies, fake timers and config, env or console edits only reach a test
-// file's own modules, so only files that clearly avoid them share the schema.
-const SAFE_JEST_CALLS = new Set([
-  "fn",
-  "Mock",
-  "Mocked",
-  "MockedFunction",
-  "clearAllMocks",
-  "resetAllMocks",
-  "restoreAllMocks",
-  "setTimeout",
-])
-const SAFE_IMPORTS = new Set([
-  "schema/v2/test/utils",
-  "lib/gql",
-  "lib/HTTPError",
-])
-const RISKY = /\bsinon\b|console\.\w+\s*=|process\.env|MockDate|\bDate\.now\s*=|\bconfig\b|featureFlags/
-
-const canShareSchema = (source) => {
-  if (!source.includes("schema/v2/test/utils") || RISKY.test(source)) {
-    return false
-  }
-  const jestCalls = [...source.matchAll(/\bjest\s*\.\s*(\w+)/g)]
-  if (jestCalls.some(([, name]) => !SAFE_JEST_CALLS.has(name))) return false
-  const imports = [
-    ...source.matchAll(/(?:from\s+|require\()\s*["']([^"']+)["']/g),
-  ]
-  return imports.every(([, request]) => {
-    if (SAFE_IMPORTS.has(request)) return true
-    if (request.startsWith(".")) return /fixture|\.json$/i.test(request)
-    return !/^(lib|schema|types|directives|config|test)\b/.test(request)
-  })
-}
 
 let shared
 
@@ -56,27 +23,37 @@ const loadSharedSchema = () => {
     ignore: [(p) => p.includes("node_modules") && !p.includes("extract-files")],
     cache: true,
   })
-  stub("debug", () => () => undefined)
-  stub(path.join(SRC, "lib/featureFlags"), {
-    isFeatureFlagEnabled: () => undefined,
-    initializeFeatureFlags: () => undefined,
-  })
+  const stubs = globalStubs(() => () => undefined)
+  stub("debug", stubs.debug)
+  stub(path.join(SRC, "lib/featureFlags"), stubs.featureFlags)
   shared = {
-    schema: require(path.join(SRC, "schema/v2")).schema,
-    graphql: require("graphql").graphql,
+    graphql: require("graphql"),
     HTTPError: require(path.join(SRC, "lib/HTTPError")),
+    schema: require(path.join(SRC, "schema/v2")),
   }
   return shared
 }
 
+/**
+ * Builds the v2 schema once per worker and hands it to test files that can
+ * share it. See “Shared schema” in docs/testing.md.
+ */
 class SharedSchemaEnvironment extends TestEnvironment {
   constructor(config, context) {
     super(config, context)
-    const { watch, watchAll, collectCoverage } = config.globalConfig
-    if (watch || watchAll || collectCoverage) return
-    if (canShareSchema(fs.readFileSync(context.testPath, "utf8"))) {
-      this.global.__SHARED_SCHEMA__ = loadSharedSchema()
+    const reason = this.whyNotShared(config.globalConfig, context.testPath)
+    if (process.env.SHARED_SCHEMA_DEBUG) {
+      const file = path.relative(process.cwd(), context.testPath)
+      console.log(`${file}: ${reason ? `isolated (${reason})` : "shared"}`)
     }
+    if (!reason) this.global.__SHARED_SCHEMA__ = loadSharedSchema()
+  }
+
+  whyNotShared({ watch, watchAll, collectCoverage }, testPath) {
+    if (process.env.SHARED_SCHEMA === "false") return "SHARED_SCHEMA=false"
+    if (watch || watchAll) return "watch mode"
+    if (collectCoverage) return "coverage"
+    return whyNotShared(fs.readFileSync(testPath, "utf8"))
   }
 }
 

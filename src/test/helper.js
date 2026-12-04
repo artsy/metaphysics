@@ -44,6 +44,20 @@ global.expectPromiseRejectionToMatch = expectPromiseRejectionToMatch
  * */
 jest.mock("node-uuid")
 
+/**
+ * Files that can share the per-worker schema (see sharedSchemaEnvironment.js)
+ * get it, and the modules its `instanceof` checks depend on, from the shared copy.
+ */
+jest.mock("schema/v2", () =>
+  global.__SHARED_SCHEMA__
+    ? global.__SHARED_SCHEMA__.schema
+    : jest.requireActual("schema/v2")
+)
+jest.mock("graphql", () =>
+  global.__SHARED_SCHEMA__
+    ? global.__SHARED_SCHEMA__.graphql
+    : jest.requireActual("graphql")
+)
 jest.mock("lib/HTTPError", () =>
   global.__SHARED_SCHEMA__
     ? global.__SHARED_SCHEMA__.HTTPError
@@ -54,12 +68,12 @@ jest.mock("lib/HTTPError", () =>
  * Silence all logging, regardless of what levels the dev may have configured in
  * their env file.
  */
-jest.mock("debug", () => () => jest.fn())
+jest.mock("debug", () => require("./globalStubs").globalStubs(jest.fn).debug)
 
 /**
  * Mock out feature flag checks.
  */
-jest.mock("lib/featureFlags", () => ({
-  isFeatureFlagEnabled: jest.fn(),
-  initializeFeatureFlags: jest.fn(),
-}))
+jest.mock(
+  "lib/featureFlags",
+  () => require("./globalStubs").globalStubs(jest.fn).featureFlags
+)
