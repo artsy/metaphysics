@@ -90,6 +90,23 @@ export const EmailMessageType = new GraphQLObjectType<any, ResolverContext>({
   name: "EmailMessage",
   fields: () => ({
     ...InternalIDFields,
+    bodyHTML: {
+      type: GraphQLString,
+      description:
+        "The HTML with scripts, event handlers, forms, embedded objects and unsafe URLs removed by Gravity. This is a baseline, so clients should still render it sandboxed. Remote images may remain. Only available when the message is fetched on its own. Null if the body was withheld or purged.",
+      resolve: ({ body_html }) => body_html ?? null,
+    },
+    bodyPurgedAt: date(),
+    bodyText: {
+      type: GraphQLString,
+      description:
+        "Only available when the message is fetched on its own. Null if the body was withheld or purged.",
+      resolve: ({ body_text }) => body_text ?? null,
+    },
+    bodyWithheld: {
+      type: GraphQLBoolean,
+      resolve: ({ body_withheld }) => body_withheld,
+    },
     direction: { type: EmailMessageDirectionEnum },
     fromAddress: {
       type: GraphQLString,
@@ -111,6 +128,10 @@ export const EmailMessageType = new GraphQLObjectType<any, ResolverContext>({
         "Whether the viewer may read the subject and snippet. True for the mailbox owner, and for colleagues once the owner shares content with the partner.",
       resolve: ({ content_visible }) => !!content_visible,
     },
+    labels: {
+      type: new GraphQLList(new GraphQLNonNull(GraphQLString)),
+      description: "Only available when the message is fetched on its own",
+    },
     subject: {
       type: GraphQLString,
       description: "Null unless `contentVisible` is true",
@@ -127,6 +148,27 @@ export const EmailMessageType = new GraphQLObjectType<any, ResolverContext>({
     },
   }),
 })
+
+export const emailMessage: GraphQLFieldConfig<any, ResolverContext> = {
+  type: EmailMessageType,
+  description:
+    "An email message with its content. Fails with a 403 unless the viewer may read it: the mailbox owner, or a colleague once the owner shares content with the partner.",
+  args: {
+    id: {
+      type: new GraphQLNonNull(GraphQLString),
+      description: "The internal ID of the email message",
+    },
+  },
+  resolve: async (_root, { id }, { emailMessageLoader }) => {
+    if (!emailMessageLoader) return null
+
+    // Gravity’s show endpoint doesn’t return `content_visible` (it isn’t one of
+    // the serialized properties), but it only responds with 200 when the viewer
+    // may read the content, so a successful response means it is visible.
+    const message = await emailMessageLoader(id)
+    return { ...message, content_visible: true }
+  },
+}
 
 // Gravity limits these list endpoints to pages of 50
 const LINKED_PAGE_SIZE = 50
