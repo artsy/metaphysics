@@ -34,6 +34,21 @@ const loadSharedSchema = () => {
   return shared
 }
 
+const SHARED_SCHEMA_HINT = `
+
+This test file ran against the shared schema (see “Shared schema” in docs/testing.md).
+If it passes with SHARED_SCHEMA=false, add /** @jest-environment node */ to the top of the file.`
+
+const addSharedSchemaHint = (error) => {
+  if (!error || typeof error !== "object") return
+  if (typeof error.stack !== "string") {
+    error.message += SHARED_SCHEMA_HINT
+    return
+  }
+  const [message, ...frames] = error.stack.split("\n    at ")
+  error.stack = [message + SHARED_SCHEMA_HINT, ...frames].join("\n    at ")
+}
+
 /**
  * Builds the v2 schema once per worker and hands it to test files that can
  * share it. See “Shared schema” in docs/testing.md.
@@ -46,7 +61,13 @@ class SharedSchemaEnvironment extends TestEnvironment {
       const file = path.relative(process.cwd(), context.testPath)
       console.log(`${file}: ${reason ? `isolated (${reason})` : "shared"}`)
     }
-    if (!reason) this.global.__SHARED_SCHEMA__ = loadSharedSchema()
+    this.shared = !reason
+    if (this.shared) this.global.__SHARED_SCHEMA__ = loadSharedSchema()
+  }
+
+  handleTestEvent(event) {
+    const failed = ["test_fn_failure", "hook_failure"].includes(event.name)
+    if (this.shared && failed) addSharedSchemaHint(event.error)
   }
 
   whyNotShared({ watch, watchAll, collectCoverage }, testPath) {

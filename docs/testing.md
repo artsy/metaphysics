@@ -73,7 +73,7 @@ Jest gives each test file a fresh set of modules, so loading the v2 schema costs
 
 A file shares the schema only when it clearly can’t change shared state. Mocks, spies, fake timers, `sinon`, `config`, `process.env` and `console` edits only reach the file’s own modules, so any of them keeps the file isolated. So does an import from `lib/`, `schema/` or a local helper. You don’t need to do anything: a file that uses them falls back to loading the schema itself.
 
-If a test behaves differently than you expect:
+When a test in a shared file fails, Jest adds a note saying so under the error. If a test behaves differently than you expect:
 
 - Run it with `SHARED_SCHEMA_DEBUG=1` to see whether each file shared, and if not, why.
 - Run it with `SHARED_SCHEMA=false` to turn sharing off for the whole run.
