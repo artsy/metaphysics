@@ -65,7 +65,7 @@ jobs:
       tag: "22.5"
     # Each large container has 4 CPUs; run Jest workers in parallel instead of --runInBand,
     # which only used one core per container (~35% CPU on 6 containers).
-    parallelism: 2
+    parallelism: 4
     steps:
       - checkout
       - node/install-packages:
@@ -82,12 +82,17 @@ jobs:
           keys:
             - v1-jest-{{ .Environment.CIRCLE_NODE_INDEX }}-{{ checksum "/tmp/jest-cache-key" }}
             - v1-jest-{{ .Environment.CIRCLE_NODE_INDEX }}-
+      # Split test files across containers by past run time, from the JUnit
+      # results stored below; `--listTests` keeps the list in line with jest.config.js.
       - run:
           name: Run Jest
           command: |
-            yarn jest --ci --forceExit --maxWorkers=4 --workerIdleMemoryLimit=1G --reporters=default --reporters=jest-junit --shard=$(expr $CIRCLE_NODE_INDEX + 1)/$CIRCLE_NODE_TOTAL
+            yarn jest --ci --listTests | grep '\.test\.' | sed "s|^$PWD/||" |
+              circleci tests run --verbose --split-by=timings \
+                --command="xargs --no-run-if-empty yarn jest --ci --forceExit --maxWorkers=4 --workerIdleMemoryLimit=1G --reporters=default --reporters=jest-junit --runTestsByPath"
           environment:
             JEST_JUNIT_OUTPUT_DIR: ./reports/junit/
+            JEST_JUNIT_ADD_FILE_ATTRIBUTE: "true"
       - save_cache:
           key: v1-jest-{{ .Environment.CIRCLE_NODE_INDEX }}-{{ checksum "/tmp/jest-cache-key" }}
           paths:
