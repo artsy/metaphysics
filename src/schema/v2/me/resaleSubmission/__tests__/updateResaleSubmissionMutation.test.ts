@@ -118,6 +118,17 @@ describe("updateResaleSubmission", () => {
     ).toHaveBeenCalledWith("submission-1", { condition: "very_good" })
   })
 
+  it("sends the artwork location’s address ID to Gravity", async () => {
+    await runAuthenticatedQuery(
+      mutationWith(`userAddressID: "address-1"`),
+      context
+    )
+
+    expect(
+      context.meUpdateResaleSubmissionLoader as jest.Mock
+    ).toHaveBeenCalledWith("submission-1", { user_address_id: "address-1" })
+  })
+
   it("only sends the fields that were given", async () => {
     await runAuthenticatedQuery(mutationWith(`packer: SELLER`), context)
 
