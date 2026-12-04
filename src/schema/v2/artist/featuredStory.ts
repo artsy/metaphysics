@@ -1,5 +1,6 @@
 import { GraphQLFieldConfig } from "graphql"
 import config from "config"
+import { first } from "lodash"
 import { ResolverContext } from "types/graphql"
 import { isFeatureFlagEnabled } from "lib/featureFlags"
 import { isUnderListPath } from "lib/helpers"
@@ -36,11 +37,20 @@ export const FeaturedStory: GraphQLFieldConfig<
       size: 1,
       featured: true,
     })
-    const featured = partnerArtists?.[0]
-    if (!featured) return null
+    let partnerArtist: { id: string } | undefined = first(partnerArtists)
+
+    // No featured partner: use the one with the most published works.
+    if (!partnerArtist) {
+      const fallback = await partnerArtistsForArtistLoader(id, {
+        size: 1,
+        sort: "-published_artworks_count",
+      })
+      partnerArtist = first(fallback)
+    }
+    if (!partnerArtist) return null
 
     const stories = await artistStoriesLoader({
-      partner_artist_id: featured.id,
+      partner_artist_id: partnerArtist.id,
     })
 
     return stories?.[0] ?? null

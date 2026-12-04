@@ -1,4 +1,5 @@
 import {
+  GraphQLID,
   GraphQLList,
   GraphQLNonNull,
   GraphQLObjectType,
@@ -31,7 +32,9 @@ interface Input {
   notes?: string | null
   packaging?: string | null
   packer?: string | null
+  phoneNumber?: string | null
   priceListed?: string | null
+  userAddressID?: string | null
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
@@ -73,7 +76,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
 >({
   name: "UpdateResaleSubmission",
   description:
-    "Update the condition, asking price, shipping preferences, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
+    "Update the condition, asking price, shipping preferences, artwork location, phone number, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
   inputFields: {
     condition: {
       type: ArtworkConditionEnum,
@@ -104,10 +107,21 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       type: ResaleSubmissionPackerEnum,
       description: "Who will pack the work.",
     },
+    phoneNumber: {
+      type: GraphQLString,
+      description:
+        "The seller’s phone number, including the country prefix, e.g. +12125551234.",
+    },
     priceListed: {
       type: GraphQLString,
       description:
         "The asking price in US dollars, as a plain number like “2500” or “2500.50”, without a currency symbol or separators.",
+    },
+    userAddressID: {
+      // Matches userAddressID in the user address mutations, e.g. updateUserAddressMutation
+      type: GraphQLID,
+      description:
+        "The artwork location: the internal ID of the seller’s saved address where the work is, for pickup or drop-off.",
     },
   },
   outputFields: {
@@ -126,7 +140,9 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       notes,
       packaging,
       packer,
+      phoneNumber,
       priceListed,
+      userAddressID,
     },
     {
       meCreateResaleSubmissionImageLoader,
@@ -160,6 +176,8 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
     if (courierHandoff != null) gravityParams.courier_handoff = courierHandoff
     if (notes != null) gravityParams.notes = notes
     if (condition != null) gravityParams.condition = condition
+    if (userAddressID != null) gravityParams.user_address_id = userAddressID
+    if (phoneNumber != null) gravityParams.phone_number = phoneNumber
 
     const imageUrls = (externalImageUrls ?? []).filter(
       (url): url is string => !!url

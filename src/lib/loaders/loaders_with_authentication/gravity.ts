@@ -1275,6 +1275,11 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "DELETE" }
     ),
+    deleteArtistStoryHeaderImageLoader: gravityLoader(
+      (id) => `artist_story/${id}/header_image`,
+      {},
+      { method: "DELETE" }
+    ),
     createArtistStoryVideoLoader: gravityLoader(
       "artist_story_video",
       {},
@@ -2192,6 +2197,9 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "POST" }
     ),
+
+    // A single email message with its content (403 unless the viewer may read it)
+    emailMessageLoader: gravityLoader((id) => `partner_email_message/${id}`),
 
     // Replies to a synced email message from its mailbox (201)
     replyToEmailMessageLoader: gravityLoader(
