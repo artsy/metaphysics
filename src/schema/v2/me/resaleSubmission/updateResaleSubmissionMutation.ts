@@ -32,6 +32,7 @@ interface Input {
   notes?: string | null
   packaging?: string | null
   packer?: string | null
+  phoneNumber?: string | null
   priceListed?: string | null
   userAddressID?: string | null
 }
@@ -75,7 +76,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
 >({
   name: "UpdateResaleSubmission",
   description:
-    "Update the condition, asking price, shipping preferences, artwork location, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
+    "Update the condition, asking price, shipping preferences, artwork location, phone number, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
   inputFields: {
     condition: {
       type: ArtworkConditionEnum,
@@ -106,6 +107,11 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       type: ResaleSubmissionPackerEnum,
       description: "Who will pack the work.",
     },
+    phoneNumber: {
+      type: GraphQLString,
+      description:
+        "The seller’s phone number, including the country prefix, e.g. +12125551234.",
+    },
     priceListed: {
       type: GraphQLString,
       description:
@@ -134,6 +140,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       notes,
       packaging,
       packer,
+      phoneNumber,
       priceListed,
       userAddressID,
     },
@@ -170,6 +177,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
     if (notes != null) gravityParams.notes = notes
     if (condition != null) gravityParams.condition = condition
     if (userAddressID != null) gravityParams.user_address_id = userAddressID
+    if (phoneNumber != null) gravityParams.phone_number = phoneNumber
 
     const imageUrls = (externalImageUrls ?? []).filter(
       (url): url is string => !!url
