@@ -332,7 +332,7 @@ import {
   removeCRMContactsFromListMutation,
   updateCRMContactListMutation,
 } from "./crmContact/crmContactListMutations"
-import { crmActivitiesConnection } from "./crmContact/crmActivity"
+import { crmActivitiesConnection, emailMessage } from "./crmContact/crmActivity"
 import {
   emailSenderReview,
   emailSenderReviewsConnection,
@@ -703,6 +703,7 @@ const rootFields = {
   crmContactCustomFieldNames,
   crmContactsConnection,
   crmActivitiesConnection,
+  emailMessage,
   emailSenderReview,
   emailSenderReviewsConnection,
   crmEmailIgnoreRulesConnection,
