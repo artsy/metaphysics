@@ -3,10 +3,41 @@ const path = require("path")
 const { TestEnvironment } = require("jest-environment-node")
 
 const SRC = path.resolve(__dirname, "..")
-// Mocks, fake timers and config or env edits only reach a test file's own
-// modules, so files that use them keep loading the schema per file.
-const USES_RUN_QUERY = /schema\/v2\/test\/utils/
-const OPT_OUT = /jest\s*\.\s*(mock|spyOn|doMock|useFakeTimers)\(|featureFlags|import config|require\("config"\)|Date\.now\s*=|process\.env\.\w+\s*=[^=]/
+
+// Mocks, spies, fake timers and config, env or console edits only reach a test
+// file's own modules, so only files that clearly avoid them share the schema.
+const SAFE_JEST_CALLS = new Set([
+  "fn",
+  "Mock",
+  "Mocked",
+  "MockedFunction",
+  "clearAllMocks",
+  "resetAllMocks",
+  "restoreAllMocks",
+  "setTimeout",
+])
+const SAFE_IMPORTS = new Set([
+  "schema/v2/test/utils",
+  "lib/gql",
+  "lib/HTTPError",
+])
+const RISKY = /\bsinon\b|console\.\w+\s*=|process\.env|MockDate|\bDate\.now\s*=|\bconfig\b|featureFlags/
+
+const canShareSchema = (source) => {
+  if (!source.includes("schema/v2/test/utils") || RISKY.test(source)) {
+    return false
+  }
+  const jestCalls = [...source.matchAll(/\bjest\s*\.\s*(\w+)/g)]
+  if (jestCalls.some(([, name]) => !SAFE_JEST_CALLS.has(name))) return false
+  const imports = [
+    ...source.matchAll(/(?:from\s+|require\()\s*["']([^"']+)["']/g),
+  ]
+  return imports.every(([, request]) => {
+    if (SAFE_IMPORTS.has(request)) return true
+    if (request.startsWith(".")) return /fixture|\.json$/i.test(request)
+    return !/^(lib|schema|types|directives|config|test)\b/.test(request)
+  })
+}
 
 let shared
 
@@ -17,8 +48,9 @@ const stub = (request, exports) => {
 
 const loadSharedSchema = () => {
   if (shared) return shared
-  if (fs.existsSync(".env.test"))
+  if (fs.existsSync(".env.test")) {
     require("dotenv").config({ path: ".env.test" })
+  }
   require("@babel/register")({
     extensions: [".ts", ".js"],
     ignore: [(p) => p.includes("node_modules") && !p.includes("extract-files")],
@@ -40,8 +72,9 @@ const loadSharedSchema = () => {
 class SharedSchemaEnvironment extends TestEnvironment {
   constructor(config, context) {
     super(config, context)
-    const source = fs.readFileSync(context.testPath, "utf8")
-    if (USES_RUN_QUERY.test(source) && !OPT_OUT.test(source)) {
+    const { watch, watchAll, collectCoverage } = config.globalConfig
+    if (watch || watchAll || collectCoverage) return
+    if (canShareSchema(fs.readFileSync(context.testPath, "utf8"))) {
       this.global.__SHARED_SCHEMA__ = loadSharedSchema()
     }
   }
