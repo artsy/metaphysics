@@ -160,7 +160,7 @@ export const exchangeLoaders = (accessToken, opts) => {
   )
 
   const partnerOrdersLoader = exchangeLoader(
-    (partnerId) => `partners/${partnerId}/orders`,
+    (partnerId: string) => `partners/${encodeURIComponent(partnerId)}/orders`,
     {},
     { headers: true }
   )
@@ -174,7 +174,9 @@ export const exchangeLoaders = (accessToken, opts) => {
     { partnerId: string; buyerId: string }
   >(
     ({ partnerId, buyerId }) =>
-      `partners/${partnerId}/buyers/${buyerId}/activity`
+      `partners/${encodeURIComponent(partnerId)}/buyers/${encodeURIComponent(
+        buyerId
+      )}/activity`
   )
 
   // Offer-keyed buyer actions (counter, submit, accept, reject), like the
@@ -228,7 +230,12 @@ export const exchangeLoaders = (accessToken, opts) => {
   const partnerOrderLoader = exchangeLoader<
     any,
     { partnerId: string; orderId: string }
-  >(({ partnerId, orderId }) => `partners/${partnerId}/orders/${orderId}`)
+  >(
+    ({ partnerId, orderId }) =>
+      `partners/${encodeURIComponent(partnerId)}/orders/${encodeURIComponent(
+        orderId
+      )}`
+  )
 
   return {
     buyerOfferActionLoader,

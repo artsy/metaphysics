@@ -680,7 +680,7 @@ describe("Conversation with orders", () => {
       resolvers.Conversation.orderConnection.resolve
     const mergeInfo = { delegateToSchema: jest.fn() }
 
-    orderConnectionResolver(
+    await orderConnectionResolver(
       { internalID: "conversation-id" },
       { sellerId: "partner-id" },
       { userID: "user-id" },
