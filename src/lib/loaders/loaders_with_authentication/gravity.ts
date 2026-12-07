@@ -1437,7 +1437,6 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "DELETE" }
     ),
-    partnerArtOSEnablementLoader: gravityLoader("artos_enablement"),
     partnerInquiryRequestLoader: gravityLoader<
       any,
       { partnerId: string; inquiryId: string }
