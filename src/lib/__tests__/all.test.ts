@@ -24,4 +24,38 @@ describe("all", () => {
       expect(loader.mock.calls[3][0].page).toBe(3)
     })
   })
+
+  describe("maxItems", () => {
+    const buildLoader = () => {
+      return jest.fn((params) => {
+        return Promise.resolve({
+          body: Array.from({ length: params.size }, (_, index) => {
+            return `${params.page}-${index}`
+          }),
+          headers: { "x-total-count": 1000 },
+        })
+      })
+    }
+
+    it("only fetches the pages it needs and trims the rest", async () => {
+      const loader = buildLoader()
+
+      const items = await allViaLoader(loader, {
+        params: { size: 10 },
+        maxItems: 25,
+      })
+
+      expect(items).toHaveLength(25)
+      // 1 count call + 3 pages, not the 100 pages 1000 items would take
+      expect(loader).toHaveBeenCalledTimes(4)
+    })
+
+    it("fetches everything when it is not set", async () => {
+      const loader = buildLoader()
+
+      const items = await allViaLoader(loader, { params: { size: 100 } })
+
+      expect(items).toHaveLength(1000)
+    })
+  })
 })

@@ -1869,6 +1869,117 @@ describe("Partner type", () => {
         },
       })
     })
+
+    describe("the public cap", () => {
+      let partnerArtistsForPartnerLoader
+      let partnerArtistsAllLoader
+
+      const buildArtists = (count) => {
+        return Array.from({ length: count }, (_, index) => {
+          return { represented_by: true, artist: { id: `artist-${index}` } }
+        })
+      }
+
+      beforeEach(() => {
+        partnerArtistsForPartnerLoader = jest.fn(() => {
+          return Promise.resolve({
+            body: buildArtists(10),
+            headers: { "x-total-count": 43000 },
+          })
+        })
+        partnerArtistsAllLoader = jest.fn(() => {
+          return Promise.resolve({
+            body: buildArtists(10),
+            headers: { "x-total-count": 43000 },
+          })
+        })
+        context = {
+          partnerArtistsForPartnerLoader,
+          partnerArtistsAllLoader,
+          partnerLoader: () => Promise.resolve(partnerData),
+        }
+      })
+
+      const query = (args) => gql`
+        {
+          partner(id: "biafarin") {
+            artistsConnection(${args}) {
+              totalCount
+              edges {
+                node {
+                  slug
+                }
+              }
+              pageInfo {
+                hasNextPage
+              }
+            }
+          }
+        }
+      `
+
+      it("caps totalCount and keeps paging below the cap", async () => {
+        const data = await runQuery(query("first: 10"), context)
+
+        expect(data.partner.artistsConnection.totalCount).toBe(1000)
+        expect(data.partner.artistsConnection.edges).toHaveLength(10)
+        expect(data.partner.artistsConnection.pageInfo.hasNextPage).toBe(true)
+      })
+
+      it("returns the last page and reports no next page at the cap", async () => {
+        // "arrayconnection:989" is the cursor for offset 990
+        const after = Buffer.from("arrayconnection:989").toString("base64")
+
+        const data = await runQuery(
+          query(`first: 10, after: "${after}"`),
+          context
+        )
+
+        expect(partnerArtistsForPartnerLoader).toHaveBeenCalledTimes(1)
+        expect(data.partner.artistsConnection.edges).toHaveLength(10)
+        expect(data.partner.artistsConnection.pageInfo.hasNextPage).toBe(false)
+      })
+
+      it("does not call Gravity at or past the cap", async () => {
+        const after = Buffer.from("arrayconnection:999").toString("base64")
+
+        const data = await runQuery(
+          query(`first: 10, after: "${after}"`),
+          context
+        )
+
+        expect(partnerArtistsForPartnerLoader).not.toHaveBeenCalled()
+        expect(data.partner.artistsConnection).toEqual({
+          totalCount: 1000,
+          edges: [],
+          pageInfo: { hasNextPage: false },
+        })
+      })
+
+      it("leaves the real total alone when it is under the cap", async () => {
+        partnerArtistsForPartnerLoader.mockResolvedValue({
+          body: buildArtists(3),
+          headers: { "x-total-count": 3 },
+        })
+
+        const data = await runQuery(query("first: 10"), context)
+
+        expect(data.partner.artistsConnection.totalCount).toBe(3)
+      })
+
+      it("does not cap authenticated callers that ask for all fields", async () => {
+        const after = Buffer.from("arrayconnection:4999").toString("base64")
+
+        const data = await runAuthenticatedQuery(
+          query(`first: 10, after: "${after}", includeAllFields: true`),
+          context
+        )
+
+        expect(partnerArtistsAllLoader).toHaveBeenCalledTimes(1)
+        expect(data.partner.artistsConnection.totalCount).toBe(43000)
+        expect(data.partner.artistsConnection.edges).toHaveLength(10)
+      })
+    })
   })
 
   describe("#allArtistsConnection", () => {
@@ -2045,6 +2156,91 @@ describe("Partner type", () => {
             totalCount: 4,
           },
         },
+      })
+    })
+
+    describe("a partner with more artists than the public cap", () => {
+      let partnerArtistsForPartnerLoader
+
+      const buildPartnerArtists = ({ count, isRepresented, page }) => {
+        return Array.from({ length: count }, (_, index) => {
+          return {
+            published_artworks_count: 1,
+            represented_by: isRepresented,
+            artist: { id: `artist-${isRepresented}-${page}-${index}` },
+          }
+        })
+      }
+
+      beforeEach(() => {
+        partnerArtistsForPartnerLoader = jest.fn((_id, params) => {
+          const isRepresented = params.represented_by === true
+          const total = isRepresented ? 3 : 5000
+
+          return Promise.resolve({
+            body:
+              params.size === 0
+                ? []
+                : buildPartnerArtists({
+                    count: isRepresented ? 3 : params.size,
+                    isRepresented,
+                    page: params.page,
+                  }),
+            headers: { "x-total-count": total },
+          })
+        })
+        context = {
+          partnerArtistsForPartnerLoader,
+          partnerLoader: () => Promise.resolve(partnerData),
+        }
+      })
+
+      const query = gql`
+        {
+          partner(id: "biafarin") {
+            allArtistsConnection {
+              totalCount
+              edges {
+                representedBy
+              }
+            }
+          }
+        }
+      `
+
+      it("keeps every represented artist and caps the rest", async () => {
+        const data = await runQuery(query, context)
+        const { totalCount, edges } = data.partner.allArtistsConnection
+
+        expect(totalCount).toBe(1003)
+        expect(edges.filter((edge) => edge.representedBy)).toHaveLength(3)
+        expect(edges.filter((edge) => !edge.representedBy)).toHaveLength(1000)
+        expect(edges.slice(0, 3).every((edge) => edge.representedBy)).toBe(true)
+      })
+
+      it("does not fan out a call for every page of the partner", async () => {
+        await runQuery(query, context)
+
+        // 5000 artists at 25 a page would be 200 page calls for one list.
+        expect(partnerArtistsForPartnerLoader.mock.calls.length).toBeLessThan(
+          130
+        )
+      })
+
+      it("applies the cap to a represented_by filter instead of splitting", async () => {
+        const filteredQuery = gql`
+          {
+            partner(id: "biafarin") {
+              allArtistsConnection(representedBy: false) {
+                totalCount
+              }
+            }
+          }
+        `
+
+        const data = await runQuery(filteredQuery, context)
+
+        expect(data.partner.allArtistsConnection.totalCount).toBe(1000)
       })
     })
   })

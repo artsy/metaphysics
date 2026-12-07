@@ -99,6 +99,65 @@ import { BrandKitType } from "./brandKit"
 import { bulkUpdateMetadataPreview } from "./BulkOperation/bulkUpdateMetadataPreview"
 import { inquiryMetricsField } from "./inquiryMetrics"
 
+/**
+ * How many artists an unauthenticated `artistsConnection` will page through.
+ * Past it the connection is empty and reports no next page.
+ */
+export const MAX_PUBLIC_PARTNER_ARTISTS = 1000
+
+interface FetchPartnerArtistsOptions {
+  loader: any
+  path: string
+  params: { [key: string]: any }
+  isCapped: boolean
+}
+
+/**
+ * Every artist of a partner, for the unauthenticated lists. A partner with more
+ * than MAX_PUBLIC_PARTNER_ARTISTS artists would otherwise fan out one Gravity
+ * call per 25 of them. For those, all represented artists are kept, since they
+ * are what a partner is known for, and the rest stop at the cap.
+ */
+const fetchPartnerArtists = async ({
+  loader,
+  path,
+  params,
+  isCapped,
+}: FetchPartnerArtistsOptions) => {
+  if (!isCapped) {
+    return allViaLoader(loader, { path, params })
+  }
+
+  // One more than the cap, to learn whether there are more without a count call.
+  const artists = await allViaLoader(loader, {
+    path,
+    params,
+    maxItems: MAX_PUBLIC_PARTNER_ARTISTS + 1,
+  })
+
+  if (artists.length <= MAX_PUBLIC_PARTNER_ARTISTS) {
+    return artists
+  }
+
+  if (params.represented_by !== undefined) {
+    return artists.slice(0, MAX_PUBLIC_PARTNER_ARTISTS)
+  }
+
+  const [represented, others] = await Promise.all([
+    allViaLoader(loader, {
+      path,
+      params: { ...params, represented_by: true },
+    }),
+    allViaLoader(loader, {
+      path,
+      params: { ...params, represented_by: false },
+      maxItems: MAX_PUBLIC_PARTNER_ARTISTS,
+    }),
+  ])
+
+  return [...represented, ...others]
+}
+
 // Partner-scoped loaders answer 403 (user cannot manage the partner) and 404
 // (resource missing, deleted, or owned by another partner) for anything the
 // current partner may not see. Both resolve to null; other errors propagate.
@@ -570,9 +629,11 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
             ? partnerArtistsAllLoader
             : partnerArtistsForPartnerLoader
 
-          return allViaLoader(partnerArtistsLoader, {
+          return fetchPartnerArtists({
+            loader: partnerArtistsLoader,
             path: id,
             params: gravityArgs,
+            isCapped: !args.includeAllFields,
           })
             .then((body) => {
               return body.filter((item) =>
@@ -641,6 +702,23 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
           const pageOptions = convertConnectionArgsToGravityArgs(args)
           const { page, size, offset } = pageOptions
 
+          // Gravity pages with an offset, so each deeper page costs more, and the
+          // public artists list has no natural end for a crawler or an auto-loading
+          // scroll. Authenticated callers (includeAllFields) still see everyone.
+          const isCapped = !args.includeAllFields
+
+          if (isCapped && offset >= MAX_PUBLIC_PARTNER_ARTISTS) {
+            return paginationResolver({
+              args,
+              body: [],
+              offset,
+              page,
+              size,
+              totalCount: MAX_PUBLIC_PARTNER_ARTISTS,
+              resolveNode: (node) => node.artist,
+            })
+          }
+
           interface GravityArgs {
             page: number
             size: number
@@ -702,7 +780,13 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
             )
           }
 
-          const totalCount = parseInt(headers["x-total-count"] || "0", 10)
+          const gravityTotalCount = parseInt(
+            headers["x-total-count"] || "0",
+            10
+          )
+          const totalCount = isCapped
+            ? Math.min(gravityTotalCount, MAX_PUBLIC_PARTNER_ARTISTS)
+            : gravityTotalCount
 
           return paginationResolver({
             args,
