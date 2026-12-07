@@ -14,7 +14,7 @@ import {
   GraphQLFloat,
 } from "graphql"
 import { connectionFromArraySlice } from "graphql-relay"
-import { flatten } from "lodash"
+import { flatten, times } from "lodash"
 import { PartnerAnalyticsField } from "schema/v2/analytics/partnerStats"
 import { AnalyticsQueryPeriodEnumType } from "schema/v2/analytics/shared"
 import {
@@ -100,62 +100,49 @@ import { bulkUpdateMetadataPreview } from "./BulkOperation/bulkUpdateMetadataPre
 import { inquiryMetricsField } from "./inquiryMetrics"
 
 /**
- * How many artists an unauthenticated `artistsConnection` will page through.
- * Past it the connection is empty and reports no next page.
+ * How many artists a partner's artists connections will page through for
+ * collector-facing requests. Past it the connection is empty and reports no
+ * next page. Requests from the partner CMS (`x-cms-request`) are not capped.
  */
-export const MAX_PUBLIC_PARTNER_ARTISTS = 1000
+export const MAX_PARTNER_ARTISTS = 1000
 
-interface FetchPartnerArtistsOptions {
+const PARTNER_ARTISTS_PAGE_SIZE = 25
+
+interface CappedPartnerArtistsOptions {
   loader: any
   path: string
   params: { [key: string]: any }
-  isCapped: boolean
 }
 
 /**
- * Every artist of a partner, for the unauthenticated lists. A partner with more
- * than MAX_PUBLIC_PARTNER_ARTISTS artists would otherwise fan out one Gravity
- * call per 25 of them. For those, all represented artists are kept, since they
- * are what a partner is known for, and the rest stop at the cap.
+ * Like `allViaLoader`, but stops at MAX_PARTNER_ARTISTS. `allViaLoader` asks for
+ * every page the total implies, which is one Gravity call per 25 artists.
  */
-const fetchPartnerArtists = async ({
+const cappedPartnerArtists = async ({
   loader,
   path,
   params,
-  isCapped,
-}: FetchPartnerArtistsOptions) => {
-  if (!isCapped) {
-    return allViaLoader(loader, { path, params })
-  }
-
-  // One more than the cap, to learn whether there are more without a count call.
-  const artists = await allViaLoader(loader, {
-    path,
-    params,
-    maxItems: MAX_PUBLIC_PARTNER_ARTISTS + 1,
+}: CappedPartnerArtistsOptions) => {
+  const pageParams = { ...params, size: PARTNER_ARTISTS_PAGE_SIZE }
+  const { headers } = await loader(path, {
+    ...pageParams,
+    page: 1,
+    size: 0,
+    total_count: true,
   })
+  const count = parseInt(headers["x-total-count"] || "0", 10)
+  const pages = Math.ceil(
+    Math.min(count, MAX_PARTNER_ARTISTS) / PARTNER_ARTISTS_PAGE_SIZE
+  )
+  const bodies = await Promise.all(
+    times(pages, (index) => {
+      return loader(path, { ...pageParams, page: index + 1 }).then(
+        ({ body }) => body
+      )
+    })
+  )
 
-  if (artists.length <= MAX_PUBLIC_PARTNER_ARTISTS) {
-    return artists
-  }
-
-  if (params.represented_by !== undefined) {
-    return artists.slice(0, MAX_PUBLIC_PARTNER_ARTISTS)
-  }
-
-  const [represented, others] = await Promise.all([
-    allViaLoader(loader, {
-      path,
-      params: { ...params, represented_by: true },
-    }),
-    allViaLoader(loader, {
-      path,
-      params: { ...params, represented_by: false },
-      maxItems: MAX_PUBLIC_PARTNER_ARTISTS,
-    }),
-  ])
-
-  return [...represented, ...others]
+  return flatten(bodies).slice(0, MAX_PARTNER_ARTISTS)
 }
 
 // Partner-scoped loaders answer 403 (user cannot manage the partner) and 404
@@ -608,7 +595,11 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
         resolve: (
           { id },
           args,
-          { partnerArtistsForPartnerLoader, partnerArtistsAllLoader }
+          {
+            partnerArtistsForPartnerLoader,
+            partnerArtistsAllLoader,
+            isCMSRequest,
+          }
         ) => {
           interface GravityArgs {
             sort: string
@@ -629,12 +620,20 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
             ? partnerArtistsAllLoader
             : partnerArtistsForPartnerLoader
 
-          return fetchPartnerArtists({
-            loader: partnerArtistsLoader,
+          const artistsOptions = {
             path: id,
             params: gravityArgs,
-            isCapped: !args.includeAllFields,
-          })
+          }
+
+          // Without a cap this fans out one Gravity call per 25 artists, so
+          // anything but the partner CMS stops at MAX_PARTNER_ARTISTS.
+          return (isCMSRequest
+            ? allViaLoader(partnerArtistsLoader, artistsOptions)
+            : cappedPartnerArtists({
+                loader: partnerArtistsLoader,
+                ...artistsOptions,
+              })
+          )
             .then((body) => {
               return body.filter((item) =>
                 args.hasNotRepresentedArtistWithPublishedArtworks &&
@@ -696,6 +695,7 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
             partnerArtistsForPartnerLoader,
             partnerArtistsAllLoader,
             verifiedRepresentativesLoader,
+            isCMSRequest,
           },
           info
         ) => {
@@ -703,18 +703,18 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
           const { page, size, offset } = pageOptions
 
           // Gravity pages with an offset, so each deeper page costs more, and the
-          // public artists list has no natural end for a crawler or an auto-loading
-          // scroll. Authenticated callers (includeAllFields) still see everyone.
-          const isCapped = !args.includeAllFields
+          // artists list has no natural end for a crawler or an auto-loading
+          // scroll. The partner CMS needs the whole roster, so it is not capped.
+          const isCapped = !isCMSRequest
 
-          if (isCapped && offset >= MAX_PUBLIC_PARTNER_ARTISTS) {
+          if (isCapped && offset >= MAX_PARTNER_ARTISTS) {
             return paginationResolver({
               args,
               body: [],
               offset,
               page,
               size,
-              totalCount: MAX_PUBLIC_PARTNER_ARTISTS,
+              totalCount: MAX_PARTNER_ARTISTS,
               resolveNode: (node) => node.artist,
             })
           }
@@ -785,7 +785,7 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
             10
           )
           const totalCount = isCapped
-            ? Math.min(gravityTotalCount, MAX_PUBLIC_PARTNER_ARTISTS)
+            ? Math.min(gravityTotalCount, MAX_PARTNER_ARTISTS)
             : gravityTotalCount
 
           return paginationResolver({

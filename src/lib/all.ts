@@ -14,9 +14,6 @@ export const allViaLoader = (
     path?: string | { [key: string]: any }
     params?: { [key: string]: any }
     api?: APIOptions
-    // Stop after this many items: fetches only the pages needed to reach it
-    // and trims the rest, instead of every page the total count implies.
-    maxItems?: number
   } = {}
 ) => {
   const params = options.params ? { size: 25, ...options.params } : { size: 25 }
@@ -33,9 +30,7 @@ export const allViaLoader = (
   return invokeLoader(countParams)
     .then(({ headers }) => {
       const count = parseInt(headers["x-total-count"] || "0", 10)
-      const pages = Math.ceil(
-        Math.min(count, options.maxItems ?? count) / params.size
-      )
+      const pages = Math.ceil(count / params.size)
       return Promise.all(
         times(pages, (i) => {
           const pageParams = { ...params, page: i + 1 }
@@ -44,7 +39,4 @@ export const allViaLoader = (
       )
     })
     .then(flatten)
-    .then((items) =>
-      options.maxItems === undefined ? items : items.slice(0, options.maxItems)
-    )
 }
