@@ -55,9 +55,12 @@ export const ResaleSubmissionPackerEnum = new GraphQLEnumType({
 export const ResaleSubmissionRejectionReasonEnum = new GraphQLEnumType({
   name: "ResaleSubmissionRejectionReason",
   values: {
+    ARTIST_NOT_PRIORITIZED: { value: "artist_not_prioritized" },
     MEDIUM_NOT_SUPPORTED: { value: "medium_not_supported" },
     NOT_PURCHASED_ON_ARTSY: { value: "not_purchased_on_artsy" },
     OUTSIDE_US: { value: "outside_us" },
+    SIZE_NOT_SUPPORTED: { value: "size_not_supported" },
+    VALUE_BELOW_AUCTION_THRESHOLD: { value: "value_below_auction_threshold" },
   },
 })
 
