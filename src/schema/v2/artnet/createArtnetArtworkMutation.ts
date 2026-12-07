@@ -19,6 +19,7 @@ import { ArtnetPushSkippedField } from "./artnetPushSkip"
 interface CreateArtnetArtworkMutationInputProps {
   artworkID: string
   published?: boolean
+  excludeFromAllArtworks?: boolean
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
@@ -66,6 +67,11 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
       type: GraphQLBoolean,
       description: "Whether Artnet should publish the artwork once created.",
     },
+    excludeFromAllArtworks: {
+      type: GraphQLBoolean,
+      description:
+        "Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. Omit for the default (not excluded).",
+    },
   },
   outputFields: {
     artnetArtworkOrError: {
@@ -76,7 +82,7 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
     },
   },
   mutateAndGetPayload: async (
-    { artworkID, published },
+    { artworkID, published, excludeFromAllArtworks },
     { createArtnetArtworkLoader }
   ) => {
     if (!createArtnetArtworkLoader) {
@@ -85,7 +91,9 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
 
     try {
       return await createArtnetArtworkLoader(
-        snakeCaseKeys(omitBy({ artworkID, published }, isUndefined))
+        snakeCaseKeys(
+          omitBy({ artworkID, published, excludeFromAllArtworks }, isUndefined)
+        )
       )
     } catch (error) {
       const formatted = formatGravityError(error)

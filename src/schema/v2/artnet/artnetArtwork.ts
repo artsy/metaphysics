@@ -27,6 +27,8 @@ export interface ArtnetArtworkGravityResponse {
   primary_medium: string | null
   additional_mediums: string[]
   materials: string | null
+  // Absent from a Gravity that predates the setting, so it is read with a default.
+  exclude_from_all_artworks?: boolean
   availability: string | null
   price_currency: string | null
   price_from_minor: number | null
@@ -84,6 +86,13 @@ export const ArtnetArtworkType = new GraphQLObjectType<
       description:
         'Free-text materials (e.g. "oil on canvas"), distinct from the medium vocabulary.',
       resolve: ({ materials }) => materials,
+    },
+    excludeFromAllArtworks: {
+      type: GraphQLBoolean,
+      description:
+        "Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. It still shows under any exhibition or art fair it is assigned to.",
+      resolve: ({ exclude_from_all_artworks }) =>
+        exclude_from_all_artworks ?? false,
     },
     availability: {
       type: GraphQLString,
