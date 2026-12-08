@@ -51,7 +51,7 @@ export const hiddenExchangeRootFields = new Set([
   "commerceConfirmFulfillment",
   "commerceLineItems",
   "commerceUpdateImpulseConversationId",
-  // Legacy checkout, replaced by Order2. Only scanner traffic (30d)
+  // Legacy checkout, replaced by Order2. Only scanner traffic (30d to Dec 2026)
   "commerceAddInitialOfferToOrder",
   "commerceBankAccountBalance",
   "commerceCreateBankDebitSetupForOrder",
