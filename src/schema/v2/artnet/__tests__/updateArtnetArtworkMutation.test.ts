@@ -541,4 +541,66 @@ describe("updateArtnetArtwork mutation", () => {
       }
     )
   })
+
+  describe("excludeFromAllArtworks", () => {
+    const buildQuery = (value?: boolean) => `
+      mutation {
+        updateArtnetArtwork(
+          input: {
+            id: "artnet-artwork-1"
+            ${
+              value === undefined
+                ? "published: true"
+                : `excludeFromAllArtworks: ${value}`
+            }
+          }
+        ) {
+          artnetArtworkOrError {
+            ... on UpdateArtnetArtworkSuccess {
+              artnetArtwork {
+                excludeFromAllArtworks
+              }
+            }
+          }
+        }
+      }
+    `
+
+    it.each([true, false])("passes %s through to Gravity", async (value) => {
+      const updateArtnetArtworkLoader = jest.fn().mockResolvedValue({
+        id: "artnet-artwork-1",
+        exclude_from_all_artworks: value,
+      })
+
+      const data = await runAuthenticatedQuery(buildQuery(value), {
+        updateArtnetArtworkLoader,
+      })
+
+      expect(updateArtnetArtworkLoader).toHaveBeenCalledWith(
+        "artnet-artwork-1",
+        { exclude_from_all_artworks: value }
+      )
+      expect(
+        data.updateArtnetArtwork.artnetArtworkOrError.artnetArtwork
+      ).toEqual({ excludeFromAllArtworks: value })
+    })
+
+    it("sends nothing when it is omitted", async () => {
+      const updateArtnetArtworkLoader = jest
+        .fn()
+        .mockResolvedValue({ id: "artnet-artwork-1" })
+
+      const data = await runAuthenticatedQuery(buildQuery(), {
+        updateArtnetArtworkLoader,
+      })
+
+      expect(updateArtnetArtworkLoader).toHaveBeenCalledWith(
+        "artnet-artwork-1",
+        { published: true }
+      )
+      expect(
+        data.updateArtnetArtwork.artnetArtworkOrError.artnetArtwork
+      ).toEqual({ excludeFromAllArtworks: false })
+    })
+  })
 })

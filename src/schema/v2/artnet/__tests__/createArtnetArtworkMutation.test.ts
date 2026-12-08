@@ -120,4 +120,38 @@ describe("createArtnetArtwork mutation", () => {
       },
     })
   })
+
+  it("passes excludeFromAllArtworks through to Gravity", async () => {
+    const excludeQuery = `
+      mutation {
+        createArtnetArtwork(
+          input: { artworkID: "artwork-1", excludeFromAllArtworks: true }
+        ) {
+          artnetArtworkOrError {
+            ... on CreateArtnetArtworkSuccess {
+              artnetArtwork {
+                excludeFromAllArtworks
+              }
+            }
+          }
+        }
+      }
+    `
+    const createArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+      exclude_from_all_artworks: true,
+    })
+
+    const data = await runAuthenticatedQuery(excludeQuery, {
+      createArtnetArtworkLoader,
+    })
+
+    expect(createArtnetArtworkLoader).toHaveBeenCalledWith({
+      artwork_id: "artwork-1",
+      exclude_from_all_artworks: true,
+    })
+    expect(
+      data.createArtnetArtwork.artnetArtworkOrError.artnetArtwork
+    ).toEqual({ excludeFromAllArtworks: true })
+  })
 })
