@@ -4,7 +4,7 @@ import gql from "lib/gql"
 
 // Mirrors MAX_PARTNER_ARTISTS in partner.ts; importing it here changes
 // how the schema modules load.
-const MAX_PARTNER_ARTISTS = 1000
+const MAX_PARTNER_ARTISTS = 2500
 
 describe("Partner type", () => {
   let partnerData = null
@@ -2234,8 +2234,8 @@ describe("Partner type", () => {
         await runQuery(query, context)
 
         // 5000 artists at 25 a page would be 200 page calls. The cap needs one
-        // count call and 40 pages.
-        expect(partnerArtistsForPartnerLoader.mock.calls.length).toBe(41)
+        // count call and 100 pages.
+        expect(partnerArtistsForPartnerLoader.mock.calls.length).toBe(101)
       })
 
       it("does not cap a request from the partner CMS", async () => {

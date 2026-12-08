@@ -104,7 +104,7 @@ import { inquiryMetricsField } from "./inquiryMetrics"
  * collector-facing requests. Past it the connection is empty and reports no
  * next page. Requests from the partner CMS (`x-cms-request`) are not capped.
  */
-export const MAX_PARTNER_ARTISTS = 1000
+export const MAX_PARTNER_ARTISTS = 2500
 
 const PARTNER_ARTISTS_PAGE_SIZE = 25
 
