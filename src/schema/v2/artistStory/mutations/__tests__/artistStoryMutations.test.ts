@@ -83,6 +83,28 @@ const deleteMutation = gql`
   }
 `
 
+const deleteHeaderImageMutation = gql`
+  mutation {
+    deleteArtistStoryHeaderImage(input: { id: "story-1" }) {
+      artistStoryOrError {
+        ... on ArtistStoryMutationSuccess {
+          artistStory {
+            internalID
+            headerImage {
+              altText
+            }
+          }
+        }
+        ... on ArtistStoryMutationFailure {
+          mutationError {
+            message
+          }
+        }
+      }
+    }
+  }
+`
+
 const savedStory = {
   internalID: "story-1",
   about: { tagline: "Clay as memory" },
@@ -110,6 +132,7 @@ describe("artist story mutations", () => {
     ["createArtistStory", createMutation],
     ["updateArtistStory", updateMutation],
     ["deleteArtistStory", deleteMutation],
+    ["deleteArtistStoryHeaderImage", deleteHeaderImageMutation],
   ])("%s needs a signed-in user", async (_name, mutation) => {
     await expect(runQuery(mutation, {})).rejects.toThrow(
       "You need to be signed in to perform this action"
@@ -274,6 +297,59 @@ describe("artist story mutations", () => {
       ).rejects.toThrow("This feature is not currently enabled")
 
       expect(deleteArtistStoryLoader).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("deleteArtistStoryHeaderImage", () => {
+    it("removes the header image and returns the Story", async () => {
+      const deleteArtistStoryHeaderImageLoader = jest
+        .fn()
+        .mockResolvedValue({ ...gravityStory, header_image: null })
+
+      const data = await runQuery(deleteHeaderImageMutation, {
+        ...signedIn,
+        deleteArtistStoryHeaderImageLoader,
+      })
+
+      expect(deleteArtistStoryHeaderImageLoader).toHaveBeenCalledWith(
+        "story-1",
+        {}
+      )
+      expect(
+        data.deleteArtistStoryHeaderImage.artistStoryOrError.artistStory
+      ).toEqual({ internalID: "story-1", headerImage: null })
+    })
+
+    it("returns gravity's errors as a mutation error", async () => {
+      const deleteArtistStoryHeaderImageLoader = jest
+        .fn()
+        .mockRejectedValue(
+          new HTTPError("Forbidden", 403, { error: "Forbidden" })
+        )
+
+      const data = await runQuery(deleteHeaderImageMutation, {
+        ...signedIn,
+        deleteArtistStoryHeaderImageLoader,
+      })
+
+      expect(
+        data.deleteArtistStoryHeaderImage.artistStoryOrError.mutationError
+          .message
+      ).toBe("Forbidden")
+    })
+
+    it("throws when the editing flag is off", async () => {
+      const deleteArtistStoryHeaderImageLoader = jest.fn()
+      mockIsFeatureFlagEnabled.mockReturnValue(false)
+
+      await expect(
+        runQuery(deleteHeaderImageMutation, {
+          ...signedIn,
+          deleteArtistStoryHeaderImageLoader,
+        })
+      ).rejects.toThrow("This feature is not currently enabled")
+
+      expect(deleteArtistStoryHeaderImageLoader).not.toHaveBeenCalled()
     })
   })
 })

@@ -67,6 +67,20 @@ await expect(
 ).rejects.toMatchInlineSnapshot(`[GraphQLError: Cannot find valid city]`)
 ```
 
+#### Shared schema
+
+Jest gives each test file a fresh set of modules, so loading the v2 schema costs about 1s per file. To avoid that, [`sharedSchemaEnvironment.js`](/src/test/sharedSchemaEnvironment.js) builds the schema once per Jest worker. Test files that can safely use that copy get it through `runQuery`. This takes the full suite from about 115s to 40s.
+
+A file shares the schema only when it clearly can’t change shared state. Mocks, spies, fake timers, `sinon`, `config`, `process.env` and `console` edits only reach the file’s own modules, so any of them keeps the file isolated. So does an import from `lib/`, `schema/` or a local helper. You don’t need to do anything: a file that uses them falls back to loading the schema itself.
+
+When a test in a shared file fails, Jest adds a note saying so under the error. If a test behaves differently than you expect:
+
+- Run it with `SHARED_SCHEMA_DEBUG=1` to see whether each file shared, and if not, why.
+- Run it with `SHARED_SCHEMA=false` to turn sharing off for the whole run.
+- Add `/** @jest-environment node */` to the top of a test file to keep that one file isolated.
+
+The rules live in [`canShareSchema.js`](/src/test/canShareSchema.js). To allow a new pattern, add it there with a case in its [test](/src/test/__tests__/canShareSchema.test.js).
+
 ### Integration Tests
 
 There are two main sources for integration/functional tests:

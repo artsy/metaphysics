@@ -129,6 +129,46 @@ describe("me.resaleSubmission", () => {
     expect(response.me.resaleSubmission.notes).toBeNull()
   })
 
+  describe("phone number", () => {
+    const phoneQuery = gql`
+      query {
+        me {
+          resaleSubmission(id: "submission-1") {
+            phoneNumber {
+              originalNumber
+              regionCode
+              isValid
+              display(format: INTERNATIONAL)
+            }
+          }
+        }
+      }
+    `
+
+    it("returns the parsed phone number", async () => {
+      ;(context.meResaleSubmissionLoader as jest.Mock).mockResolvedValue({
+        ...acceptedSubmission,
+        // Gravity stores the number in E.164 form
+        phone_number: "+12125550199",
+      })
+
+      const { me } = await runAuthenticatedQuery(phoneQuery, context)
+
+      expect(me.resaleSubmission.phoneNumber).toEqual({
+        originalNumber: "+12125550199",
+        regionCode: "us",
+        isValid: true,
+        display: "+1 212-555-0199",
+      })
+    })
+
+    it("returns null when the seller hasn’t given one", async () => {
+      const { me } = await runAuthenticatedQuery(phoneQuery, context)
+
+      expect(me.resaleSubmission.phoneNumber).toBeNull()
+    })
+  })
+
   it("returns a null condition when the seller hasn’t answered it", async () => {
     context.meResaleSubmissionLoader = jest.fn(() =>
       Promise.resolve({

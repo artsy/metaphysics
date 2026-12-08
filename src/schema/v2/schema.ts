@@ -37,6 +37,7 @@ import { createArtistStoryVideoMutation } from "./artistStory/mutations/createAr
 import { updateArtistStoryMutation } from "./artistStory/mutations/updateArtistStoryMutation"
 import { updateArtistStoryVideoMutation } from "./artistStory/mutations/updateArtistStoryVideoMutation"
 import { deleteArtistStoryMutation } from "./artistStory/mutations/deleteArtistStoryMutation"
+import { deleteArtistStoryHeaderImageMutation } from "./artistStory/mutations/deleteArtistStoryHeaderImageMutation"
 import { deleteArtistStoryVideoMutation } from "./artistStory/mutations/deleteArtistStoryVideoMutation"
 import { createAccountRequestMutation } from "./createAccountRequestMutation"
 import { createVerifiedRepresentativeMutation } from "./verifiedRepresentative/createVerifiedRepresentativeMutation"
@@ -298,6 +299,11 @@ import { completeMailchimpOAuthMutation } from "./me/completeMailchimpOAuthMutat
 import { deleteMailchimpAccountMutation } from "./me/deleteMailchimpAccountMutation"
 import { createMailchimpCampaignMutation } from "./createMailchimpCampaignMutation"
 import { createBrandKitMutation } from "./partner/Mutations/createBrandKitMutation"
+import { createPartnerPermissionGrantMutation } from "./partner/Mutations/createPartnerPermissionGrantMutation"
+import { deletePartnerPermissionGrantMutation } from "./partner/Mutations/deletePartnerPermissionGrantMutation"
+import { enableArtOSForPartnerMutation } from "./partner/Mutations/enableArtOSForPartnerMutation"
+import { updatePartnerPermissionGrantMutation } from "./partner/Mutations/updatePartnerPermissionGrantMutation"
+import { PartnerPermissionPresetsField } from "./partner/partnerPermissionGrant"
 import { updateBrandKitMutation } from "./partner/Mutations/updateBrandKitMutation"
 import { deleteBrandKitMutation } from "./partner/Mutations/deleteBrandKitMutation"
 import { updateBrandKitLogoMutation } from "./partner/Mutations/updateBrandKitLogoMutation"
@@ -318,13 +324,15 @@ import {
   crmContactListsConnection,
 } from "./crmContact/crmContactList"
 import {
+  addCRMContactsToListMutation,
   addCRMContactToListMutation,
   createCRMContactListMutation,
   deleteCRMContactListMutation,
   removeCRMContactFromListMutation,
+  removeCRMContactsFromListMutation,
   updateCRMContactListMutation,
 } from "./crmContact/crmContactListMutations"
-import { crmActivitiesConnection } from "./crmContact/crmActivity"
+import { crmActivitiesConnection, emailMessage } from "./crmContact/crmActivity"
 import {
   emailSenderReview,
   emailSenderReviewsConnection,
@@ -352,6 +360,11 @@ import {
   unarchiveCRMContactMutation,
   updateCRMContactMutation,
 } from "./crmContact/crmContactMutations"
+import { crmEmailIgnoreRulesConnection } from "./crmEmailIgnoreRule/crmEmailIgnoreRule"
+import {
+  createCRMEmailIgnoreRuleMutation,
+  deleteCRMEmailIgnoreRuleMutation,
+} from "./crmEmailIgnoreRule/crmEmailIgnoreRuleMutations"
 import {
   approveEmailSenderReviewMutation,
   skipEmailSenderReviewMutation,
@@ -690,8 +703,10 @@ const rootFields = {
   crmContactCustomFieldNames,
   crmContactsConnection,
   crmActivitiesConnection,
+  emailMessage,
   emailSenderReview,
   emailSenderReviewsConnection,
+  crmEmailIgnoreRulesConnection,
   crmContactEmail,
   crmContactEmailsConnection,
   crmContactList,
@@ -715,6 +730,7 @@ const rootFields = {
   partnerArtworks: PartnerArtworks,
   partnerCategories: PartnerCategories,
   partnerCategory: PartnerCategory,
+  partnerPermissionPresets: PartnerPermissionPresetsField,
   partnersConnection: PartnersConnection,
   partnerShowDocumentsConnection: PartnerShowDocumentsConnection,
   partnerUserNote: PartnerUserNote,
@@ -843,6 +859,7 @@ export default new GraphQLSchema({
       createNavigationItem: createNavigationItemMutation,
       createOrderedSet: createOrderedSetMutation,
       createPartnerContact: CreatePartnerContactMutation,
+      createPartnerPermissionGrant: createPartnerPermissionGrantMutation,
       createPartnerUserNote: CreatePartnerUserNoteMutation,
       createPartnerLocation: CreatePartnerLocationMutation,
       createPartnerLocationDaySchedules: CreatePartnerLocationDaySchedulesMutation,
@@ -881,7 +898,11 @@ export default new GraphQLSchema({
       updateCRMContactList: updateCRMContactListMutation,
       deleteCRMContactList: deleteCRMContactListMutation,
       addCRMContactToList: addCRMContactToListMutation,
+      addCRMContactsToList: addCRMContactsToListMutation,
       removeCRMContactFromList: removeCRMContactFromListMutation,
+      createCRMEmailIgnoreRule: createCRMEmailIgnoreRuleMutation,
+      deleteCRMEmailIgnoreRule: deleteCRMEmailIgnoreRuleMutation,
+      removeCRMContactsFromList: removeCRMContactsFromListMutation,
       approveEmailSenderReview: approveEmailSenderReviewMutation,
       skipEmailSenderReview: skipEmailSenderReviewMutation,
       unskipEmailSenderReview: unskipEmailSenderReviewMutation,
@@ -927,6 +948,7 @@ export default new GraphQLSchema({
       deleteArtist: deleteArtistMutation,
       deleteArtnetArtwork: deleteArtnetArtworkMutation,
       deleteArtistStory: deleteArtistStoryMutation,
+      deleteArtistStoryHeaderImage: deleteArtistStoryHeaderImageMutation,
       deleteArtistStoryVideo: deleteArtistStoryVideoMutation,
       deleteNavigationItem: deleteNavigationItemMutation,
       deleteArtwork: deleteArtworkMutation,
@@ -956,6 +978,7 @@ export default new GraphQLSchema({
       deletePartnerList: deletePartnerListMutation,
       deletePartnerArtist: deletePartnerArtistMutation,
       deletePartnerContact: DeletePartnerContactMutation,
+      deletePartnerPermissionGrant: deletePartnerPermissionGrantMutation,
       deletePartnerUserNote: DeletePartnerUserNoteMutation,
       deletePartnerArtistDocument: deletePartnerArtistDocumentMutation,
       deletePartnerLocation: DeletePartnerLocationMutation,
@@ -987,6 +1010,7 @@ export default new GraphQLSchema({
       dismissPartnerListSyncConfirmation: dismissPartnerListSyncConfirmationMutation,
       dislikeArtwork: dislikeArtworkMutation,
       dismissTask: dismissTaskMutation,
+      enableArtOSForPartner: enableArtOSForPartnerMutation,
       enableSecondFactor: enableSecondFactorMutation,
       endSale: endSaleMutation,
       finalizeArtnetImport: finalizeArtnetImportMutation,
@@ -1089,6 +1113,7 @@ export default new GraphQLSchema({
       updatePage: UpdatePageMutation,
       updatePurchase: updatePurchaseMutation,
       updatePartnerContact: UpdatePartnerContactMutation,
+      updatePartnerPermissionGrant: updatePartnerPermissionGrantMutation,
       updatePartnerUserNote: UpdatePartnerUserNoteMutation,
       updatePartnerLocation: UpdatePartnerLocationMutation,
       updatePartnerProfileImage: UpdatePartnerProfileImageMutation,

@@ -1,5 +1,6 @@
 import {
   GraphQLBoolean,
+  GraphQLEnumType,
   GraphQLList,
   GraphQLNonNull,
   GraphQLObjectType,
@@ -19,6 +20,30 @@ import { ArtnetArtworkType } from "./artnetArtwork"
 import { ArtnetPushSkippedField } from "./artnetPushSkip"
 import { S3LocationInputType } from "../artwork/updateArtworkMutation"
 
+const ArtnetSyncFieldType = new GraphQLEnumType({
+  name: "ArtnetSyncField",
+  description:
+    "An inventory field to push to Artnet, named for what the gallery edited.",
+  values: {
+    TITLE: { value: "title" },
+    ARTIST: { value: "artist" },
+    DIMENSIONS: { value: "dimensions" },
+    YEAR: { value: "year" },
+    DESCRIPTION: { value: "description" },
+    MEDIUM: {
+      value: "medium",
+      description: "Artnet's mediums and its free-text materials.",
+    },
+    PRICE: { value: "price" },
+    AVAILABILITY: { value: "availability" },
+    EDITIONS: {
+      value: "editions",
+      description:
+        "The edition set itself (added, removed, dimensions). Each edition keeps the price and status on its Artnet row.",
+    },
+  },
+})
+
 interface UpdateArtnetArtworkMutationInputProps {
   id: string
   published?: boolean
@@ -28,6 +53,8 @@ interface UpdateArtnetArtworkMutationInputProps {
   materials?: string
   priceFromMinor?: number
   priceToMinor?: number | null
+  syncFields?: string[]
+  editionSetIDs?: string[]
   syncOn?: boolean
   syncCore?: boolean
   syncImages?: boolean
@@ -72,7 +99,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
 >({
   name: "UpdateArtnetArtworkMutation",
   description:
-    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `priceFromMinor`, `priceToMinor`, `syncOn`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
+    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
   inputFields: {
     id: {
       type: new GraphQLNonNull(GraphQLString),
@@ -112,15 +139,25 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       description:
         "Ceiling of Artnet's price range, in minor units. With sync off the floor is Artnet's own price when it's in the artwork's currency, otherwise the catalog price, and there must be one. Pass null to clear it; omit to leave it unchanged.",
     },
+    syncFields: {
+      type: new GraphQLList(new GraphQLNonNull(ArtnetSyncFieldType)),
+      description:
+        "Inventory fields to push to Artnet, so that only what an inventory edit changed is overwritten there. Set to the field that was edited when the edit came from an inventory row rather than the Artnet row.",
+    },
+    editionSetIDs: {
+      type: new GraphQLList(new GraphQLNonNull(GraphQLString)),
+      description:
+        "Edition set IDs that a price or availability in `syncFields` applies to. Only those editions take the inventory value; the others, and the artwork's own price and status, stay as Artnet has them. Omit to apply to all.",
+    },
     syncOn: {
       type: GraphQLBoolean,
       description:
-        "Also push the artwork-sourced fields (title, artist, dimensions, description, medium, materials, editions), making Gravity the source of truth for them. The artist is resolved to Artnet's own artist record by best match. Also sends price and availability from the catalog. Set when the edit came from an inventory row rather than the Artnet row.",
+        "Shorthand for every field in `syncFields`, making Gravity the source of truth for all of them.",
     },
     syncCore: {
       type: GraphQLBoolean,
       description:
-        "Push only title, artist, dimensions and description, plus the editions for their dimensions. Price, availability, medium and materials stay as Artnet has them. Set after an inventory edit when the partner's Auto-Update is off. Ignored when `syncOn` is set.",
+        "Shorthand for title, artist, dimensions, year, description and editions in `syncFields`. Ignored when `syncOn` is set.",
     },
     syncImages: {
       type: GraphQLBoolean,
@@ -166,6 +203,8 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       materials,
       priceFromMinor,
       priceToMinor,
+      syncFields,
+      editionSetIDs,
       syncOn,
       syncCore,
       syncImages,
@@ -178,6 +217,12 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
   ) => {
     if (!updateArtnetArtworkLoader) {
       throw new Error("You need to be signed in to perform this action")
+    }
+
+    // qs drops an empty array from the request (ljharb/qs#362), and Gravity
+    // reads a missing list as every edition set.
+    if (editionSetIDs?.length === 0) {
+      throw new Error("editionSetIDs can't be empty")
     }
 
     try {
@@ -194,6 +239,8 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
             materials,
             priceFromMinor,
             priceToMinor,
+            syncFields,
+            editionSetIds: editionSetIDs,
             syncOn,
             syncCore,
             syncImages,

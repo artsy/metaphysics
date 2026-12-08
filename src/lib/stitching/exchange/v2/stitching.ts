@@ -17,7 +17,11 @@ import {
   buyerActivityFromRest,
   canServeBuyerActivityFromRest,
   canServeOrderConnectionFromRest,
+  myOrdersFromRest,
+  orderByIdFromRest,
   orderConnectionFromRest,
+  rootBuyerActivityFromRest,
+  sellerOrdersFromRest,
 } from "./restReads"
 import {
   canServeMutationFromRest,
@@ -261,7 +265,9 @@ export const exchangeStitchingEnvironment = ({
         fieldName,
         {
           resolve: (_source, args, context, info) => {
-            if (canServeMutationFromRest(fieldName, context, info)) {
+            if (
+              canServeMutationFromRest(fieldName, context, info, args.input)
+            ) {
               return mutationFromRest(fieldName, args.input, context)
             }
 
@@ -445,7 +451,7 @@ export const exchangeStitchingEnvironment = ({
       Conversation: {
         orderConnection: {
           selectionSet: `{ internalID }`,
-          resolve: (
+          resolve: async (
             { internalID: conversationId },
             {
               sellerId,
@@ -475,9 +481,22 @@ export const exchangeStitchingEnvironment = ({
               return orderConnectionFromRest({
                 args: requestArgs,
                 context,
-                conversationId,
                 info,
+                params: { impulse_conversation_id: conversationId },
               })
+            }
+
+            if (sellerId) {
+              const fromRest = await sellerOrdersFromRest(
+                {
+                  ...requestArgs,
+                  impulseConversationId: conversationId,
+                  sellerId,
+                },
+                context,
+                info
+              )
+              if (fromRest) return fromRest
             }
 
             const viewerKey = sellerId
@@ -644,22 +663,25 @@ export const exchangeStitchingEnvironment = ({
       Me: {
         orders: {
           selectionSet: `{ __typename }`,
-          resolve: async (_source, args, context, info) => {
-            return await delegateToSchema({
+          resolve: async (_source, args, context, info) =>
+            (await myOrdersFromRest(args, context, info)) ??
+            delegateToSchema({
               schema: exchangeSchema,
               operation: OperationTypeNode.QUERY,
               fieldName: "commerceMyOrders",
               args,
               context,
               info,
-            })
-          },
+            }),
         },
       },
       Viewer: {
         commerceOrders: {
           selectionSet: `{ __typename }`,
-          resolve: (_parent, args, context, info) => {
+          resolve: async (_parent, args, context, info) => {
+            const fromRest = await sellerOrdersFromRest(args, context, info)
+            if (fromRest) return fromRest
+
             return delegateToSchema({
               schema: exchangeSchema,
               operation: OperationTypeNode.QUERY,
@@ -671,6 +693,58 @@ export const exchangeStitchingEnvironment = ({
           },
         },
       },
+      Query: config.EXCHANGE_REST_READS
+        ? {
+            commerceBuyerActivity: {
+              resolve: async (_source, args, context, info) =>
+                (await rootBuyerActivityFromRest(args, context)) ??
+                delegateToSchema({
+                  schema: exchangeSchema,
+                  operation: OperationTypeNode.QUERY,
+                  fieldName: "commerceBuyerActivity",
+                  args,
+                  context,
+                  info,
+                }),
+            },
+            commerceOrders: {
+              resolve: async (_source, args, context, info) =>
+                (await sellerOrdersFromRest(args, context, info)) ??
+                delegateToSchema({
+                  schema: exchangeSchema,
+                  operation: OperationTypeNode.QUERY,
+                  fieldName: "commerceOrders",
+                  args,
+                  context,
+                  info,
+                }),
+            },
+            commerceOrder: {
+              resolve: async (_source, args, context, info) =>
+                (await orderByIdFromRest(args, context, info)) ??
+                delegateToSchema({
+                  schema: exchangeSchema,
+                  operation: OperationTypeNode.QUERY,
+                  fieldName: "commerceOrder",
+                  args,
+                  context,
+                  info,
+                }),
+            },
+            commerceMyOrders: {
+              resolve: async (_source, args, context, info) =>
+                (await myOrdersFromRest(args, context, info)) ??
+                delegateToSchema({
+                  schema: exchangeSchema,
+                  operation: OperationTypeNode.QUERY,
+                  fieldName: "commerceMyOrders",
+                  args,
+                  context,
+                  info,
+                }),
+            },
+          }
+        : {},
       Mutation: {
         ...(config.EXCHANGE_REST_WRITES ? restMutationResolvers : {}),
         createInquiryOrder: {

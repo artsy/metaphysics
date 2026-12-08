@@ -115,6 +115,12 @@ describe("QuickLinks", () => {
         "internalID": "home-view-section-quick-links",
         "navigationPills": [
           {
+            "href": "/art-assistant",
+            "icon": "SparklesMessageIcon",
+            "ownerType": "artAssistant",
+            "title": "Art Assistant",
+          },
+          {
             "href": "/infinite-discovery",
             "icon": "ImageSetIcon",
             "ownerType": "infiniteDiscovery",
@@ -125,12 +131,6 @@ describe("QuickLinks", () => {
             "icon": "GavelIcon",
             "ownerType": "auctions",
             "title": "Auctions",
-          },
-          {
-            "href": "/art-assistant",
-            "icon": "SparklesMessageIcon",
-            "ownerType": "artAssistant",
-            "title": "Art Assistant",
           },
           {
             "href": "/collection/new-this-week",
@@ -243,13 +243,15 @@ describe("QuickLinks", () => {
   })
 
   describe("The art assistant pill", () => {
-    it("appears directly after Auctions", async () => {
+    it("appears before Discover Daily", async () => {
       const { homeView } = await runAuthenticatedQuery(query, {})
 
       const titles = homeView.section.navigationPills.map((pill) => pill.title)
-      const auctionsIndex = titles.indexOf("Auctions")
+      const artAssistantIndex = titles.indexOf("Art Assistant")
+      const discoverDailyIndex = titles.indexOf("Discover Daily")
 
-      expect(titles[auctionsIndex + 1]).toEqual("Art Assistant")
+      expect(artAssistantIndex).toBeGreaterThanOrEqual(0)
+      expect(artAssistantIndex).toBeLessThan(discoverDailyIndex)
     })
 
     it("links to the art assistant with the artAssistant owner type", async () => {

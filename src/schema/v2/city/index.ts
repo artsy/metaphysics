@@ -168,6 +168,7 @@ export const CityType = new GraphQLObjectType<TCity, ResolverContext>({
             max_distance: LOCAL_DISCOVERY_RADIUS_KM,
             sort: args.sort,
             status: args.status,
+            has_listing: true,
           }),
       },
       cityArticles: CityArticlesField,

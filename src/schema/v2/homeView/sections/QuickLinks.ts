@@ -76,6 +76,13 @@ function getDisplayableQuickLinks(context: ResolverContext) {
 
 export const QUICK_LINKS: Array<NavigationPill> = [
   {
+    title: "Art Assistant",
+    href: "/art-assistant",
+    ownerType: OwnerType.artAssistant,
+    icon: "SparklesMessageIcon",
+    minimumEigenVersion: { major: 9, minor: 18, patch: 0 }, // Art Assistant shipped in 9.18.0; older icon-less builds degrade to text
+  },
+  {
     title: "Discover Daily",
     href: "/infinite-discovery",
     ownerType: OwnerType.infiniteDiscovery,
@@ -91,13 +98,6 @@ export const QUICK_LINKS: Array<NavigationPill> = [
   /*
    * see below for optional Your Bids link inserted here
    */
-  {
-    title: "Art Assistant",
-    href: "/art-assistant",
-    ownerType: OwnerType.artAssistant,
-    icon: "SparklesMessageIcon",
-    minimumEigenVersion: { major: 9, minor: 18, patch: 0 }, // Art Assistant shipped in 9.18.0; older icon-less builds degrade to text
-  },
   {
     title: "New This Week",
     href: "/collection/new-this-week",

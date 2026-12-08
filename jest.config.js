@@ -2,6 +2,7 @@ module.exports = {
   cacheDirectory: ".cache/jest",
   moduleFileExtensions: ["js", "jsx", "json", "ts", "tsx", "mjs"],
   setupFilesAfterEnv: ["jest-extended", "<rootDir>/src/test/helper.js"],
+  testEnvironment: "<rootDir>/src/test/sharedSchemaEnvironment.js",
   testRegex: "(.test)\\.(js|ts)$",
   testPathIgnorePatterns: [
     "/node_modules/",

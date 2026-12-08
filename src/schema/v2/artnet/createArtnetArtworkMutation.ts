@@ -56,7 +56,7 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
 >({
   name: "CreateArtnetArtworkMutation",
   description:
-    "Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet artist itself and refuses a create it cannot match, so correcting the artist in Gravity is what makes a retry succeed. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
+    "Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet artist itself. When it cannot resolve one, because Artnet has no match or because the artwork has several artists, the artwork is created unattributed and unpublished, and the reason is reported in `skipped`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
   inputFields: {
     artworkID: {
       type: new GraphQLNonNull(GraphQLString),

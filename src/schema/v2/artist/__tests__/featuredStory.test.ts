@@ -108,7 +108,25 @@ describe("Artist featuredStory", () => {
     expect(mockIsFeatureFlagEnabled).not.toHaveBeenCalled()
   })
 
-  it("returns null when there is no Featured Partner", async () => {
+  it("falls back to the partner artist with the most published works when none is featured", async () => {
+    partnerArtistsForArtistLoader
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "pa-top" }])
+
+    const data = await runQuery(query, context)
+
+    expect(data.artist.featuredStory.internalID).toBe("story-1")
+    expect(partnerArtistsForArtistLoader).toHaveBeenNthCalledWith(
+      2,
+      "heidi-lau",
+      { size: 1, sort: "-published_artworks_count" }
+    )
+    expect(artistStoriesLoader).toHaveBeenCalledWith({
+      partner_artist_id: "pa-top",
+    })
+  })
+
+  it("returns null when the artist has no partner artists", async () => {
     partnerArtistsForArtistLoader.mockResolvedValue([])
 
     const data = await runQuery(query, context)
@@ -123,6 +141,7 @@ describe("Artist featuredStory", () => {
     const data = await runQuery(query, context)
 
     expect(data.artist.featuredStory).toBeNull()
+    expect(partnerArtistsForArtistLoader).toHaveBeenCalledTimes(1)
   })
 
   it("returns the story with null fields when its row is empty", async () => {

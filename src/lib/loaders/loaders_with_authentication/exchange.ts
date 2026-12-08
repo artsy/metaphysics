@@ -160,9 +160,13 @@ export const exchangeLoaders = (accessToken, opts) => {
   )
 
   const partnerOrdersLoader = exchangeLoader(
-    (partnerId) => `partners/${partnerId}/orders`,
+    (partnerId: string) => `partners/${encodeURIComponent(partnerId)}/orders`,
     {},
     { headers: true }
+  )
+
+  const buyerActivityLoader = exchangeLoader(
+    (buyerId: string) => `buyers/${encodeURIComponent(buyerId)}/activity`
   )
 
   const partnerBuyerActivityLoader = exchangeLoader<
@@ -170,7 +174,9 @@ export const exchangeLoaders = (accessToken, opts) => {
     { partnerId: string; buyerId: string }
   >(
     ({ partnerId, buyerId }) =>
-      `partners/${partnerId}/buyers/${buyerId}/activity`
+      `partners/${encodeURIComponent(partnerId)}/buyers/${encodeURIComponent(
+        buyerId
+      )}/activity`
   )
 
   // Offer-keyed buyer actions (counter, submit, accept, reject), like the
@@ -181,6 +187,21 @@ export const exchangeLoaders = (accessToken, opts) => {
   >(
     ({ offerId, action }) =>
       `buyer/offers/${encodeURIComponent(offerId)}/${action}`,
+    {},
+    {
+      method: "POST",
+      // Same client headers as the Exchange GraphQL link
+      forwardRequestIDs: true,
+    }
+  )
+
+  // Order-keyed buyer actions (fix_failed_payment)
+  const buyerOrderActionLoader = exchangeLoader<
+    any,
+    { orderId: string; action: string }
+  >(
+    ({ orderId, action }) =>
+      `buyer/orders/${encodeURIComponent(orderId)}/${action}`,
     {},
     {
       method: "POST",
@@ -217,13 +238,23 @@ export const exchangeLoaders = (accessToken, opts) => {
     }
   )
 
+  const sellerOrderLoader = exchangeLoader(
+    (orderId: string) => `seller/orders/${encodeURIComponent(orderId)}`
+  )
+
   const partnerOrderLoader = exchangeLoader<
     any,
     { partnerId: string; orderId: string }
-  >(({ partnerId, orderId }) => `partners/${partnerId}/orders/${orderId}`)
+  >(
+    ({ partnerId, orderId }) =>
+      `partners/${encodeURIComponent(partnerId)}/orders/${encodeURIComponent(
+        orderId
+      )}`
+  )
 
   return {
     buyerOfferActionLoader,
+    buyerOrderActionLoader,
     exchangeTokenLoader,
     meOrderBankAccountBalanceCheckLoader,
     meOrderCreateLoader,
@@ -242,10 +273,12 @@ export const exchangeLoaders = (accessToken, opts) => {
     meOfferRejectLoader,
     meOfferSubmitLoader,
     stripeConfirmationTokenLoader,
+    buyerActivityLoader,
     partnerBuyerActivityLoader,
     partnerOrdersLoader,
     partnerOrderLoader,
     sellerOfferActionLoader,
     sellerOrderActionLoader,
+    sellerOrderLoader,
   }
 }

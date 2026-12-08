@@ -15,14 +15,29 @@ import {
  * for how orders are mapped and when a query stays on Exchange GraphQL.
  */
 
+type OrderListLoader = (
+  params: Record<string, unknown>
+) => Promise<{ body: RestRecord[]; headers: Record<string, string> }>
+
 type RestContext = {
-  meOrdersLoader?: (
-    params: Record<string, unknown>
-  ) => Promise<{ body: RestRecord[]; headers: Record<string, string> }>
+  buyerActivityLoader?: (
+    buyerId: string,
+    params?: Record<string, unknown>
+  ) => Promise<{ total_purchases: number }>
+  meOrderLoader?: (
+    id: string,
+    params?: Record<string, unknown>
+  ) => Promise<RestRecord>
+  meOrdersLoader?: OrderListLoader
   partnerBuyerActivityLoader?: (key: {
     buyerId: string
     partnerId: string
   }) => Promise<{ total_purchases: number }>
+  partnerOrdersLoader?: (
+    partnerId: string,
+    params: Record<string, unknown>
+  ) => ReturnType<OrderListLoader>
+  sellerOrderLoader?: (id: string) => Promise<RestRecord>
 }
 
 // `me/orders` with `details=true`, and `history=true` /
@@ -53,13 +68,31 @@ const selectsOrderField = (selected: Set<string>, field: string) =>
 type OrderConnectionArgs = {
   after?: string
   before?: string
+  buyerId?: string
+  buyerType?: string
+  filters?: string[]
   first?: number
   last?: number
+  mode?: string
   participantType?: string
   sellerId?: string
+  sellerType?: string
+  sort?: string
   state?: string
   states?: string[]
 }
+
+const DEFAULT_SORT = "STATE_UPDATED_AT_DESC"
+const REST_SORTS = new Set([
+  "STATE_EXPIRES_AT_ASC",
+  "STATE_EXPIRES_AT_DESC",
+  "STATE_UPDATED_AT_ASC",
+  "STATE_UPDATED_AT_DESC",
+])
+const reverseSort = (sort: string) =>
+  sort.endsWith("_ASC")
+    ? sort.replace(/_ASC$/, "_DESC")
+    : sort.replace(/_DESC$/, "_ASC")
 
 /**
  * Seller views, cursor pagination, invalid arg combinations and selections of
@@ -82,24 +115,32 @@ export const canServeOrderConnectionFromRest = (
 export const orderConnectionFromRest = async ({
   args,
   context,
-  conversationId,
+  fields = READ_FIELDS,
   info,
+  load = context.meOrdersLoader!,
+  offset = 0,
+  params,
 }: {
   args: OrderConnectionArgs
   context: RestContext
-  conversationId: string
+  fields?: typeof READ_FIELDS
   info: GraphQLResolveInfo
+  load?: OrderListLoader
+  // Orders skipped by an `after` cursor, a multiple of the page size
+  offset?: number
+  params: Record<string, unknown>
 }) => {
   const { first, last } = args
   const isLast = typeof last === "number" && typeof first !== "number"
   const requested = isLast ? last : first ?? EXCHANGE_MAX_PAGE_SIZE
   const size = Math.max(0, Math.min(requested, EXCHANGE_MAX_PAGE_SIZE))
   const states = args.states ?? (args.state ? [args.state] : undefined)
-  const selected = selectedRestFields(info, READ_FIELDS) ?? new Set<string>()
+  const sort = args.sort ?? DEFAULT_SORT
+  const selected = selectedRestFields(info, fields) ?? new Set<string>()
 
   let response
   try {
-    response = await context.meOrdersLoader!({
+    response = await load({
       // Opt-in order fields: `display_state`, line item
       // `selected_shipping_quote`…
       details: true,
@@ -107,11 +148,11 @@ export const orderConnectionFromRest = async ({
       ...(selectsOrderField(selected, "requireIdentityVerification")
         ? { identity_verification: true }
         : {}),
-      impulse_conversation_id: conversationId,
-      page: 1,
+      ...params,
+      page: size > 0 ? offset / size + 1 : 1,
       // `last: n` is the first n in the reverse order, reversed back below
       size,
-      sort: isLast ? "STATE_UPDATED_AT_ASC" : "STATE_UPDATED_AT_DESC",
+      sort: isLast ? reverseSort(sort) : sort,
       ...(states?.length ? { state: states.join(",") } : {}),
     })
   } catch (error) {
@@ -122,19 +163,184 @@ export const orderConnectionFromRest = async ({
   const totalCount = parseInt(response.headers?.["x-total-count"] ?? "0", 10)
   const body = (response.body ?? []).filter(Boolean)
   const orders = size === 0 ? [] : isLast ? [...body].reverse() : body
-  const hasMore = totalCount > orders.length
+  const hasMore = totalCount > offset + orders.length
 
   return {
     ...connection(orders.map(orderFromRest), {
       // 1-based position of the first returned order in the full list
-      startPosition: isLast ? Math.max(totalCount - orders.length, 0) + 1 : 1,
+      startPosition: isLast
+        ? Math.max(totalCount - orders.length, 0) + 1
+        : offset + 1,
       hasNextPage: !isLast && hasMore,
-      hasPreviousPage: isLast && hasMore,
+      hasPreviousPage: isLast ? hasMore : offset > 0,
     }),
     pageCursors: null,
     totalCount,
     totalPages: size > 0 ? computeTotalPages(totalCount, size, null) : 0,
   }
+}
+
+/**
+ * `commerceMyOrders` / `Me.orders`. Only Force's payment failure banner uses
+ * them, so states, mode, seller, cursors and sorts REST lacks stay on GraphQL.
+ */
+export const myOrdersFromRest = (
+  args: OrderConnectionArgs,
+  context: RestContext,
+  info: GraphQLResolveInfo
+) => {
+  const filters = args.filters ?? []
+  const canServe =
+    config.EXCHANGE_REST_READS &&
+    Boolean(context.meOrdersLoader) &&
+    !args.after &&
+    !args.before &&
+    !args.mode &&
+    !args.sellerId &&
+    !args.states &&
+    filters.every((filter) => filter === "PAYMENT_FAILED") &&
+    (!args.sort || REST_SORTS.has(args.sort)) &&
+    selectedRestFields(info, READ_FIELDS) !== null
+  if (!canServe) return undefined
+
+  return orderConnectionFromRest({
+    args,
+    context,
+    info,
+    params: filters.length ? { payment_failed: true } : {},
+  })
+}
+
+// `partners/:id/orders` only returns these states
+const PARTNER_VISIBLE_STATES = new Set([
+  "APPROVED",
+  "CANCELED",
+  "FULFILLED",
+  "PROCESSING_APPROVAL",
+  "REFUNDED",
+  "SUBMITTED",
+])
+
+const SELLER_LIST_FIELDS = {
+  ...restFieldsFor({
+    details: true,
+    history: false,
+    identityVerification: true,
+    party: "seller",
+  }),
+  CommerceOrderConnectionWithTotalCount:
+    READ_FIELDS.CommerceOrderConnectionWithTotalCount,
+  CommerceOrderEdge: READ_FIELDS.CommerceOrderEdge,
+}
+
+// Exchange cursors are base64 positions; undefined when it isn't one
+const cursorOffset = (cursor?: string) => {
+  if (!cursor) return 0
+  const position = Buffer.from(cursor, "base64").toString()
+  return /^\d+$/.test(position) ? parseInt(position, 10) : undefined
+}
+
+/**
+ * `commerceOrders` for a seller from `partners/:id/orders`. Partners only see
+ * partner-visible states, so pending, abandoned and in-review orders are
+ * dropped even when no states are passed. REST pages by number, so cursors
+ * off a page boundary stay on GraphQL, as do buyer filters and sorts REST
+ * lacks.
+ */
+export const sellerOrdersFromRest = (
+  args: OrderConnectionArgs & { impulseConversationId?: string },
+  context: RestContext,
+  info: GraphQLResolveInfo
+) => {
+  const { sellerId } = args
+  const states = args.states ?? (args.state ? [args.state] : [])
+  const offset = cursorOffset(args.after)
+  const size = Math.min(
+    args.first ?? EXCHANGE_MAX_PAGE_SIZE,
+    EXCHANGE_MAX_PAGE_SIZE
+  )
+
+  const canServe =
+    config.EXCHANGE_REST_READS &&
+    Boolean(context.partnerOrdersLoader) &&
+    Boolean(sellerId) &&
+    !args.before &&
+    !args.buyerId &&
+    !args.buyerType &&
+    !args.mode &&
+    !args.sellerType &&
+    !(args.state && args.states) &&
+    // GraphQL only hides canceled orders that failed review for `states`
+    args.state !== "CANCELED" &&
+    states.every((state) => PARTNER_VISIBLE_STATES.has(state)) &&
+    (!args.sort || REST_SORTS.has(args.sort)) &&
+    offset !== undefined &&
+    (offset === 0 ||
+      (typeof args.last !== "number" && size > 0 && offset % size === 0)) &&
+    selectedRestFields(info, SELLER_LIST_FIELDS) !== null
+  if (!canServe) return undefined
+
+  return orderConnectionFromRest({
+    args,
+    context,
+    fields: SELLER_LIST_FIELDS,
+    info,
+    load: (params) => context.partnerOrdersLoader!(sellerId!, params),
+    offset,
+    params: args.impulseConversationId
+      ? { impulse_conversation_id: args.impulseConversationId }
+      : {},
+  })
+}
+
+const SELLER_ORDER_FIELDS = restFieldsFor({
+  details: true,
+  history: false,
+  party: "seller",
+})
+
+const BUYER_ORDER_FIELDS = restFieldsFor({
+  details: true,
+  history: false,
+  identityVerification: true,
+  party: "buyer",
+})
+
+const nullIfNotFound = (error) => {
+  if (error?.statusCode === 404) return null
+  throw error
+}
+
+// Tries the seller route, then the buyer's. Undefined stays on Exchange
+// GraphQL (lookups by code, unmapped fields, admins, not found).
+export const orderByIdFromRest = async (
+  args: { code?: string; id?: string },
+  context: RestContext,
+  info: GraphQLResolveInfo
+) => {
+  if (!config.EXCHANGE_REST_READS || !args.id || args.code) return undefined
+
+  if (
+    context.sellerOrderLoader &&
+    selectedRestFields(info, SELLER_ORDER_FIELDS)
+  ) {
+    const order = await context.sellerOrderLoader(args.id).catch(nullIfNotFound)
+    if (order) return orderFromRest(order)
+  }
+
+  const buyerSelected =
+    context.meOrderLoader && selectedRestFields(info, BUYER_ORDER_FIELDS)
+  if (buyerSelected) {
+    const order = await context.meOrderLoader!(args.id, {
+      details: true,
+      ...(selectsOrderField(buyerSelected, "requireIdentityVerification")
+        ? { identity_verification: true }
+        : {}),
+    }).catch(nullIfNotFound)
+    if (order) return orderFromRest(order)
+  }
+
+  return undefined
 }
 
 export const canServeBuyerActivityFromRest = (
@@ -158,4 +364,23 @@ export const buyerActivityFromRest = async (
     partnerId: parent.partnerId,
   })
   return { totalPurchases: total_purchases }
+}
+
+/**
+ * Root `commerceBuyerActivity` from `buyers/:id/activity`, which has the same
+ * access rules. Undefined stays on Exchange GraphQL, e.g. when REST 404s.
+ */
+export const rootBuyerActivityFromRest = async (
+  args: { buyerId: string; sellerId?: string },
+  context: RestContext
+) => {
+  if (!config.EXCHANGE_REST_READS || !context.buyerActivityLoader) return
+
+  const activity = await context
+    .buyerActivityLoader(
+      args.buyerId,
+      args.sellerId ? { seller_id: args.sellerId } : {}
+    )
+    .catch(nullIfNotFound)
+  return activity ? { totalPurchases: activity.total_purchases } : undefined
 }

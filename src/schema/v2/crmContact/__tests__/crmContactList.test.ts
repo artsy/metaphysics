@@ -1,4 +1,4 @@
-import { runAuthenticatedQuery } from "schema/v2/test/utils"
+import { runAuthenticatedQuery, runQuery } from "schema/v2/test/utils"
 import { HTTPError } from "lib/HTTPError"
 
 const gravityList = {
@@ -323,4 +323,106 @@ describe("CRM contact list mutations", () => {
       })
     }
   )
+
+  describe("batch add and remove", () => {
+    const gravityJob = { job_id: "job-1", total: 2 }
+
+    it.each([
+      ["addCRMContactsToList", "addCrmContactsToListLoader"],
+      ["removeCRMContactsFromList", "removeCrmContactsFromListLoader"],
+    ])("%s queues a job", async (field, loader) => {
+      const typeName = field.charAt(0).toUpperCase() + field.slice(1)
+      const context = { [loader]: jest.fn().mockResolvedValue(gravityJob) }
+
+      const result = await runAuthenticatedQuery(
+        `mutation {
+          ${field}(input: { id: "list-1", contactIDs: ["c-1", "c-2"] }) {
+            batchJobOrError {
+              __typename
+              ... on ${typeName}Success { batchJob { jobID totalCount } }
+            }
+          }
+        }`,
+        context
+      )
+
+      expect(context[loader]).toHaveBeenCalledWith("list-1", {
+        ids: ["c-1", "c-2"],
+      })
+      expect(result[field].batchJobOrError).toEqual({
+        __typename: `${typeName}Success`,
+        batchJob: { jobID: "job-1", totalCount: 2 },
+      })
+    })
+
+    it.each([
+      ["addCRMContactsToList", "addCrmContactsToListLoader"],
+      ["removeCRMContactsFromList", "removeCrmContactsFromListLoader"],
+    ])("%s rejects more than 1000 contacts", async (field, loader) => {
+      const context = { [loader]: jest.fn() }
+      const ids = Array.from({ length: 1001 }, (_, i) => `"c-${i}"`).join(",")
+
+      await expect(
+        runAuthenticatedQuery(
+          `mutation {
+            ${field}(input: { id: "list-1", contactIDs: [${ids}] }) {
+              batchJobOrError { __typename }
+            }
+          }`,
+          context
+        )
+      ).rejects.toThrow("cannot have more than 1000")
+      expect(context[loader]).not.toHaveBeenCalled()
+    })
+
+    it.each([["addCRMContactsToList"], ["removeCRMContactsFromList"]])(
+      "%s requires a signed in user",
+      async (field) => {
+        await expect(
+          runQuery(
+            `mutation {
+              ${field}(input: { id: "list-1", contactIDs: ["c-1"] }) {
+                batchJobOrError { __typename }
+              }
+            }`,
+            {}
+          )
+        ).rejects.toThrow("signed in")
+      }
+    )
+
+    it.each([
+      ["addCRMContactsToList", "addCrmContactsToListLoader"],
+      ["removeCRMContactsFromList", "removeCrmContactsFromListLoader"],
+    ])(
+      "%s returns a failure when Gravity rejects it",
+      async (field, loader) => {
+        const typeName = field.charAt(0).toUpperCase() + field.slice(1)
+        const context = {
+          [loader]: jest.fn().mockRejectedValue(
+            new HTTPError("Gravity error", 400, {
+              type: "param_error",
+            } as any)
+          ),
+        }
+
+        const result = await runAuthenticatedQuery(
+          `mutation {
+          ${field}(input: { id: "list-1", contactIDs: ["c-1"] }) {
+            batchJobOrError {
+              __typename
+              ... on ${typeName}Failure { mutationError { statusCode } }
+            }
+          }
+        }`,
+          context
+        )
+
+        expect(result[field].batchJobOrError).toEqual({
+          __typename: `${typeName}Failure`,
+          mutationError: { statusCode: 400 },
+        })
+      }
+    )
+  })
 })
