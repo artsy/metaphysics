@@ -29,6 +29,7 @@ export interface ArtnetArtworkGravityResponse {
   materials: string | null
   // Absent from a Gravity that predates the setting, so it is read with a default.
   exclude_from_all_artworks?: boolean
+  description?: string | null
   availability: string | null
   price_currency: string | null
   price_from_minor: number | null
@@ -93,6 +94,12 @@ export const ArtnetArtworkType = new GraphQLObjectType<
         "Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. It still shows under any exhibition or art fair it is assigned to.",
       resolve: ({ exclude_from_all_artworks }) =>
         exclude_from_all_artworks ?? false,
+    },
+    description: {
+      type: GraphQLString,
+      description:
+        "Artnet's own description of the artwork, which can differ from the inventory description.",
+      resolve: ({ description }) => description,
     },
     availability: {
       type: GraphQLString,
