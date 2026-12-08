@@ -105,6 +105,11 @@ const contactFields = {
     description:
       "ISO 4217 code, e.g. USD. Required when a budget bound is set.",
   },
+  consentedAt: {
+    type: GraphQLString,
+    description:
+      "ISO 8601 time the contact gave GDPR marketing consent. Null clears it. Must not be in the future.",
+  },
   assignedToUserID: {
     type: GraphQLString,
     description: "Must be a user who belongs to the contact's partner",
@@ -128,6 +133,7 @@ const toGravityContactParams = (input: any) => ({
   budget_min: input.budgetMin,
   budget_max: input.budgetMax,
   budget_currency: input.budgetCurrency,
+  consented_at: input.consentedAt,
   assigned_to_user_id: input.assignedToUserID,
 })
 

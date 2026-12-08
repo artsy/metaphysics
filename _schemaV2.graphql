@@ -8727,6 +8727,18 @@ type CRMContact {
   """
   categories: [String!]
   company: String
+
+  """
+  When the contact gave GDPR marketing consent. Null means no consent on record.
+  """
+  consentedAt(
+    format: String
+
+    """
+    A tz database time zone, otherwise falls back to "X-TIMEZONE" header. See http://www.iana.org/time-zones, https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+    """
+    timezone: String
+  ): String
   contactType: CRMContactType
   createdAt(
     format: String
@@ -14661,6 +14673,11 @@ input CreateCRMContactInput {
   categories: [String!]
   clientMutationId: String
   company: String
+
+  """
+  ISO 8601 time the contact gave GDPR marketing consent. Null clears it. Must not be in the future.
+  """
+  consentedAt: String
   contactType: CRMContactType!
 
   """
@@ -42807,6 +42824,11 @@ input UpdateCRMContactInput {
   categories: [String!]
   clientMutationId: String
   company: String
+
+  """
+  ISO 8601 time the contact gave GDPR marketing consent. Null clears it. Must not be in the future.
+  """
+  consentedAt: String
   contactType: CRMContactType
 
   """
