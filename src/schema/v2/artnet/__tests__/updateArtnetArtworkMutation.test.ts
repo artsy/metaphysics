@@ -189,6 +189,40 @@ describe("updateArtnetArtwork mutation", () => {
     })
   })
 
+  it("passes description through and returns Artnet's own", async () => {
+    const query = `
+      mutation {
+        updateArtnetArtwork(
+          input: { id: "artnet-artwork-1", description: "Artnet's own text." }
+        ) {
+          artnetArtworkOrError {
+            ... on UpdateArtnetArtworkSuccess {
+              artnetArtwork {
+                description
+              }
+            }
+          }
+        }
+      }
+    `
+
+    const updateArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+      description: "Artnet's own text.",
+    })
+
+    const result = await runAuthenticatedQuery(query, {
+      updateArtnetArtworkLoader,
+    })
+
+    expect(updateArtnetArtworkLoader).toHaveBeenCalledWith("artnet-artwork-1", {
+      description: "Artnet's own text.",
+    })
+    expect(
+      result.updateArtnetArtwork.artnetArtworkOrError.artnetArtwork.description
+    ).toEqual("Artnet's own text.")
+  })
+
   it("sends price_to_minor as null to clear it", async () => {
     const query = `
       mutation {
@@ -540,5 +574,67 @@ describe("updateArtnetArtwork mutation", () => {
         ],
       }
     )
+  })
+
+  describe("excludeFromAllArtworks", () => {
+    const buildQuery = (value?: boolean) => `
+      mutation {
+        updateArtnetArtwork(
+          input: {
+            id: "artnet-artwork-1"
+            ${
+              value === undefined
+                ? "published: true"
+                : `excludeFromAllArtworks: ${value}`
+            }
+          }
+        ) {
+          artnetArtworkOrError {
+            ... on UpdateArtnetArtworkSuccess {
+              artnetArtwork {
+                excludeFromAllArtworks
+              }
+            }
+          }
+        }
+      }
+    `
+
+    it.each([true, false])("passes %s through to Gravity", async (value) => {
+      const updateArtnetArtworkLoader = jest.fn().mockResolvedValue({
+        id: "artnet-artwork-1",
+        exclude_from_all_artworks: value,
+      })
+
+      const data = await runAuthenticatedQuery(buildQuery(value), {
+        updateArtnetArtworkLoader,
+      })
+
+      expect(updateArtnetArtworkLoader).toHaveBeenCalledWith(
+        "artnet-artwork-1",
+        { exclude_from_all_artworks: value }
+      )
+      expect(
+        data.updateArtnetArtwork.artnetArtworkOrError.artnetArtwork
+      ).toEqual({ excludeFromAllArtworks: value })
+    })
+
+    it("sends nothing when it is omitted", async () => {
+      const updateArtnetArtworkLoader = jest
+        .fn()
+        .mockResolvedValue({ id: "artnet-artwork-1" })
+
+      const data = await runAuthenticatedQuery(buildQuery(), {
+        updateArtnetArtworkLoader,
+      })
+
+      expect(updateArtnetArtworkLoader).toHaveBeenCalledWith(
+        "artnet-artwork-1",
+        { published: true }
+      )
+      expect(
+        data.updateArtnetArtwork.artnetArtworkOrError.artnetArtwork
+      ).toEqual({ excludeFromAllArtworks: false })
+    })
   })
 })

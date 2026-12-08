@@ -19,6 +19,7 @@ import { ArtnetPushSkippedField } from "./artnetPushSkip"
 interface CreateArtnetArtworkMutationInputProps {
   artworkID: string
   published?: boolean
+  excludeFromAllArtworks?: boolean
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
@@ -56,7 +57,7 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
 >({
   name: "CreateArtnetArtworkMutation",
   description:
-    "Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet artist itself and refuses a create it cannot match, so correcting the artist in Gravity is what makes a retry succeed. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
+    "Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet artist itself. When it cannot resolve one, because Artnet has no match or because the artwork has several artists, the artwork is created unattributed and unpublished, and the reason is reported in `skipped`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
   inputFields: {
     artworkID: {
       type: new GraphQLNonNull(GraphQLString),
@@ -65,6 +66,11 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
     published: {
       type: GraphQLBoolean,
       description: "Whether Artnet should publish the artwork once created.",
+    },
+    excludeFromAllArtworks: {
+      type: GraphQLBoolean,
+      description:
+        "Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. Omit for the default (not excluded).",
     },
   },
   outputFields: {
@@ -76,7 +82,7 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
     },
   },
   mutateAndGetPayload: async (
-    { artworkID, published },
+    { artworkID, published, excludeFromAllArtworks },
     { createArtnetArtworkLoader }
   ) => {
     if (!createArtnetArtworkLoader) {
@@ -85,7 +91,9 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
 
     try {
       return await createArtnetArtworkLoader(
-        snakeCaseKeys(omitBy({ artworkID, published }, isUndefined))
+        snakeCaseKeys(
+          omitBy({ artworkID, published, excludeFromAllArtworks }, isUndefined)
+        )
       )
     } catch (error) {
       const formatted = formatGravityError(error)
