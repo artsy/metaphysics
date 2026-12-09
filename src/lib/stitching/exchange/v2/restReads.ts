@@ -341,7 +341,11 @@ export const orderByIdFromRest = async (
         ? { identity_verification: true }
         : {}),
     }).catch(nullIfNotFound)
-    if (order) return orderFromRest(order)
+    // Older Exchange deploys leave `my_last_offer` out of `me/orders/:id`
+    const missingMyLastOffer =
+      selectsOrderField(buyerSelected, "myLastOffer") &&
+      !(order && "my_last_offer" in order)
+    if (order && !missingMyLastOffer) return orderFromRest(order)
   }
 
   return undefined

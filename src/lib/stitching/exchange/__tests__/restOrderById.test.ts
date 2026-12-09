@@ -242,6 +242,27 @@ describe("commerceOrder from Exchange REST", () => {
       expect(mockDelegateToExchange).toHaveBeenCalled()
     })
 
+    it("for myLastOffer when me/orders/:id doesn't return it yet", async () => {
+      const context = buildContext({
+        sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
+      })
+
+      await runQuery(
+        orderQuery(`
+          internalID
+          ... on CommerceOfferOrder {
+            myLastOffer {
+              internalID
+            }
+          }
+        `),
+        context
+      )
+
+      expect(context.meOrderLoader).toHaveBeenCalled()
+      expect(mockDelegateToExchange).toHaveBeenCalled()
+    })
+
     it("for lookups by code", async () => {
       const context = buildContext()
 

@@ -77,6 +77,21 @@ describe("commerceBuyerActivity from Exchange REST", () => {
     expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
+  it("throws app token errors other than 404, like a rejected token", async () => {
+    const appBuyerActivityLoader = jest
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error("Forbidden"), { statusCode: 403 })
+      )
+
+    const result = await runQuery(`buyerId: "buyer-id"`, {
+      appBuyerActivityLoader,
+    })
+
+    expect(result.errors?.[0].message).toEqual("Forbidden")
+    expect(mockDelegateToExchange).not.toHaveBeenCalled()
+  })
+
   it("prefers the user's loader", async () => {
     const buyerActivityLoader = jest
       .fn()

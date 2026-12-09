@@ -350,8 +350,8 @@ export const orderFromRest = (order: RestRecord) => {
       )
     ),
     mode,
-    // Only in buyer offer action responses; can be the pending (unsubmitted)
-    // offer, whose `respondsTo` is a submitted offer
+    // Only from single-order buyer routes (`me/orders/:id`, buyer actions); can
+    // be the pending (unsubmitted) offer, whose `respondsTo` is a submitted offer
     myLastOffer: offerFromRest(order.my_last_offer, refs),
     // Newest first, like Exchange GraphQL's `offers`
     offers: ({ fromId, fromType, ...args }: OffersArgs = {}) =>
