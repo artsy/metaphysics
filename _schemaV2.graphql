@@ -14675,7 +14675,7 @@ input CreateCRMContactInput {
   company: String
 
   """
-  ISO 8601 time the contact gave GDPR marketing consent. Null clears it. Must not be in the future.
+  ISO 8601 time the contact gave GDPR marketing consent. Null clears it. Must not be in the future. Once set it cannot be changed, only cleared.
   """
   consentedAt: String
   contactType: CRMContactType!
@@ -42826,7 +42826,7 @@ input UpdateCRMContactInput {
   company: String
 
   """
-  ISO 8601 time the contact gave GDPR marketing consent. Null clears it. Must not be in the future.
+  ISO 8601 time the contact gave GDPR marketing consent. Null clears it. Must not be in the future. Once set it cannot be changed, only cleared.
   """
   consentedAt: String
   contactType: CRMContactType
