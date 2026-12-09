@@ -1,4 +1,4 @@
-import normalize from "schema/v2/image/normalize"
+import { normalize } from "schema/v2/image/normalize"
 import { croppedImageUrl } from "schema/v2/image/cropped"
 
 describe("Image", () => {

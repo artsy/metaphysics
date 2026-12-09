@@ -88,8 +88,6 @@ export function normalize(
   return _normalize(includeAll)(response)
 }
 
-export default normalize
-
 export const normalizeQuality = (quality?: number[]): [number, number] => {
   const [quality1x, quality2x] = quality || DEFAULT_SRCSET_QUALITY
 

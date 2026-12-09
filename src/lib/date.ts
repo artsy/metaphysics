@@ -21,15 +21,6 @@ export function datesAreSameDay(startAt, endAt, timezone) {
 }
 
 /**
- * 5:00pm
- * 5:30pm
- * TODO: Use 24h clock if not Canada (except Québec), Australia, New Zealand, the Philippines, United States.
- */
-export function singleTime(date, timezone) {
-  return moment.tz(date, timezone).format("h:mma z")
-}
-
-/**
  * If within same am/pm:   9:00 – 11:30pm
  * If within across both am/pm:   9:00am – 12:30pm EST
  */
@@ -77,20 +68,6 @@ export function singleDate(date, timezone) {
     return `${thisMoment.format("MMM D, YYYY")}`
   } else {
     return `${thisMoment.format("MMM D")}`
-  }
-}
-
-/**
- * Wed, Apr 24
- * if not this year:   Wed, April 24, 2022
- */
-export function singleDateWithDay(date, timezone) {
-  const thisMoment = moment.tz(date, timezone)
-  const now = moment()
-  if (now.year() !== thisMoment.year()) {
-    return `${thisMoment.format("ddd")}, ${thisMoment.format("MMM D, YYYY")}`
-  } else {
-    return `${thisMoment.format("ddd")}, ${thisMoment.format("MMM D")}`
   }
 }
 

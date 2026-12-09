@@ -57,15 +57,6 @@ export const hasFieldSelection = (
   })
 }
 
-export const hasIntersectionWithSelectionSet = (
-  resolveInfo: GraphQLResolveInfo,
-  fieldNames: string[]
-): boolean => {
-  return hasFieldSelection(resolveInfo, (nodeName) =>
-    fieldNames.includes(nodeName)
-  )
-}
-
 export const includesFieldsOtherThanSelectionSet = (
   resolveInfo: GraphQLResolveInfo,
   fieldNames: string[]

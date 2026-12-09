@@ -1218,11 +1218,3 @@ export function describeAgentToolCall(
     debugSummary: `view_image(image: ${formatDebugValue(handle)})`,
   }
 }
-
-/**
- * Backwards-compatible generic label. New clients should use `activity` so
- * they can own wording and localization without parsing display strings.
- */
-export function summarizeToolCall(input: unknown): string {
-  return describeToolCall(input).summary
-}
