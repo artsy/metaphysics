@@ -9,13 +9,6 @@ export interface LatLng {
   lng: number
 }
 
-/**
- * Represents a geospatial point feature
- */
-export interface Point {
-  coordinates: LatLng
-}
-
 const EARTH_RADIUS_IN_METERS = 6371e3 // https://en.wikipedia.org/wiki/Earth_radius#Mean_radius
 
 /**

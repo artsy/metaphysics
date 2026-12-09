@@ -1,7 +1,6 @@
 import {
   camelCaseKeys,
   convertConnectionArgsToGravityArgs,
-  exclude,
   isExisty,
   isInteger,
   markdownToText,
@@ -14,24 +13,6 @@ import {
   toQueryString,
   unescapeEntities,
 } from "lib/helpers"
-
-describe("exclude", () => {
-  const xs = [
-    { id: "foo", name: "Foo" },
-    { id: "bar", name: "Bar" },
-    { id: "baz", name: "Baz" },
-  ]
-
-  it("excludes objects given a list of values and which property to match against", () => {
-    expect(exclude(["foo", "baz"], "id")(xs)).toEqual([
-      { id: "bar", name: "Bar" },
-    ])
-  })
-
-  it("simply returns the list if invoked without arguments", () => {
-    expect(exclude()(xs)).toEqual(xs)
-  })
-})
 
 describe("toQueryString", () => {
   it("stringifies regular arraies", () => {

@@ -106,5 +106,3 @@ export const ItinerariesConnectionField: GraphQLFieldConfig<
   resolve: (_root, args, context) =>
     resolveItinerariesConnection(args, context),
 }
-
-export default ItinerariesConnectionField

@@ -3,7 +3,6 @@ import {
   GraphQLNonNull,
   GraphQLObjectType,
   GraphQLString,
-  GraphQLFieldConfig,
 } from "graphql"
 import Gene from "./gene"
 import { ResolverContext } from "types/graphql"
@@ -59,9 +58,3 @@ export const GeneFamilyType = new GraphQLObjectType<any, ResolverContext>({
     },
   },
 })
-
-const GeneFamily: GraphQLFieldConfig<void, ResolverContext> = {
-  type: GeneFamilyType,
-}
-
-export default GeneFamily

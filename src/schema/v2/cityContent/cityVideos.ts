@@ -12,5 +12,3 @@ export const CityVideosField: GraphQLFieldConfig<TCity, ResolverContext> = {
     return resolveCityVideoJoins(joins)
   },
 }
-
-export default CityVideosField

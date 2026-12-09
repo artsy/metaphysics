@@ -1,11 +1,6 @@
 import { IDFields } from "./object_identification"
 
-import {
-  GraphQLString,
-  GraphQLObjectType,
-  GraphQLNonNull,
-  GraphQLFieldConfig,
-} from "graphql"
+import { GraphQLString, GraphQLObjectType } from "graphql"
 import { ResolverContext } from "types/graphql"
 
 export const ExternalPartnerType = new GraphQLObjectType<any, ResolverContext>({
@@ -24,19 +19,3 @@ export const ExternalPartnerType = new GraphQLObjectType<any, ResolverContext>({
     }
   },
 })
-
-const ExternalPartner: GraphQLFieldConfig<void, ResolverContext> = {
-  type: ExternalPartnerType,
-  description: "An External Partner not on the platform",
-  args: {
-    id: {
-      type: new GraphQLNonNull(GraphQLString),
-      description: "The ID of the Partner",
-    },
-  },
-  resolve: (_root, { id }, { galaxyGalleryLoader }) => {
-    return galaxyGalleryLoader(id)
-  },
-}
-
-export default ExternalPartner
