@@ -60,10 +60,12 @@ const BUYER_ORDER: RestProfile = {
   party: "buyer",
 }
 
-// Seller routes always return the seller order with details
+// Seller routes always return the seller order with details and
+// `my_last_offer`
 const SELLER_ORDER: RestProfile = {
   details: true,
   history: false,
+  myLastOffer: true,
   party: "seller",
 }
 

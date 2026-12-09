@@ -152,6 +152,7 @@ describe("commerceOrder from Exchange REST", () => {
 
   it("serves the buyer's last offer from me/orders/:id", async () => {
     const context = buildContext({
+      sellerOrderLoader: jest.fn().mockRejectedValue({ statusCode: 404 }),
       meOrderLoader: jest.fn().mockResolvedValue({
         ...restOrder,
         mode: "offer",
@@ -184,7 +185,6 @@ describe("commerceOrder from Exchange REST", () => {
       internalID: "order-id",
       myLastOffer: { internalID: "offer-id", amountCents: 80000 },
     })
-    expect(context.sellerOrderLoader).not.toHaveBeenCalled()
     expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
@@ -276,7 +276,7 @@ describe("commerceOrder from Exchange REST", () => {
     it("for fields REST doesn't map", async () => {
       const context = buildContext()
 
-      await runQuery(orderQuery("internalID commissionRate"), context)
+      await runQuery(orderQuery("internalID orderUpdateState"), context)
 
       expect(context.sellerOrderLoader).not.toHaveBeenCalled()
       expect(context.meOrderLoader).not.toHaveBeenCalled()

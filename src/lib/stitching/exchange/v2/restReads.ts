@@ -91,6 +91,8 @@ const REST_SORTS = new Set([
   "STATE_EXPIRES_AT_DESC",
   "STATE_UPDATED_AT_ASC",
   "STATE_UPDATED_AT_DESC",
+  "UPDATED_AT_ASC",
+  "UPDATED_AT_DESC",
 ])
 const reverseSort = (sort: string) =>
   sort.endsWith("_ASC")
@@ -229,6 +231,7 @@ const SELLER_LIST_FIELDS = {
     details: true,
     history: false,
     identityVerification: true,
+    myLastOffer: true,
     party: "seller",
   }),
   CommerceOrderConnectionWithTotalCount:
@@ -299,6 +302,7 @@ export const sellerOrdersFromRest = (
 const SELLER_ORDER_FIELDS = restFieldsFor({
   details: true,
   history: false,
+  myLastOffer: true,
   party: "seller",
 })
 

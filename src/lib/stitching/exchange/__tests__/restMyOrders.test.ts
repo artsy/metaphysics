@@ -163,7 +163,6 @@ describe("commerceMyOrders from Exchange REST", () => {
       ["mode", "first: 10, mode: BUY"],
       ["sellerId", `first: 10, sellerId: "partner-id"`],
       ["cursors", `first: 10, after: "cursor"`],
-      ["sorts REST lacks", "first: 10, sort: UPDATED_AT_DESC"],
     ])("for %s", async (_name, args) => {
       const context = buildContext()
 
