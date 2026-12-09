@@ -1,7 +1,6 @@
 import { GraphQLObjectType, GraphQLSchema, specifiedDirectives } from "graphql"
 import { ArtworkOrEditionSetType } from "schema/v2/artworkOrEditionSet"
 import { ResolverContext } from "types/graphql"
-// import Status from "./status"
 import Article from "./article"
 import Articles from "./articles"
 import ArticlesConnection from "./articlesConnection"
@@ -77,7 +76,6 @@ import { HomeView } from "./homeView"
 import Image from "./image"
 import Me from "./me"
 import { BidderPositionMutation } from "./me/bidder_position_mutation"
-// import MatchGene from "./match/gene"
 // import SaleArtwork from "./sale_artwork"
 import MatchArtist from "./match/artist"
 // import { SaleArtworksConnectionField } from "./sale_artworks"
@@ -593,9 +591,7 @@ const rootFields = {
   // artworkVersion: ArtworkVersionResolver,
   // externalPartner: ExternalPartner,
   // filterArtworksConnection: filterArtworksConnection(),
-  // matchGene: MatchGene,
   // popularArtists: PopularArtists,
-  // status: Status,
   // suggestedGenes: SuggestedGenes,
   // trendingArtists: TrendingArtists,
   _do_not_use_conversation: {
