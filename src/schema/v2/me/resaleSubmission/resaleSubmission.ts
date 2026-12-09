@@ -16,6 +16,7 @@ import { ImageType, normalizeImageData } from "../../image"
 import { Money, resolveMinorAndCurrencyFieldsToMoney } from "../../fields/money"
 import { InternalIDFields } from "../../object_identification"
 import { PhoneNumberType, resolvePhoneNumber } from "../../phoneNumber"
+import { UserAddressType } from "../userAddress/userAddress"
 
 export const ResaleSubmissionChannelEnum = new GraphQLEnumType({
   name: "ResaleSubmissionChannel",
@@ -234,6 +235,26 @@ export const ResaleSubmissionType = new GraphQLObjectType<any, ResolverContext>(
         resolve: ({ submitted_artwork_id }) => submitted_artwork_id,
       },
       updatedAt: date(),
+      userAddress: {
+        type: UserAddressType,
+        description:
+          "The seller’s saved address where the work is located. Null until given, or once that address is deleted.",
+        resolve: async (
+          { user_address_id },
+          _args,
+          { meUserAddressLoader }
+        ) => {
+          if (!user_address_id || !meUserAddressLoader) return null
+
+          try {
+            const { body } = await meUserAddressLoader(user_address_id)
+            return body
+          } catch (error) {
+            if (error.statusCode === 404) return null
+            throw error
+          }
+        },
+      },
     }),
   }
 )
