@@ -47,3 +47,14 @@ export function createStatsClient() {
 
   return statsClient
 }
+
+let sharedClient
+
+/**
+ * One client per process, created on first use: each client opens its own
+ * socket and, in production, its own `process.active_resources` gauge timer.
+ */
+export function getStatsClient() {
+  if (!sharedClient) sharedClient = createStatsClient()
+  return sharedClient
+}
