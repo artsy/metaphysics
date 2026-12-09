@@ -31511,6 +31511,11 @@ type Partner implements Node {
     Filter by list type.
     """
     listType: PartnerListTypeEnum
+
+    """
+    Filter by any of several list types. Takes precedence over `listType` when both are given.
+    """
+    listTypes: [PartnerListTypeEnum!]
   ): PartnerListConnection
   partnerPageEligible: Boolean
   partnerType: String
@@ -38377,6 +38382,11 @@ type ResaleSubmission {
     """
     timezone: String
   ): String
+
+  """
+  The seller’s saved address where the work is located. Null until given, or once that address is deleted.
+  """
+  userAddress: UserAddress
 }
 
 enum ResaleSubmissionChannel {

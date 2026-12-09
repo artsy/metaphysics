@@ -451,6 +451,88 @@ describe("me.resaleSubmission", () => {
     })
   })
 
+  describe("userAddress", () => {
+    const addressQuery = gql`
+      query {
+        me {
+          resaleSubmission(id: "submission-1") {
+            userAddress {
+              internalID
+              addressLine1
+              city
+            }
+          }
+        }
+      }
+    `
+
+    const withAddressID = (userAddressID: string | null) => {
+      context.meResaleSubmissionLoader = jest.fn(() =>
+        Promise.resolve({
+          ...acceptedSubmission,
+          user_address_id: userAddressID,
+        })
+      )
+    }
+
+    it("loads the seller’s saved address by its ID", async () => {
+      withAddressID("address-1")
+      context.meUserAddressLoader = jest.fn(() =>
+        Promise.resolve({
+          body: {
+            id: "address-1",
+            address_line_1: "401 Broadway",
+            city: "New York",
+          },
+          headers: {},
+        })
+      )
+
+      const response = await runAuthenticatedQuery(addressQuery, context)
+
+      expect(context.meUserAddressLoader as jest.Mock).toHaveBeenCalledWith(
+        "address-1"
+      )
+      expect(response.me.resaleSubmission.userAddress).toEqual({
+        internalID: "address-1",
+        addressLine1: "401 Broadway",
+        city: "New York",
+      })
+    })
+
+    it("returns null without loading when the seller hasn’t given one", async () => {
+      withAddressID(null)
+      context.meUserAddressLoader = jest.fn()
+
+      const response = await runAuthenticatedQuery(addressQuery, context)
+
+      expect(context.meUserAddressLoader).not.toHaveBeenCalled()
+      expect(response.me.resaleSubmission.userAddress).toBeNull()
+    })
+
+    it("returns null when the address was deleted", async () => {
+      withAddressID("address-1")
+      context.meUserAddressLoader = jest.fn(() =>
+        Promise.reject(new HTTPError("Address Not Found", 404))
+      )
+
+      const response = await runAuthenticatedQuery(addressQuery, context)
+
+      expect(response.me.resaleSubmission.userAddress).toBeNull()
+    })
+
+    it("surfaces other address loading errors", async () => {
+      withAddressID("address-1")
+      context.meUserAddressLoader = jest.fn(() =>
+        Promise.reject(new HTTPError("Server Error", 500))
+      )
+
+      await expect(
+        runAuthenticatedQuery(addressQuery, context)
+      ).rejects.toThrow()
+    })
+  })
+
   describe("conditionPhotos", () => {
     const photosQuery = gql`
       query {
