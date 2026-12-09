@@ -2,6 +2,10 @@
 import { runQuery, runAuthenticatedQuery } from "schema/v2/test/utils"
 import gql from "lib/gql"
 
+// Mirrors MAX_PARTNER_ARTISTS in partner.ts; importing it here changes
+// how the schema modules load.
+const MAX_PARTNER_ARTISTS = 2500
+
 describe("Partner type", () => {
   let partnerData = null
   let context = null
@@ -1869,6 +1873,141 @@ describe("Partner type", () => {
         },
       })
     })
+
+    describe("the artists cap", () => {
+      let partnerArtistsForPartnerLoader
+      let partnerArtistsAllLoader
+
+      const buildArtists = (count) => {
+        return Array.from({ length: count }, (_, index) => {
+          return { represented_by: true, artist: { id: `artist-${index}` } }
+        })
+      }
+
+      beforeEach(() => {
+        partnerArtistsForPartnerLoader = jest.fn(() => {
+          return Promise.resolve({
+            body: buildArtists(10),
+            headers: { "x-total-count": 43000 },
+          })
+        })
+        partnerArtistsAllLoader = jest.fn(() => {
+          return Promise.resolve({
+            body: buildArtists(10),
+            headers: { "x-total-count": 43000 },
+          })
+        })
+        context = {
+          partnerArtistsForPartnerLoader,
+          partnerArtistsAllLoader,
+          partnerLoader: () => Promise.resolve(partnerData),
+        }
+      })
+
+      const query = (args) => gql`
+        {
+          partner(id: "biafarin") {
+            artistsConnection(${args}) {
+              totalCount
+              edges {
+                node {
+                  slug
+                }
+              }
+              pageInfo {
+                hasNextPage
+              }
+            }
+          }
+        }
+      `
+
+      it("caps totalCount and keeps paging below the cap", async () => {
+        const data = await runQuery(query("first: 10"), context)
+
+        expect(data.partner.artistsConnection.totalCount).toBe(
+          MAX_PARTNER_ARTISTS
+        )
+        expect(data.partner.artistsConnection.edges).toHaveLength(10)
+        expect(data.partner.artistsConnection.pageInfo.hasNextPage).toBe(true)
+      })
+
+      it("returns the last page and reports no next page at the cap", async () => {
+        // The cursor for the last ten artists under the cap.
+        const after = Buffer.from(
+          `arrayconnection:${MAX_PARTNER_ARTISTS - 11}`
+        ).toString("base64")
+
+        const data = await runQuery(
+          query(`first: 10, after: "${after}"`),
+          context
+        )
+
+        expect(partnerArtistsForPartnerLoader).toHaveBeenCalledTimes(1)
+        expect(data.partner.artistsConnection.edges).toHaveLength(10)
+        expect(data.partner.artistsConnection.pageInfo.hasNextPage).toBe(false)
+      })
+
+      it("does not call Gravity at or past the cap", async () => {
+        const after = Buffer.from(
+          `arrayconnection:${MAX_PARTNER_ARTISTS - 1}`
+        ).toString("base64")
+
+        const data = await runQuery(
+          query(`first: 10, after: "${after}"`),
+          context
+        )
+
+        expect(partnerArtistsForPartnerLoader).not.toHaveBeenCalled()
+        expect(data.partner.artistsConnection).toEqual({
+          totalCount: MAX_PARTNER_ARTISTS,
+          edges: [],
+          pageInfo: { hasNextPage: false },
+        })
+      })
+
+      it("leaves the real total alone when it is under the cap", async () => {
+        partnerArtistsForPartnerLoader.mockResolvedValue({
+          body: buildArtists(3),
+          headers: { "x-total-count": 3 },
+        })
+
+        const data = await runQuery(query("first: 10"), context)
+
+        expect(data.partner.artistsConnection.totalCount).toBe(3)
+      })
+
+      it("does not cap a request from the partner CMS", async () => {
+        const after = Buffer.from("arrayconnection:4999").toString("base64")
+
+        const data = await runQuery(query(`first: 10, after: "${after}"`), {
+          ...context,
+          isCMSRequest: true,
+        })
+
+        expect(partnerArtistsForPartnerLoader).toHaveBeenCalledTimes(1)
+        expect(data.partner.artistsConnection.totalCount).toBe(43000)
+        expect(data.partner.artistsConnection.edges).toHaveLength(10)
+      })
+
+      it("caps a signed-in request that is not from the CMS", async () => {
+        const after = Buffer.from(
+          `arrayconnection:${MAX_PARTNER_ARTISTS - 1}`
+        ).toString("base64")
+
+        const data = await runAuthenticatedQuery(
+          query(`first: 10, after: "${after}", includeAllFields: true`),
+          context
+        )
+
+        expect(partnerArtistsAllLoader).not.toHaveBeenCalled()
+        expect(data.partner.artistsConnection).toEqual({
+          totalCount: MAX_PARTNER_ARTISTS,
+          edges: [],
+          pageInfo: { hasNextPage: false },
+        })
+      })
+    })
   })
 
   describe("#allArtistsConnection", () => {
@@ -2045,6 +2184,65 @@ describe("Partner type", () => {
             totalCount: 4,
           },
         },
+      })
+    })
+
+    describe("a partner with more artists than the cap", () => {
+      let partnerArtistsForPartnerLoader
+
+      beforeEach(() => {
+        partnerArtistsForPartnerLoader = jest.fn((_id, params) => {
+          return Promise.resolve({
+            body:
+              params.size === 0
+                ? []
+                : Array.from({ length: params.size }, (_, index) => {
+                    return {
+                      published_artworks_count: 1,
+                      represented_by: true,
+                      artist: { id: `artist-${params.page}-${index}` },
+                    }
+                  }),
+            headers: { "x-total-count": 5000 },
+          })
+        })
+        context = {
+          partnerArtistsForPartnerLoader,
+          partnerLoader: () => Promise.resolve(partnerData),
+        }
+      })
+
+      const query = gql`
+        {
+          partner(id: "biafarin") {
+            allArtistsConnection {
+              totalCount
+            }
+          }
+        }
+      `
+
+      it("stops at the cap", async () => {
+        const data = await runQuery(query, context)
+
+        expect(data.partner.allArtistsConnection.totalCount).toBe(
+          MAX_PARTNER_ARTISTS
+        )
+      })
+
+      it("does not fan out a call for every page of the partner", async () => {
+        await runQuery(query, context)
+
+        // 5000 artists at 25 a page would be 200 page calls. The cap needs one
+        // count call and 100 pages.
+        expect(partnerArtistsForPartnerLoader.mock.calls.length).toBe(101)
+      })
+
+      it("does not cap a request from the partner CMS", async () => {
+        const data = await runQuery(query, { ...context, isCMSRequest: true })
+
+        // 5000 artists at 25 a page, all of them fetched.
+        expect(data.partner.allArtistsConnection.totalCount).toBe(5000)
       })
     })
   })
