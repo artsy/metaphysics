@@ -150,6 +150,44 @@ describe("commerceOrder from Exchange REST", () => {
     expect(context.meOrderLoader).toHaveBeenCalled()
   })
 
+  it("serves the buyer's last offer from me/orders/:id", async () => {
+    const context = buildContext({
+      meOrderLoader: jest.fn().mockResolvedValue({
+        ...restOrder,
+        mode: "offer",
+        my_last_offer: {
+          id: "offer-id",
+          amount_cents: 80000,
+          currency_code: "USD",
+          from_id: "user-id",
+          from_type: "user",
+          submitted_at: null,
+        },
+      }),
+    })
+
+    const result = await runQuery(
+      orderQuery(`
+        internalID
+        ... on CommerceOfferOrder {
+          myLastOffer {
+            internalID
+            amountCents
+          }
+        }
+      `),
+      context
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data!.commerceOrder).toEqual({
+      internalID: "order-id",
+      myLastOffer: { internalID: "offer-id", amountCents: 80000 },
+    })
+    expect(context.sellerOrderLoader).not.toHaveBeenCalled()
+    expect(mockDelegateToExchange).not.toHaveBeenCalled()
+  })
+
   it("requests identity verification only when it's selected", async () => {
     const context = buildContext({
       meOrderLoader: jest.fn().mockResolvedValue({

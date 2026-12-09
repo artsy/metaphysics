@@ -68,6 +68,10 @@
     "import/resolver": {
       "typescript": {
         "directory": "./tsconfig.json"
+      },
+      "node": {
+        "extensions": [".js", ".ts", ".tsx"],
+        "paths": ["src"]
       }
     },
     "import/parsers": {

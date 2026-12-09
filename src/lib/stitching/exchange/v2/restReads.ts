@@ -19,11 +19,14 @@ type OrderListLoader = (
   params: Record<string, unknown>
 ) => Promise<{ body: RestRecord[]; headers: Record<string, string> }>
 
+type BuyerActivityLoader = (
+  buyerId: string,
+  params?: Record<string, unknown>
+) => Promise<{ total_purchases: number }>
+
 type RestContext = {
-  buyerActivityLoader?: (
-    buyerId: string,
-    params?: Record<string, unknown>
-  ) => Promise<{ total_purchases: number }>
+  appBuyerActivityLoader?: BuyerActivityLoader
+  buyerActivityLoader?: BuyerActivityLoader
   meOrderLoader?: (
     id: string,
     params?: Record<string, unknown>
@@ -303,6 +306,7 @@ const BUYER_ORDER_FIELDS = restFieldsFor({
   details: true,
   history: false,
   identityVerification: true,
+  myLastOffer: true,
   party: "buyer",
 })
 
@@ -374,13 +378,13 @@ export const rootBuyerActivityFromRest = async (
   args: { buyerId: string; sellerId?: string },
   context: RestContext
 ) => {
-  if (!config.EXCHANGE_REST_READS || !context.buyerActivityLoader) return
+  // Backend apps (e.g. Impulse) call with an xapp token, so no user loader
+  const loader = context.buyerActivityLoader ?? context.appBuyerActivityLoader
+  if (!config.EXCHANGE_REST_READS || !loader) return
 
-  const activity = await context
-    .buyerActivityLoader(
-      args.buyerId,
-      args.sellerId ? { seller_id: args.sellerId } : {}
-    )
-    .catch(nullIfNotFound)
+  const activity = await loader(
+    args.buyerId,
+    args.sellerId ? { seller_id: args.sellerId } : {}
+  ).catch(nullIfNotFound)
   return activity ? { totalPurchases: activity.total_purchases } : undefined
 }
