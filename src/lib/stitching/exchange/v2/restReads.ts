@@ -1,4 +1,3 @@
-import config from "config"
 import { GraphQLResolveInfo } from "graphql"
 import { computeTotalPages } from "schema/v2/fields/pagination"
 import {
@@ -12,7 +11,7 @@ import {
 
 /**
  * Serves stitched Exchange reads from Exchange REST. See restOrderMapping.ts
- * for how orders are mapped and when a query stays on Exchange GraphQL.
+ * for how orders are mapped. A query REST can't serve errors.
  */
 
 type OrderListLoader = (
@@ -101,14 +100,13 @@ const reverseSort = (sort: string) =>
 
 /**
  * Seller views, cursor pagination, invalid arg combinations and selections of
- * fields REST doesn't map stay on Exchange GraphQL.
+ * fields REST doesn't map can't be served.
  */
 export const canServeOrderConnectionFromRest = (
   args: OrderConnectionArgs,
   context: RestContext,
   info?: GraphQLResolveInfo
 ) =>
-  config.EXCHANGE_REST_READS &&
   Boolean(context.meOrdersLoader) &&
   !args.sellerId &&
   args.participantType !== "SELLER" &&
@@ -187,7 +185,7 @@ export const orderConnectionFromRest = async ({
 
 /**
  * `commerceMyOrders` / `Me.orders`. Only Force's payment failure banner uses
- * them, so states, mode, seller, cursors and sorts REST lacks stay on GraphQL.
+ * them, so states, mode, seller, cursors and sorts REST lacks aren't served.
  */
 export const myOrdersFromRest = (
   args: OrderConnectionArgs,
@@ -196,7 +194,6 @@ export const myOrdersFromRest = (
 ) => {
   const filters = args.filters ?? []
   const canServe =
-    config.EXCHANGE_REST_READS &&
     Boolean(context.meOrdersLoader) &&
     !args.after &&
     !args.before &&
@@ -252,7 +249,7 @@ const cursorOffset = (cursor?: string) => {
  * `commerceOrders` for a seller from `partners/:id/orders`. Partners only see
  * partner-visible states, so pending, abandoned and in-review orders are
  * dropped even when no states are passed. REST pages by number, so cursors
- * off a page boundary stay on GraphQL, as do buyer filters and sorts REST
+ * off a page boundary aren't served, nor are buyer filters and sorts REST
  * lacks.
  */
 export const sellerOrdersFromRest = (
@@ -269,7 +266,6 @@ export const sellerOrdersFromRest = (
   )
 
   const canServe =
-    config.EXCHANGE_REST_READS &&
     Boolean(context.partnerOrdersLoader) &&
     Boolean(sellerId) &&
     !args.before &&
@@ -320,14 +316,14 @@ const nullIfNotFound = (error) => {
   throw error
 }
 
-// Tries the seller route, then the buyer's. Undefined stays on Exchange
-// GraphQL (lookups by code, unmapped fields, admins, not found).
+// Tries the seller route, then the buyer's. Undefined when neither serves it
+// (lookups by code, unmapped fields, admins, not found).
 export const orderByIdFromRest = async (
   args: { code?: string; id?: string },
   context: RestContext,
   info: GraphQLResolveInfo
 ) => {
-  if (!config.EXCHANGE_REST_READS || !args.id || args.code) return undefined
+  if (!args.id || args.code) return undefined
 
   if (
     context.sellerOrderLoader &&
@@ -346,11 +342,7 @@ export const orderByIdFromRest = async (
         ? { identity_verification: true }
         : {}),
     }).catch(nullIfNotFound)
-    // Older Exchange deploys leave `my_last_offer` out of `me/orders/:id`
-    const missingMyLastOffer =
-      selectsOrderField(buyerSelected, "myLastOffer") &&
-      !("my_last_offer" in (order ?? {}))
-    if (order && !missingMyLastOffer) return orderFromRest(order)
+    if (order) return orderFromRest(order)
   }
 
   return undefined
@@ -359,10 +351,7 @@ export const orderByIdFromRest = async (
 export const canServeBuyerActivityFromRest = (
   parent: { partnerId?: string },
   context: RestContext
-) =>
-  config.EXCHANGE_REST_READS &&
-  Boolean(context.partnerBuyerActivityLoader) &&
-  Boolean(parent.partnerId)
+) => Boolean(context.partnerBuyerActivityLoader) && Boolean(parent.partnerId)
 
 /**
  * `partnerId` only authorizes the call: the count covers all sellers, like
@@ -381,7 +370,7 @@ export const buyerActivityFromRest = async (
 
 /**
  * Root `commerceBuyerActivity` from `buyers/:id/activity`, which has the same
- * access rules. Undefined stays on Exchange GraphQL, e.g. when REST 404s.
+ * access rules. Undefined without a loader or when REST 404s.
  */
 export const rootBuyerActivityFromRest = async (
   args: { buyerId: string; sellerId?: string },
@@ -389,7 +378,7 @@ export const rootBuyerActivityFromRest = async (
 ) => {
   // Backend apps (e.g. Impulse) call with an xapp token, so no user loader
   const loader = context.buyerActivityLoader ?? context.appBuyerActivityLoader
-  if (!config.EXCHANGE_REST_READS || !loader) return
+  if (!loader) return
 
   const activity = await loader(
     args.buyerId,

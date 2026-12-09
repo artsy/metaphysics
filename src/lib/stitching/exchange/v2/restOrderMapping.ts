@@ -14,8 +14,8 @@ import { date } from "schema/v2/fields/date"
  * REST-backed reads (restReads.ts) and mutations (restWrites.ts). Results are
  * plain objects resolved by graphql-js' default resolver, which calls
  * function-valued properties with the field args, so dates are functions and
- * `format`/`timezone` work. `REST_FIELDS` lists what the mappers set, and a
- * selection outside it is delegated to Exchange GraphQL.
+ * `format`/`timezone` work. `REST_FIELDS` lists what the mappers set; a
+ * selection outside it errors.
  */
 
 // Exchange GraphQL caps every connection at 20 nodes (`default_max_page_size`).

@@ -1,5 +1,4 @@
-import { graphql, OperationTypeNode } from "graphql"
-import config from "config"
+import { graphql } from "graphql"
 import gql from "lib/gql"
 import {
   getExchangeMergedSchema,
@@ -8,17 +7,6 @@ import {
 
 // Lets a test see when `orderConnection` falls back to Exchange GraphQL,
 // without sending the delegated query anywhere.
-const mockDelegateToExchange = jest.fn()
-jest.mock("lib/stitching/lib/delegateToSchema", () => {
-  const actual = jest.requireActual("lib/stitching/lib/delegateToSchema")
-  return {
-    delegateToSchema: (options) =>
-      options.fieldName === "commerceOrders" && !options.info?.mergeInfo
-        ? mockDelegateToExchange(options)
-        : actual.delegateToSchema(options),
-  }
-})
-
 const buyOrder = {
   id: "buy-order-id",
   code: "B123",
@@ -252,16 +240,6 @@ const historyQuery = gql`
 `
 
 describe("Exchange REST reads", () => {
-  const originalFlag = config.EXCHANGE_REST_READS
-
-  beforeEach(() => {
-    config.EXCHANGE_REST_READS = true
-  })
-
-  afterEach(() => {
-    config.EXCHANGE_REST_READS = originalFlag
-  })
-
   const expectRestCall = (context, overrides = {}) =>
     expect(context.meOrdersLoader).toHaveBeenCalledWith({
       details: true,
@@ -295,34 +273,7 @@ describe("Exchange REST reads", () => {
   }
 
   describe("Conversation.orderConnection", () => {
-    it("delegates to Exchange GraphQL when the flag is off", async () => {
-      config.EXCHANGE_REST_READS = false
-      const { resolvers } = await getExchangeStitchedSchema()
-      const mergeInfo = { delegateToSchema: jest.fn() }
-      const context = buildContext()
-
-      await resolvers.Conversation.orderConnection.resolve(
-        { internalID: "conversation-id" },
-        { first: 10 },
-        context,
-        { mergeInfo }
-      )
-
-      expect(context.meOrdersLoader).not.toHaveBeenCalled()
-      expect(mergeInfo.delegateToSchema).toHaveBeenCalledWith(
-        expect.objectContaining({
-          args: {
-            buyerId: "user-id",
-            first: 10,
-            impulseConversationId: "conversation-id",
-          },
-          fieldName: "commerceOrders",
-          operation: OperationTypeNode.QUERY,
-        })
-      )
-    })
-
-    it("delegates seller requests to Exchange GraphQL when the flag is on", async () => {
+    it("errors for seller requests REST can't serve", async () => {
       const { resolvers } = await getExchangeStitchedSchema()
       const context = buildContext()
 
@@ -331,14 +282,14 @@ describe("Exchange REST reads", () => {
         { participantType: "SELLER" },
         { after: "MQ" },
       ]) {
-        const mergeInfo = { delegateToSchema: jest.fn() }
-        await resolvers.Conversation.orderConnection.resolve(
-          { internalID: "conversation-id" },
-          args,
-          context,
-          { mergeInfo }
-        )
-        expect(mergeInfo.delegateToSchema).toHaveBeenCalled()
+        await expect(
+          resolvers.Conversation.orderConnection.resolve(
+            { internalID: "conversation-id" },
+            args,
+            context,
+            {}
+          )
+        ).rejects.toThrow("couldn't be served from Exchange REST")
       }
 
       expect(context.meOrdersLoader).not.toHaveBeenCalled()
@@ -785,27 +736,22 @@ describe("Exchange REST reads", () => {
     })
 
     describe("with fields REST doesn't map", () => {
-      beforeEach(() => {
-        mockDelegateToExchange.mockReset().mockResolvedValue(null)
-      })
-
-      // True when the query went to Exchange GraphQL and not to REST
-      const isDelegated = async (source: string) => {
+      // True when REST refused the query without calling Exchange
+      const isRejected = async (source: string) => {
         const context = buildContext()
         const result = await runQuery(source, context)
 
         return (
-          !result.errors &&
           context.meOrdersLoader.mock.calls.length === 0 &&
-          mockDelegateToExchange.mock.calls.some(
-            ([options]) => options.fieldName === "commerceOrders"
+          !!result.errors?.[0].message.includes(
+            "couldn't be served from Exchange REST"
           )
         )
       }
 
-      it("delegates when an unmapped order field is selected", async () => {
+      it("errors when an unmapped order field is selected", async () => {
         expect(
-          await isDelegated(gql`
+          await isRejected(gql`
             {
               _do_not_use_conversation(id: "conversation-id") {
                 orderConnection(first: 10) {
@@ -822,9 +768,9 @@ describe("Exchange REST reads", () => {
         ).toBe(true)
       })
 
-      it("delegates when an unmapped field is selected under an offer in an inline fragment", async () => {
+      it("errors when an unmapped field is selected under an offer in an inline fragment", async () => {
         expect(
-          await isDelegated(gql`
+          await isRejected(gql`
             {
               _do_not_use_conversation(id: "conversation-id") {
                 orderConnection(first: 10) {
@@ -847,9 +793,9 @@ describe("Exchange REST reads", () => {
         ).toBe(true)
       })
 
-      it("delegates when an unmapped field is selected in a fragment spread", async () => {
+      it("errors when an unmapped field is selected in a fragment spread", async () => {
         expect(
-          await isDelegated(gql`
+          await isRejected(gql`
             {
               _do_not_use_conversation(id: "conversation-id") {
                 orderConnection(first: 10) {
@@ -905,7 +851,6 @@ describe("Exchange REST reads", () => {
 
         expect(result.errors).toBeUndefined()
         expect(context.meOrdersLoader).toHaveBeenCalled()
-        expect(mockDelegateToExchange).not.toHaveBeenCalled()
       })
     })
   })
@@ -932,66 +877,37 @@ describe("Exchange REST reads", () => {
       purchases: { totalAuctionCount: 2, totalPrivateSaleCount: 1 },
     }
 
-    const resolveBuyerActivity = async (
-      partnerBuyerActivityLoader: jest.Mock,
-      delegateToSchema = jest.fn()
-    ) => {
+    const resolveBuyerActivity = async (context) => {
       const { resolvers } = await getExchangeStitchedSchema()
       return resolvers.CollectorResume.buyerActivity.resolve(
         parent,
         {},
-        { partnerBuyerActivityLoader },
-        { mergeInfo: { delegateToSchema } }
+        context
       )
     }
 
-    it("delegates to Exchange GraphQL when the flag is off", async () => {
-      config.EXCHANGE_REST_READS = false
-      const delegateToSchema = jest
-        .fn()
-        .mockResolvedValue({ totalPurchases: 4 })
-      const partnerBuyerActivityLoader = jest.fn()
-
-      const result = await resolveBuyerActivity(
-        partnerBuyerActivityLoader,
-        delegateToSchema
-      )
-
-      expect(result).toEqual({ totalPurchases: 7 })
-      expect(partnerBuyerActivityLoader).not.toHaveBeenCalled()
-      expect(delegateToSchema).toHaveBeenCalledWith(
-        expect.objectContaining({
-          args: { buyerId: "user-id" },
-          fieldName: "commerceBuyerActivity",
-        })
-      )
-    })
-
-    it("uses Exchange REST when the flag is on", async () => {
-      const delegateToSchema = jest.fn()
+    it("adds Exchange REST purchases to the auction and private sales", async () => {
       const partnerBuyerActivityLoader = jest
         .fn()
         .mockResolvedValue({ total_purchases: 4 })
 
-      const result = await resolveBuyerActivity(
-        partnerBuyerActivityLoader,
-        delegateToSchema
-      )
+      const result = await resolveBuyerActivity({ partnerBuyerActivityLoader })
 
       expect(result).toEqual({ totalPurchases: 7 })
       expect(partnerBuyerActivityLoader).toHaveBeenCalledWith({
         partnerId: "partner-id",
         buyerId: "user-id",
       })
-      expect(delegateToSchema).not.toHaveBeenCalled()
     })
 
-    it("returns 0 when the REST call fails, like the GraphQL path", async () => {
+    it("returns 0 when the REST call fails", async () => {
       const consoleError = jest.spyOn(console, "error").mockImplementation()
 
-      const result = await resolveBuyerActivity(
-        jest.fn().mockRejectedValue({ statusCode: 403 })
-      )
+      const result = await resolveBuyerActivity({
+        partnerBuyerActivityLoader: jest
+          .fn()
+          .mockRejectedValue({ statusCode: 403 }),
+      })
 
       expect(result).toEqual({ totalPurchases: 0 })
       consoleError.mockRestore()

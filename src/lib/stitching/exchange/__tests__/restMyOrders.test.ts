@@ -1,18 +1,6 @@
 import { graphql } from "graphql"
-import config from "config"
 import gql from "lib/gql"
 import { getExchangeMergedSchema } from "./testingUtils"
-
-const mockDelegateToExchange = jest.fn()
-jest.mock("lib/stitching/lib/delegateToSchema", () => {
-  const actual = jest.requireActual("lib/stitching/lib/delegateToSchema")
-  return {
-    delegateToSchema: (options) =>
-      options.fieldName === "commerceMyOrders" && !options.info?.mergeInfo
-        ? mockDelegateToExchange(options)
-        : actual.delegateToSchema(options),
-  }
-})
 
 const restOrder = {
   id: "order-id",
@@ -58,22 +46,6 @@ const myOrdersQuery = (args: string, fields = "code internalID") => gql`
 `
 
 describe("commerceMyOrders from Exchange REST", () => {
-  const originalFlag = config.EXCHANGE_REST_READS
-
-  beforeAll(() => {
-    // The cached schema only gets the REST resolver when built with the flag on
-    config.EXCHANGE_REST_READS = true
-  })
-
-  beforeEach(() => {
-    config.EXCHANGE_REST_READS = true
-    mockDelegateToExchange.mockReset().mockResolvedValue(null)
-  })
-
-  afterAll(() => {
-    config.EXCHANGE_REST_READS = originalFlag
-  })
-
   it("serves the payment failure banner from me/orders", async () => {
     const context = buildContext()
 
@@ -94,7 +66,6 @@ describe("commerceMyOrders from Exchange REST", () => {
       size: 10,
       sort: "STATE_UPDATED_AT_DESC",
     })
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
   it("passes the sort, reversed for `last`", async () => {
@@ -128,7 +99,6 @@ describe("commerceMyOrders from Exchange REST", () => {
       size,
       sort,
     })
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
   it("serves Me.orders the same way", async () => {
@@ -157,7 +127,6 @@ describe("commerceMyOrders from Exchange REST", () => {
       size: 10,
       sort: "STATE_UPDATED_AT_DESC",
     })
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
   it("throws other REST errors without falling back", async () => {
@@ -172,10 +141,9 @@ describe("commerceMyOrders from Exchange REST", () => {
     const result = await runQuery(myOrdersQuery("first: 10"), context)
 
     expect(result.errors?.[0].message).toEqual("Bad Gateway")
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
-  describe("stays on Exchange GraphQL", () => {
+  describe("isn't served from REST", () => {
     it.each([
       ["states", "first: 10, states: [SUBMITTED]"],
       ["mode", "first: 10, mode: BUY"],
@@ -184,19 +152,26 @@ describe("commerceMyOrders from Exchange REST", () => {
     ])("for %s", async (_name, args) => {
       const context = buildContext()
 
-      await runQuery(myOrdersQuery(args), context)
+      const result = await runQuery(myOrdersQuery(args), context)
 
       expect(context.meOrdersLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
+      )
     })
 
     it("for fields REST doesn't map", async () => {
       const context = buildContext()
 
-      await runQuery(myOrdersQuery("first: 10", "commissionRate"), context)
+      const result = await runQuery(
+        myOrdersQuery("first: 10", "commissionRate"),
+        context
+      )
 
       expect(context.meOrdersLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
+      )
     })
 
     it("when me/orders 404s", async () => {
@@ -208,20 +183,12 @@ describe("commerceMyOrders from Exchange REST", () => {
           ),
       })
 
-      await runQuery(myOrdersQuery("first: 10"), context)
+      const result = await runQuery(myOrdersQuery("first: 10"), context)
 
       expect(context.meOrdersLoader).toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
-    })
-
-    it("when the flag is off", async () => {
-      config.EXCHANGE_REST_READS = false
-      const context = buildContext()
-
-      await runQuery(myOrdersQuery("first: 10"), context)
-
-      expect(context.meOrdersLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
+      )
     })
   })
 })

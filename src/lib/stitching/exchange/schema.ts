@@ -5,24 +5,26 @@ import {
   RenameTypes,
   TransformInterfaceFields,
   TransformObjectFields,
-  wrapSchema,
 } from "@graphql-tools/wrap"
 import type { SubschemaConfig } from "@graphql-tools/delegate"
-import { buildSchema } from "graphql"
-import { createExchangeExecutor } from "./link"
+import { buildSchema, GraphQLError } from "graphql"
 import { ReplaceCommerceDateTimeType } from "./transformers/replaceCommerceDateTimeType"
 
+/**
+ * The `Commerce*` types, from Exchange's SDL. Every public root field is
+ * resolved from Exchange REST (see `v2/stitching.ts`), so nothing executes
+ * against Exchange GraphQL anymore.
+ */
 export const exchangeSubschemaConfig = (transforms): SubschemaConfig => {
   const exchangeSDL = readFileSync("src/data/exchange.graphql", "utf8")
   return {
     schema: buildSchema(exchangeSDL, { assumeValidSDL: true }),
-    executor: createExchangeExecutor(),
+    executor: () => {
+      throw new GraphQLError("Exchange GraphQL is no longer called")
+    },
     transforms,
   }
 }
-
-export const executableExchangeSchema = (transforms) =>
-  wrapSchema(exchangeSubschemaConfig(transforms))
 
 export const transformsForExchange = [
   // Apply a prefix to all the typenames
@@ -39,11 +41,7 @@ export const transformsForExchange = [
   new TransformObjectFields(ReplaceCommerceDateTimeType),
 ]
 
-/**
- * Temporary scaffolding while Exchange is unstitched: root fields hidden from
- * MP's public schema. `executableExchangeSchema` stays unfiltered, so the
- * stitching extensions can still delegate to them.
- */
+/** Exchange root fields without a REST resolver, hidden from MP's schema */
 export const hiddenExchangeRootFields = new Set([
   // No client usage (Force, Eigen, Volt and Datadog checked)
   "commerceAbandonedOrders",
@@ -61,8 +59,7 @@ export const hiddenExchangeRootFields = new Set([
   "commerceSetShipping",
   "commerceSubmitOrder",
   "commerceSubmitOrderWithOffer",
-  // Only used internally: `createInquiryOrder` and `createInquiryOfferOrder`
-  // delegate to these
+  // Replaced by `createInquiryOrder` and `createInquiryOfferOrder`
   "commerceCreateInquiryOfferOrderWithArtwork",
   "commerceCreateInquiryOrderWithArtwork",
 ])
