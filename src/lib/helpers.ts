@@ -3,8 +3,6 @@ import {
   assign,
   camelCase,
   compact,
-  flow,
-  includes,
   isArray,
   isEmpty,
   isObject,
@@ -12,14 +10,12 @@ import {
   mapKeys,
   omit,
   pick,
-  reject,
   snakeCase,
   trim,
   values,
 } from "lodash"
 import { GraphQLResolveInfo } from "graphql"
 import moment, { LocaleSpecification } from "moment"
-import { performance } from "perf_hooks"
 import { stringify } from "qs"
 import { CursorPageable, getPagingParameters } from "relay-cursor-paging"
 import { formatMarkdownValue } from "schema/v2/fields/markdown"
@@ -29,13 +25,6 @@ import { emptyConnection } from "schema/v2/fields/pagination"
 // Normally Gravity should always send values for these preferences.
 export const DEFAULT_CURRENCY_PREFERENCE = "USD"
 export const DEFAULT_LENGTH_UNIT_PREFERENCE = "in"
-
-const loadNs = performance.now()
-const loadMs = Date.now()
-
-export function timestamp() {
-  return Math.round((loadMs + performance.now() - loadNs) * 100000) / 100000
-}
 
 export function enhance(xs = [], source = {}) {
   return xs.map((x) => assign({}, source, x))
@@ -59,8 +48,6 @@ export const existyValue = <T>(x: T): T | undefined => {
 
 export const capitalizeFirstCharacter = (x) =>
   x.charAt(0).toUpperCase() + x.slice(1)
-
-export const classify = flow(camelCase, capitalizeFirstCharacter)
 
 export const join = (by, xs) => compact(xs).join(by)
 
@@ -92,9 +79,6 @@ export const toQueryString = (options = {}) => {
 }
 
 export const toKey = (path, options = {}) => `${path}?${toQueryString(options)}`
-
-export const exclude = (values?: any[], property?: any) => (xs) =>
-  reject(xs, (x) => includes(values, x[property]))
 
 export const stripTags = (str?: string) => {
   if (!str) return ""

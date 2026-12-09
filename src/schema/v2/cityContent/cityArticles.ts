@@ -14,5 +14,3 @@ export const CityArticlesField: GraphQLFieldConfig<TCity, ResolverContext> = {
     return resolveCityArticleJoins(joins, articlesLoader)
   },
 }
-
-export default CityArticlesField

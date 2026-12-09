@@ -5,9 +5,7 @@ import {
   exhibitionStatus,
   dateTimeRange,
   singleDate,
-  singleDateWithDay,
   singleDateTime,
-  singleTime,
   formattedOpeningHours,
   formattedStartDateTime,
   datesAreSameDay,
@@ -220,18 +218,6 @@ describe("date formatting", () => {
     })
   })
 
-  describe("singleTime", () => {
-    it("includes hour using default UTC timezone", () => {
-      const period = singleTime("2018-12-05T20:00:00+00:00", "UTC")
-      expect(period).toBe("8:00pm UTC")
-    })
-
-    it("also includes hour using specific timezone", () => {
-      const period = singleTime("2018-12-05T20:00:00+00:00", "America/New_York")
-      expect(period).toBe("3:00pm EST")
-    })
-  })
-
   describe("singleDateTime", () => {
     const realNow = Date.now
     beforeEach(() => {
@@ -277,26 +263,6 @@ describe("date formatting", () => {
     it("also includes the year when not in current year", () => {
       const period = singleDate("2021-12-05T20:00:00+00:00", "UTC")
       expect(period).toBe("Dec 5, 2021")
-    })
-  })
-
-  describe("singleDateWithDay", () => {
-    const realNow = Date.now
-    beforeEach(() => {
-      Date.now = () => new Date("2018-01-30T03:24:00") as any
-    })
-    afterEach(() => {
-      Date.now = realNow
-    })
-
-    it("includes single date with only day of week and month day when in current year", () => {
-      const period = singleDateWithDay("2018-12-05T20:00:00+00:00", "UTC")
-      expect(period).toBe("Wed, Dec 5")
-    })
-
-    it("also includes the year when not in current year", () => {
-      const period = singleDateWithDay("2021-12-05T20:00:00+00:00", "UTC")
-      expect(period).toBe("Sun, Dec 5, 2021")
     })
   })
 

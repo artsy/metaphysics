@@ -1,6 +1,5 @@
 import {
   GraphQLBoolean,
-  GraphQLFieldConfig,
   GraphQLNonNull,
   GraphQLObjectType,
   GraphQLString,
@@ -80,9 +79,3 @@ export const UserAddressType = new GraphQLObjectType<any, ResolverContext>({
     },
   }),
 })
-
-const UserAddress: GraphQLFieldConfig<void, ResolverContext> = {
-  type: UserAddressType,
-}
-
-export default UserAddress

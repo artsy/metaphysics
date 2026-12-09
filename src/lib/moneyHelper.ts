@@ -1,12 +1,3 @@
-interface MoneyField {
-  amount: number
-  currencyCode: string
-}
-
-export const moneyFieldToUnit = (moneyField: MoneyField) => {
-  return convertToCents(moneyField.amount)
-}
-
 export const convertToCents = (value: number) => {
   // this currently only supports currencies with cents
   // and multiply the major value to 100 to get cent value

@@ -31,5 +31,3 @@ export const MeItinerariesConnection: GraphQLFieldConfig<
     })
   },
 }
-
-export default MeItinerariesConnection

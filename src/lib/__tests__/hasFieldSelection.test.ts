@@ -7,7 +7,6 @@ import {
 import gql from "lib/gql"
 import {
   hasFieldSelection,
-  hasIntersectionWithSelectionSet,
   includesFieldsOtherThanSelectionSet,
   isSkipped,
 } from "lib/hasFieldSelection"
@@ -60,19 +59,6 @@ describe("hasFieldSelection", () => {
 
   it("returns that no such field selection exists", () => {
     expect(hasFieldSelection(info, (n) => n === "something-else")).toEqual(
-      false
-    )
-  })
-})
-
-describe("hasIntersectionWithSelectionSet", () => {
-  it("returns true when any of the entries in the specified set exist in the selection set", () => {
-    expect(
-      hasIntersectionWithSelectionSet(info, ["edition_of", "something-else"])
-    ).toEqual(true)
-  })
-  it("returns false when none of the entries in the specified set exist in the selection set", () => {
-    expect(hasIntersectionWithSelectionSet(info, ["something-else"])).toEqual(
       false
     )
   })

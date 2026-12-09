@@ -41,8 +41,7 @@ jest.mock("lib/apis/phoenix", () => ({
 // `runQueryArtsyTool` directly doesn't work — `buildAgentTools`'s `execute`
 // calls it as an internal, same-module reference, which `jest.requireActual`
 // doesn't intercept — so this replaces `buildAgentTools` itself instead,
-// keeping `summarizeToolCall` real (it's pure and worth exercising for real)
-// while swapping in a controllable execute.
+// keeping the other tool helpers real while swapping in a controllable execute.
 const mockBuildAgentTools = jest.fn()
 const mockToolExecute = jest.fn().mockResolvedValue({
   ok: true,

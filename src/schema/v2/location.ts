@@ -239,11 +239,6 @@ export const LocationType = new GraphQLObjectType<any, ResolverContext>({
   }),
 })
 
-export const LocationField: GraphQLFieldConfig<void, ResolverContext> = {
-  type: LocationType,
-  description: "A Location",
-}
-
 export const locationsConnection = connectionWithCursorInfo({
   nodeType: LocationType,
 })

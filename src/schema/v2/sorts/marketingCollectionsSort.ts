@@ -22,5 +22,3 @@ export const MarketingCollectionsSorts = new GraphQLEnumType({
   name: "MarketingCollectionsSorts",
   values: MARKETING_COLLECTIONS_SORTS,
 })
-
-export type MarketingCollectionsSortsType = typeof MARKETING_COLLECTIONS_SORTS[keyof typeof MARKETING_COLLECTIONS_SORTS]["value"]

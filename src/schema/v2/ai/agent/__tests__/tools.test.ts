@@ -11,7 +11,6 @@ import {
   narrowSchemaFor,
   REPEATED_RESULT_NOTE,
   runQueryArtsyTool,
-  summarizeToolCall,
 } from "../tools"
 import { mapSchema, MapperKind } from "@graphql-tools/utils"
 import {
@@ -910,13 +909,7 @@ describe("tool result size cap", () => {
   })
 })
 
-describe("summarizeToolCall", () => {
-  it("returns a generic, client-safe summary", () => {
-    expect(
-      summarizeToolCall({ query: '{ artist(id: "andy-warhol") { name } }' })
-    ).toBe("Searching for artists…")
-  })
-
+describe("describeToolCall", () => {
   it("classifies a trending query by trendingSearches, not the artwork nested in it", () => {
     expect(
       describeToolCall({
@@ -1016,8 +1009,10 @@ filterArtworksConnection(
   })
 
   it("falls back to a generic label when the root field can't be identified", () => {
-    expect(summarizeToolCall({ query: "not graphql" })).toBe("Searching Artsy…")
-    expect(summarizeToolCall({})).toBe("Searching Artsy…")
+    expect(describeToolCall({ query: "not graphql" }).summary).toBe(
+      "Searching Artsy…"
+    )
+    expect(describeToolCall({}).summary).toBe("Searching Artsy…")
   })
 })
 

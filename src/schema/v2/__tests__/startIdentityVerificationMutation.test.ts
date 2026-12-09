@@ -1,5 +1,4 @@
 import { runQuery } from "schema/v2/test/utils"
-import { StartIdentityVerificationGravityOutput } from "lib/loaders/loaders_without_authentication/gravity"
 
 const mutation = `
 mutation {
@@ -23,7 +22,7 @@ mutation {
 
 describe("starting an identity verification", () => {
   it("returns the given identity verification ID and flow URL from Gravity", async () => {
-    const gravityResponse: StartIdentityVerificationGravityOutput = {
+    const gravityResponse = {
       identity_verification_id: "idv-123",
       identity_verification_flow_url:
         "https://artsytest.netverify.com/something",

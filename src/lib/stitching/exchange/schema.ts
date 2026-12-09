@@ -51,11 +51,20 @@ export const hiddenExchangeRootFields = new Set([
   "commerceConfirmFulfillment",
   "commerceLineItems",
   "commerceUpdateImpulseConversationId",
-  // Only used internally: `createInquiryOrder`, `createInquiryOfferOrder` and
-  // `submitOfferOrderWithConversation` delegate to these
+  // Legacy checkout, replaced by Order2. Only scanner traffic (30d to Dec 2026)
+  "commerceAddInitialOfferToOrder",
+  "commerceBankAccountBalance",
+  "commerceCreateBankDebitSetupForOrder",
+  "commerceSelectShippingOption",
+  "commerceSetPayment",
+  "commerceSetPaymentByStripeIntent",
+  "commerceSetShipping",
+  "commerceSubmitOrder",
+  "commerceSubmitOrderWithOffer",
+  // Only used internally: `createInquiryOrder` and `createInquiryOfferOrder`
+  // delegate to these
   "commerceCreateInquiryOfferOrderWithArtwork",
   "commerceCreateInquiryOrderWithArtwork",
-  "commerceSubmitOrderWithOffer",
 ])
 
 export const publicTransformsForExchange = [
