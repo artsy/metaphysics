@@ -1,11 +1,6 @@
 import initials from "../fields/initials"
 import Image from "../image"
-import {
-  GraphQLString,
-  GraphQLObjectType,
-  GraphQLFieldConfig,
-  GraphQLUnionType,
-} from "graphql"
+import { GraphQLString, GraphQLObjectType, GraphQLUnionType } from "graphql"
 import { ResolverContext } from "types/graphql"
 import { InternalIDFields } from "../object_identification"
 import { markdown } from "../fields/markdown"
@@ -71,9 +66,3 @@ export const FeaturedLinkType = new GraphQLObjectType<any, ResolverContext>({
 export const FeaturedLinkConnectionType = connectionWithCursorInfo({
   nodeType: FeaturedLinkType,
 }).connectionType
-
-const FeaturedLink: GraphQLFieldConfig<void, ResolverContext> = {
-  type: FeaturedLinkType,
-}
-
-export default FeaturedLink

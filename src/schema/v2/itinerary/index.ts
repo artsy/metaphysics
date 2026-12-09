@@ -36,5 +36,3 @@ export const Itinerary: GraphQLFieldConfig<void, ResolverContext> = {
     return attachStopItems(itinerary, context)
   },
 }
-
-export default Itinerary

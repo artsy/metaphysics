@@ -168,5 +168,3 @@ export const discoveryCategories: Record<
     ],
   },
 } as const
-
-export type DiscoveryCategories = typeof discoveryCategories

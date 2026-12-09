@@ -1,6 +1,5 @@
 import {
   GraphQLBoolean,
-  GraphQLFieldConfig,
   GraphQLFieldConfigMap,
   GraphQLObjectType,
 } from "graphql"
@@ -34,11 +33,3 @@ export const InquirerCollectorProfileType = new GraphQLObjectType<
   name: "InquirerCollectorProfile",
   fields: InquirerCollectorProfileFields,
 })
-
-export const PartnerInquirerCollectorProfile: GraphQLFieldConfig<
-  void,
-  ResolverContext
-> = {
-  type: InquirerCollectorProfileType,
-  description: "Inquiry requester's profile",
-}

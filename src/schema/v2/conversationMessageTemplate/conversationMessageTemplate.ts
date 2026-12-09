@@ -2,7 +2,6 @@ import {
   GraphQLObjectType,
   GraphQLNonNull,
   GraphQLString,
-  GraphQLFieldConfig,
   GraphQLBoolean,
 } from "graphql"
 import { ResolverContext } from "types/graphql"
@@ -38,24 +37,3 @@ export const ConversationMessageTemplateType = new GraphQLObjectType<
     },
   }),
 })
-
-const ConversationMessageTemplate: GraphQLFieldConfig<void, ResolverContext> = {
-  type: ConversationMessageTemplateType,
-  description: "A Conversation Message Template",
-  args: {
-    id: {
-      type: new GraphQLNonNull(GraphQLString),
-      description: "The ID of the Conversation Message Template",
-    },
-  },
-  resolve: async (_root, { id }, { conversationMessageTemplateLoader }) => {
-    if (!conversationMessageTemplateLoader) {
-      throw new Error(
-        "You need to pass a X-Access-Token header to perform this action"
-      )
-    }
-    return conversationMessageTemplateLoader(id)
-  },
-}
-
-export default ConversationMessageTemplate
