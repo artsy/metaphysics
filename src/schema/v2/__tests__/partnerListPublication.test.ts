@@ -315,4 +315,52 @@ describe("PartnerList.published / PartnerList.passcodeProtected", () => {
       passcodeProtected: true,
     })
   })
+
+  describe("publications", () => {
+    const publicationsQuery = gql`
+      {
+        partner(id: "gallery-1") {
+          partnerList(id: "list-abc") {
+            publications {
+              internalID
+              slug
+            }
+          }
+        }
+      }
+    `
+
+    it("returns every room of the list, oldest first", async () => {
+      const context = {
+        partnerLoader: jest.fn().mockResolvedValue({ id: "gallery-1" }),
+        partnerListLoader: jest.fn().mockResolvedValue({ id: "list-abc" }),
+        partnerListPublicationsLoader: jest.fn().mockResolvedValue([
+          { id: "pub-1", slug: "gallery-frieze" },
+          { id: "pub-2", slug: "gallery-frieze-2" },
+        ]),
+      }
+
+      const result = await runAuthenticatedQuery(publicationsQuery, context)
+
+      expect(context.partnerListPublicationsLoader).toHaveBeenCalledWith(
+        "list-abc"
+      )
+      expect(result.partner.partnerList.publications).toEqual([
+        { internalID: "pub-1", slug: "gallery-frieze" },
+        { internalID: "pub-2", slug: "gallery-frieze-2" },
+      ])
+    })
+
+    it("returns an empty list when the list has no rooms", async () => {
+      const context = {
+        partnerLoader: jest.fn().mockResolvedValue({ id: "gallery-1" }),
+        partnerListLoader: jest.fn().mockResolvedValue({ id: "list-abc" }),
+        partnerListPublicationsLoader: jest.fn().mockResolvedValue([]),
+      }
+
+      const result = await runAuthenticatedQuery(publicationsQuery, context)
+
+      expect(result.partner.partnerList.publications).toEqual([])
+    })
+  })
 })

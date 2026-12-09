@@ -235,6 +235,24 @@ export const PartnerListType = new GraphQLObjectType<any, ResolverContext>({
           })
         },
       },
+      publications: {
+        type: new GraphQLList(new GraphQLNonNull(PartnerListPublicationType)),
+        description:
+          "Every viewing room of this collection or event, oldest first. Not resolvable through partnerListsConnection.",
+        resolve: async (
+          { id, _fromConnection },
+          _args,
+          { partnerListPublicationsLoader }
+        ) => {
+          if (!partnerListPublicationsLoader) return null
+
+          // Same N+1 guard as `publication` below: Gravity has no endpoint that
+          // returns the rooms of many lists at once.
+          if (_fromConnection) return null
+
+          return await partnerListPublicationsLoader(id)
+        },
+      },
       publication: {
         type: PartnerListPublicationType,
         description:
@@ -246,8 +264,8 @@ export const PartnerListType = new GraphQLObjectType<any, ResolverContext>({
         ) => {
           if (!partnerListPublicationLoader) return null
 
-          // A PartnerList has at most one publication (Gravity enforces
-          // uniqueness on partner_list_id), and there's no Gravity endpoint to
+          // A PartnerList could have at most one publication when this was
+          // written (it now returns the first of its rooms), and there's no Gravity endpoint to
           // fetch publications for many lists at once — resolving this per
           // node in partnerListsConnection would be an N+1 (one Gravity call
           // per row on every page). There's no product need to list

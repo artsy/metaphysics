@@ -2539,6 +2539,34 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "POST" }
     ),
+    // A list can have several rooms. The singular loaders above act on the
+    // list's first room; these take a room id, or all rooms of a list.
+    partnerListPublicationsLoader: gravityLoader(
+      (id) => `partner_list/${id}/publications`
+    ),
+    createPartnerListPublicationLoader: gravityLoader(
+      (id) => `partner_list/${id}/publications`,
+      {},
+      { method: "POST" }
+    ),
+    updatePartnerListPublicationByIDLoader: gravityLoader<
+      any,
+      { partnerListID: string; publicationID: string }
+    >(
+      ({ partnerListID, publicationID }) =>
+        `partner_list/${partnerListID}/publications/${publicationID}`,
+      {},
+      { method: "POST" }
+    ),
+    unpublishPartnerListPublicationByIDLoader: gravityLoader<
+      any,
+      { partnerListID: string; publicationID: string }
+    >(
+      ({ partnerListID, publicationID }) =>
+        `partner_list/${partnerListID}/publications/${publicationID}/unpublish`,
+      {},
+      { method: "POST" }
+    ),
     unpublishPartnerListPublicationLoader: gravityLoader(
       (id) => `partner_list/${id}/publication/unpublish`,
       {},
