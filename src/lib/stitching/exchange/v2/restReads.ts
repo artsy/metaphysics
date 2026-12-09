@@ -344,7 +344,7 @@ export const orderByIdFromRest = async (
     // Older Exchange deploys leave `my_last_offer` out of `me/orders/:id`
     const missingMyLastOffer =
       selectsOrderField(buyerSelected, "myLastOffer") &&
-      !(order && "my_last_offer" in order)
+      !("my_last_offer" in (order ?? {}))
     if (order && !missingMyLastOffer) return orderFromRest(order)
   }
 

@@ -70,7 +70,7 @@
         "directory": "./tsconfig.json"
       },
       "node": {
-        "extensions": [".js", ".ts", ".tsx"],
+        "extensions": [".js", ".ts"],
         "paths": ["src"]
       }
     },
