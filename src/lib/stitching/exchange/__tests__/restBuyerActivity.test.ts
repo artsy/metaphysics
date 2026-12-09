@@ -63,6 +63,50 @@ describe("commerceBuyerActivity from Exchange REST", () => {
     expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
+  it("uses the app token loader for backend apps without a user", async () => {
+    const appBuyerActivityLoader = jest
+      .fn()
+      .mockResolvedValue({ total_purchases: 4 })
+
+    const result = await runQuery(`buyerId: "buyer-id"`, {
+      appBuyerActivityLoader,
+    })
+
+    expect(result.data!.commerceBuyerActivity).toEqual({ totalPurchases: 4 })
+    expect(appBuyerActivityLoader).toHaveBeenCalledWith("buyer-id", {})
+    expect(mockDelegateToExchange).not.toHaveBeenCalled()
+  })
+
+  it("throws app token errors other than 404, like a rejected token", async () => {
+    const appBuyerActivityLoader = jest
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error("Forbidden"), { statusCode: 403 })
+      )
+
+    const result = await runQuery(`buyerId: "buyer-id"`, {
+      appBuyerActivityLoader,
+    })
+
+    expect(result.errors?.[0].message).toEqual("Forbidden")
+    expect(mockDelegateToExchange).not.toHaveBeenCalled()
+  })
+
+  it("prefers the user's loader", async () => {
+    const buyerActivityLoader = jest
+      .fn()
+      .mockResolvedValue({ total_purchases: 3 })
+    const appBuyerActivityLoader = jest.fn()
+
+    await runQuery(`buyerId: "buyer-id"`, {
+      appBuyerActivityLoader,
+      buyerActivityLoader,
+    })
+
+    expect(buyerActivityLoader).toHaveBeenCalled()
+    expect(appBuyerActivityLoader).not.toHaveBeenCalled()
+  })
+
   it("passes the seller", async () => {
     const buyerActivityLoader = jest
       .fn()

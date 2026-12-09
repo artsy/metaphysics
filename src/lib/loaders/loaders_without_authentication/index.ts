@@ -1,6 +1,7 @@
 import { convectionLoaders } from "./convection"
 import deltaLoaders from "./delta"
 import diffusionLoaders from "./diffusion"
+import { exchangeLoadersWithAppToken } from "./exchange"
 import galaxyLoaders from "./galaxy"
 import geminiLoaders from "./gemini"
 import geodataLoaders from "./geodata"
@@ -14,6 +15,7 @@ export const createLoadersWithoutAuthentication = (opts) => ({
   ...convectionLoaders(opts),
   ...deltaLoaders(opts),
   ...diffusionLoaders(opts),
+  ...exchangeLoadersWithAppToken(opts),
   ...galaxyLoaders(opts),
   ...geminiLoaders(),
   ...gravityLoaders(opts),
