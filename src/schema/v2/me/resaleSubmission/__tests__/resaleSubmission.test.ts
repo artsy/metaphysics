@@ -227,6 +227,9 @@ describe("me.resaleSubmission", () => {
         channel: null,
         rejection_reasons: [
           "medium_not_supported",
+          "size_not_supported",
+          "artist_not_prioritized",
+          "value_below_auction_threshold",
           "not_purchased_on_artsy",
           "outside_us",
         ],
@@ -237,6 +240,9 @@ describe("me.resaleSubmission", () => {
 
     expect(response.me.resaleSubmission.rejectionReasons).toEqual([
       "MEDIUM_NOT_SUPPORTED",
+      "SIZE_NOT_SUPPORTED",
+      "ARTIST_NOT_PRIORITIZED",
+      "VALUE_BELOW_AUCTION_THRESHOLD",
       "NOT_PURCHASED_ON_ARTSY",
       "OUTSIDE_US",
     ])
