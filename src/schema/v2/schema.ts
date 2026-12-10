@@ -446,6 +446,7 @@ import { bulkDeleteArtworksFromPartnerListMutation } from "./partner/Mutations/P
 import { moveArtworksBetweenPartnerListsMutation } from "./partner/Mutations/PartnerList/moveArtworksBetweenPartnerListsMutation"
 import { updatePartnerListArtworkPositionMutation } from "./partner/Mutations/PartnerList/updatePartnerListArtworkPositionMutation"
 import { repositionPartnerListArtworksMutation } from "./partner/Mutations/PartnerList/repositionPartnerListArtworksMutation"
+import { deletePartnerListPublicationMutation } from "./partner/Mutations/PartnerListPublication/deletePartnerListPublicationMutation"
 import { createPartnerListPublicationMutation } from "./partner/Mutations/PartnerListPublication/createPartnerListPublicationMutation"
 import { publishPartnerListPublicationMutation } from "./partner/Mutations/PartnerListPublication/publishPartnerListPublicationMutation"
 import { unpublishPartnerListPublicationMutation } from "./partner/Mutations/PartnerListPublication/unpublishPartnerListPublicationMutation"
@@ -921,6 +922,7 @@ export default new GraphQLSchema({
       updateBrandKitLogo: updateBrandKitLogoMutation,
       deleteBrandKitLogo: deleteBrandKitLogoMutation,
       createPartnerListPublication: createPartnerListPublicationMutation,
+      deletePartnerListPublication: deletePartnerListPublicationMutation,
       publishPartnerListPublication: publishPartnerListPublicationMutation,
       unpublishPartnerListPublication: unpublishPartnerListPublicationMutation,
       updatePartnerListPublicationCoverImage: updatePartnerListPublicationCoverImageMutation,

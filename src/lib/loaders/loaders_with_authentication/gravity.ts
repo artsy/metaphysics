@@ -2567,6 +2567,33 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "POST" }
     ),
+    updatePartnerListPublicationCoverImageByIDLoader: gravityLoader<
+      any,
+      { partnerListID: string; publicationID: string }
+    >(
+      ({ partnerListID, publicationID }) =>
+        `partner_list/${partnerListID}/publications/${publicationID}/cover_image`,
+      {},
+      { method: "POST" }
+    ),
+    deletePartnerListPublicationCoverImageByIDLoader: gravityLoader<
+      any,
+      { partnerListID: string; publicationID: string }
+    >(
+      ({ partnerListID, publicationID }) =>
+        `partner_list/${partnerListID}/publications/${publicationID}/cover_image`,
+      {},
+      { method: "DELETE" }
+    ),
+    deletePartnerListPublicationLoader: gravityLoader<
+      any,
+      { partnerListID: string; publicationID: string }
+    >(
+      ({ partnerListID, publicationID }) =>
+        `partner_list/${partnerListID}/publications/${publicationID}`,
+      {},
+      { method: "DELETE" }
+    ),
     unpublishPartnerListPublicationLoader: gravityLoader(
       (id) => `partner_list/${id}/publication/unpublish`,
       {},

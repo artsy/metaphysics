@@ -17691,6 +17691,11 @@ input DeletePartnerListPublicationCoverImageMutationInput {
   The ID of the private viewing room's partner list.
   """
   partnerListID: String!
+
+  """
+  The room to remove the cover from. Omit it to act on the list's first room.
+  """
+  publicationID: String
 }
 
 type DeletePartnerListPublicationCoverImageMutationPayload {
@@ -17707,6 +17712,44 @@ union DeletePartnerListPublicationCoverImageResponseOrError =
   | DeletePartnerListPublicationCoverImageSuccess
 
 type DeletePartnerListPublicationCoverImageSuccess {
+  partnerListPublication: PartnerListPublication
+}
+
+type DeletePartnerListPublicationFailure {
+  mutationError: GravityMutationError
+}
+
+input DeletePartnerListPublicationMutationInput {
+  clientMutationId: String
+
+  """
+  The ID of the collection or event the room belongs to.
+  """
+  partnerListID: String!
+
+  """
+  The ID of the room to delete.
+  """
+  publicationID: String!
+}
+
+type DeletePartnerListPublicationMutationPayload {
+  clientMutationId: String
+
+  """
+  On success: the deleted room. On error: the error that occurred.
+  """
+  partnerListPublicationOrError: DeletePartnerListPublicationResponseOrError
+}
+
+union DeletePartnerListPublicationResponseOrError =
+    DeletePartnerListPublicationFailure
+  | DeletePartnerListPublicationSuccess
+
+type DeletePartnerListPublicationSuccess {
+  """
+  The room that was deleted.
+  """
   partnerListPublication: PartnerListPublication
 }
 
@@ -28281,6 +28324,13 @@ type Mutation {
   deletePartnerList(
     input: DeletePartnerListMutationInput!
   ): DeletePartnerListMutationPayload
+
+  """
+  Deletes one viewing room of a collection or event. Its link stops working; the list and its artworks stay.
+  """
+  deletePartnerListPublication(
+    input: DeletePartnerListPublicationMutationInput!
+  ): DeletePartnerListPublicationMutationPayload
 
   """
   Removes a private viewing room's cover image.
@@ -44217,6 +44267,11 @@ input UpdatePartnerListPublicationCoverImageMutationInput {
   The ID of the private viewing room's partner list.
   """
   partnerListID: String!
+
+  """
+  The room to give the cover to. Omit it to act on the list's first room.
+  """
+  publicationID: String
 
   """
   S3 bucket containing the uploaded cover image.
