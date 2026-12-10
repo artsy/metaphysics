@@ -9,7 +9,7 @@ import {
 } from "graphql"
 import { warn } from "lib/loggers"
 import { ResolverContext } from "types/graphql"
-import { ArtworkType } from "../../artwork"
+import { ArtworkType, artworkResolver } from "../../artwork"
 import { ArtworkConditionType } from "../../artwork/artworkCondition"
 import { date } from "../../fields/date"
 import { ImageType, normalizeImageData } from "../../image"
@@ -220,9 +220,15 @@ export const ResaleSubmissionType = new GraphQLObjectType<any, ResolverContext>(
       submittedArtwork: {
         type: ArtworkType,
         description: "The My Collection artwork being resold.",
-        resolve: async ({ submitted_artwork_id }, _args, { artworkLoader }) => {
+        // The root artwork resolver attaches marketPriceInsights, which Artwork can't resolve alone
+        resolve: async ({ submitted_artwork_id }, _args, context, info) => {
           try {
-            return await artworkLoader(submitted_artwork_id)
+            return await artworkResolver(
+              null,
+              { id: submitted_artwork_id },
+              context,
+              info
+            )
           } catch (error) {
             if (error.statusCode === 404) return null
             throw error
