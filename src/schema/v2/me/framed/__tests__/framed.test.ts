@@ -74,18 +74,57 @@ const buildLoaders = (missing: string[] = []) => {
   return { artistLoader, artworkLoader }
 }
 
-const run = async (missing: string[] = []) => {
+interface RunOptions {
+  missing?: string[]
+  /** Artwork IDs Vortex recommends; none by default */
+  personal?: string[]
+  /** Works in the Most Loved collection */
+  mostLoved?: Array<Record<string, unknown>>
+}
+
+const run = async ({
+  missing = [],
+  personal = [],
+  mostLoved = [],
+}: RunOptions = {}) => {
   const loaders = buildLoaders(missing)
-  const { me } = await runAuthenticatedQuery(query, {
+  const vortexArtworkRecommendationsLoader = jest.fn(async () => ({
+    data: personal.map((artwork_id) => ({ artwork_id })),
+  }))
+  const artworksLoader = jest.fn(async ({ ids }: { ids: string[] }) =>
+    ids.map((id) => ({ _id: id, id, title: `Title ${id}` }))
+  )
+  const filterArtworksLoader = jest.fn(async () => ({ hits: mostLoved }))
+
+  const context: any = {
     meLoader: jest.fn().mockResolvedValue({}),
     ...loaders,
-  })
-  return { framed: me.framed, ...loaders }
+    artworksLoader,
+    authenticatedLoaders: { vortexArtworkRecommendationsLoader },
+    unauthenticatedLoaders: { filterArtworksLoader },
+  }
+  const { me } = await runAuthenticatedQuery(query, context)
+
+  return {
+    framed: me.framed,
+    ...loaders,
+    vortexArtworkRecommendationsLoader,
+    filterArtworksLoader,
+  }
 }
+
+const mostLovedWork = (id: string, extra: Record<string, unknown> = {}) => ({
+  _id: id,
+  id,
+  title: `Title ${id}`,
+  ...extra,
+})
 
 describe("me.framed", () => {
   it("serves the sample content with artists and artworks from Gravity", async () => {
-    const { framed, artistLoader, artworkLoader } = await run()
+    const { framed, artistLoader, artworkLoader } = await run({
+      personal: ["rec-1", "rec-2", "rec-3"],
+    })
 
     expect(artistLoader).toHaveBeenCalledWith("diambe")
     expect(artworkLoader).toHaveBeenCalledWith(
@@ -109,7 +148,11 @@ describe("me.framed", () => {
       { name: "Artist kriss-munsya" },
       { name: "Artist tracey-emin" },
     ])
-    expect(framed.recommendations).toHaveLength(3)
+    expect(framed.recommendations).toEqual([
+      { title: "Title rec-1" },
+      { title: "Title rec-2" },
+      { title: "Title rec-3" },
+    ])
     expect(framed.hasPersonalRecommendations).toBe(true)
   })
 
@@ -133,11 +176,13 @@ describe("me.framed", () => {
   })
 
   it("fills the header with the top artist when short on works", async () => {
-    const { framed } = await run([
-      "wifredo-lam-animaux-fantastiques",
-      "diambe-quando-eu-chegar-em-casa-ix",
-      "tracey-emin-just-waiting-2022",
-    ])
+    const { framed } = await run({
+      missing: [
+        "wifredo-lam-animaux-fantastiques",
+        "diambe-quando-eu-chegar-em-casa-ix",
+        "tracey-emin-just-waiting-2022",
+      ],
+    })
 
     expect(framed.hero).toEqual([
       {
@@ -150,10 +195,9 @@ describe("me.framed", () => {
   })
 
   it("leaves blank wall slots null and drops missing artists", async () => {
-    const { framed } = await run([
-      "kriss-munsya",
-      "tracey-emin-just-waiting-2022",
-    ])
+    const { framed } = await run({
+      missing: ["kriss-munsya", "tracey-emin-just-waiting-2022"],
+    })
 
     expect(framed.wall.newestAddition).toBeNull()
     expect(framed.wall.firstDiscovery).toEqual({
@@ -163,6 +207,70 @@ describe("me.framed", () => {
       { name: "Artist wifredo-lam" },
       { name: "Artist tracey-emin" },
     ])
+  })
+
+  it("back-fills the rail from Most Loved when short on personal works", async () => {
+    const { framed, filterArtworksLoader } = await run({
+      personal: ["rec-1"],
+      mostLoved: [
+        mostLovedWork("rec-1"),
+        mostLovedWork("loved-1"),
+        mostLovedWork("loved-unlisted", { visibility_level: "unlisted" }),
+        mostLovedWork("loved-2"),
+      ],
+    })
+
+    expect(filterArtworksLoader).toHaveBeenCalledWith(
+      expect.objectContaining({ marketing_collection_id: "most-loved" })
+    )
+    expect(framed.recommendations).toEqual([
+      { title: "Title rec-1" },
+      { title: "Title loved-1" },
+      { title: "Title loved-2" },
+    ])
+    expect(framed.hasPersonalRecommendations).toBe(true)
+  })
+
+  it("marks an all-Most-Loved rail as not personal", async () => {
+    const { framed } = await run({
+      mostLoved: [mostLovedWork("loved-1"), mostLovedWork("loved-2")],
+    })
+
+    expect(framed.recommendations).toHaveLength(2)
+    expect(framed.hasPersonalRecommendations).toBe(false)
+  })
+
+  it("returns an empty rail when there are no works at all", async () => {
+    const { framed } = await run()
+
+    expect(framed.recommendations).toEqual([])
+    expect(framed.hasPersonalRecommendations).toBe(false)
+  })
+
+  it("skips unlisted and unpublished works on the wall", async () => {
+    const { framed } = await runAuthenticatedQuery(query, {
+      meLoader: jest.fn().mockResolvedValue({}),
+      artistLoader: jest.fn(async (id: string) => ({ _id: id, name: id })),
+      artworkLoader: jest.fn(async (id: string) => ({
+        _id: id,
+        title: id,
+        published: id !== "wifredo-lam-animaux-fantastiques",
+        visibility_level:
+          id === "tracey-emin-just-waiting-2022" ? "unlisted" : "listed",
+      })),
+      authenticatedLoaders: {
+        vortexArtworkRecommendationsLoader: jest.fn(async () => ({ data: [] })),
+      },
+      unauthenticatedLoaders: {
+        filterArtworksLoader: jest.fn(async () => ({ hits: [] })),
+      },
+    }).then(({ me }) => me)
+
+    expect(framed.wall.firstDiscovery).toBeNull()
+    expect(framed.wall.newestAddition).toBeNull()
+    expect(framed.wall.centerpiece).toEqual({
+      title: "diambe-quando-eu-chegar-em-casa-ix",
+    })
   })
 
   it("returns null for a year without a review", async () => {

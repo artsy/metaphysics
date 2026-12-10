@@ -8,6 +8,7 @@ import {
   GraphQLString,
 } from "graphql"
 import { ResolverContext } from "types/graphql"
+import { loadVortexForUser } from "lib/loadVortexForUser"
 import { ArtistType } from "schema/v2/artist/index"
 import { ArtworkType } from "schema/v2/artwork"
 import {
@@ -21,8 +22,11 @@ import {
 
 const HERO_SIZE = 3
 const RAIL_SIZE = 3
+/** Ask for a few more than needed: some may be unlisted or unpublished by now */
+const RAIL_CANDIDATES = 10
+const MOST_LOVED_SLUG = "most-loved"
 
-/** A missing or unpublished artist or artwork drops out instead of failing the page. */
+/** A missing artist or artwork drops out instead of failing the page. */
 const loadOrNull = async <T>(
   loader: (id: string) => Promise<T>,
   id: string | null
@@ -36,6 +40,144 @@ const loadOrNull = async <T>(
 }
 
 const isPresent = <T>(value: T | null): value is T => value !== null
+
+/** Unlisted and unpublished works are never shown, even if picked earlier */
+const isShowable = (artwork: any): boolean => {
+  return (
+    Boolean(artwork) &&
+    artwork.published !== false &&
+    artwork.visibility_level !== "unlisted"
+  )
+}
+
+/** IDs in order, without repeats or blanks */
+const uniqueIds = (ids: Array<string | null>): string[] => {
+  return Array.from(new Set(ids.filter(isPresent)))
+}
+
+const loadArtwork = async (
+  id: string | null,
+  { artworkLoader }: ResolverContext
+) => {
+  const artwork = await loadOrNull(artworkLoader, id)
+  return isShowable(artwork) ? artwork : null
+}
+
+/** The wall's works, shared by `hero` and `wall` (the loader caches them) */
+const loadWall = async (
+  wall: FramedContent["wall"],
+  context: ResolverContext
+) => {
+  const [
+    firstDiscovery,
+    newestAddition,
+    centerpiece,
+    commonThread,
+  ] = await Promise.all([
+    loadArtwork(wall.firstDiscoveryId, context),
+    loadArtwork(wall.newestAdditionId, context),
+    loadArtwork(wall.centerpieceId, context),
+    loadArtwork(wall.commonThreadId, context),
+  ])
+
+  return { firstDiscovery, newestAddition, centerpiece, commonThread }
+}
+
+/** Artists never repeat */
+const loadArtists = async (
+  ids: string[],
+  { artistLoader }: ResolverContext
+) => {
+  const artists = await Promise.all(
+    uniqueIds(ids).map((id) => loadOrNull(artistLoader, id))
+  )
+  return artists.filter(isPresent)
+}
+
+/** The top artist is never also a new artist */
+const newArtistIdsFor = ({ topArtistId, newArtistIds }: FramedContent) => {
+  return newArtistIds.filter((id) => id !== topArtistId)
+}
+
+interface FramedRail {
+  artworks: any[]
+  hasPersonalRecommendations: boolean
+}
+
+/** One rail per request, shared by `recommendations` and `hasPersonalRecommendations` */
+const railsByRequest = new WeakMap<ResolverContext, Promise<FramedRail>>()
+
+/**
+ * “On to <next year>”: up to three “We Think You’ll Love” works, back-filled
+ * from the Most Loved collection (the same for everyone).
+ */
+const loadRail = (context: ResolverContext): Promise<FramedRail> => {
+  const cached = railsByRequest.get(context)
+  if (cached) return cached
+
+  const rail = (async () => {
+    const personal = await loadPersonalRecommendations(context)
+    const mostLoved =
+      personal.length < RAIL_SIZE
+        ? await loadMostLoved(context, {
+            excludeIds: personal.map(({ _id }) => _id),
+          })
+        : []
+
+    return {
+      artworks: [...personal, ...mostLoved].slice(0, RAIL_SIZE),
+      hasPersonalRecommendations: personal.length > 0,
+    }
+  })()
+
+  railsByRequest.set(context, rail)
+  return rail
+}
+
+/** The user’s “We Think You’ll Love” works (from Vortex, as on web), or none */
+const loadPersonalRecommendations = async (
+  context: ResolverContext
+): Promise<any[]> => {
+  const { artworksLoader, userID, xImpersonateUserID } = context
+  if (!artworksLoader) return []
+
+  try {
+    const recommendations = await loadVortexForUser(
+      context,
+      "vortexArtworkRecommendationsLoader",
+      { user_id: userID || xImpersonateUserID, limit: RAIL_CANDIDATES }
+    )
+    const ids = uniqueIds(recommendations.map(({ artwork_id }) => artwork_id))
+    if (!ids.length) return []
+
+    const artworks = await artworksLoader({ ids })
+    return artworks.filter(isShowable).slice(0, RAIL_SIZE)
+  } catch {
+    return []
+  }
+}
+
+const loadMostLoved = async (
+  context: ResolverContext,
+  { excludeIds }: { excludeIds: string[] }
+): Promise<any[]> => {
+  const { filterArtworksLoader } = context.unauthenticatedLoaders
+  if (!filterArtworksLoader) return []
+
+  try {
+    const { hits } = await filterArtworksLoader({
+      marketing_collection_id: MOST_LOVED_SLUG,
+      size: RAIL_CANDIDATES,
+      sort: "-decayed_merch",
+    })
+
+    return (hits ?? []).filter((artwork: any) => {
+      return isShowable(artwork) && !excludeIds.includes(artwork._id)
+    })
+  } catch {
+    return []
+  }
+}
 
 const FramedStatsType = new GraphQLObjectType<
   FramedContent["stats"],
@@ -107,36 +249,6 @@ const FramedHeroItemType = new GraphQLObjectType<any, ResolverContext>({
   }),
 })
 
-/** The wall's works, resolved once and shared by `hero` and `wall` */
-const loadWall = async (
-  wall: FramedContent["wall"],
-  { artworkLoader }: ResolverContext
-) => {
-  const [
-    firstDiscovery,
-    newestAddition,
-    centerpiece,
-    commonThread,
-  ] = await Promise.all([
-    loadOrNull(artworkLoader, wall.firstDiscoveryId),
-    loadOrNull(artworkLoader, wall.newestAdditionId),
-    loadOrNull(artworkLoader, wall.centerpieceId),
-    loadOrNull(artworkLoader, wall.commonThreadId),
-  ])
-
-  return { firstDiscovery, newestAddition, centerpiece, commonThread }
-}
-
-const loadArtists = async (
-  ids: string[],
-  { artistLoader }: ResolverContext
-) => {
-  const artists = await Promise.all(
-    ids.map((id) => loadOrNull(artistLoader, id))
-  )
-  return artists.filter(isPresent)
-}
-
 const FramedWallType = new GraphQLObjectType<
   Awaited<ReturnType<typeof loadWall>>,
   ResolverContext
@@ -182,7 +294,10 @@ export const FramedType = new GraphQLObjectType<FramedContent, ResolverContext>(
         type: new GraphQLNonNull(GraphQLBoolean),
         description:
           "True when at least one recommendation is personal: show “See More for You” and link to the user’s recommendations. False: “See More”, linking to the Most Loved collection.",
-        resolve: ({ recommendationIds }) => recommendationIds.length > 0,
+        resolve: async (_content, _args, context) => {
+          const { hasPersonalRecommendations } = await loadRail(context)
+          return hasPersonalRecommendations
+        },
       },
       hero: {
         type: new GraphQLNonNull(
@@ -190,14 +305,13 @@ export const FramedType = new GraphQLObjectType<FramedContent, ResolverContext>(
         ),
         description:
           "The three works framed in the header: earliest save, most viewed, most recent save, then top medium, filled with the top artist and new artists when short.",
-        resolve: async (
-          { wall, topArtistId, newArtistIds },
-          _args,
-          context
-        ) => {
+        resolve: async (content, _args, context) => {
           const [works, artists] = await Promise.all([
-            loadWall(wall, context),
-            loadArtists([topArtistId, ...newArtistIds], context),
+            loadWall(content.wall, context),
+            loadArtists(
+              [content.topArtistId, ...newArtistIdsFor(content)],
+              context
+            ),
           ])
 
           const artworks = [
@@ -219,22 +333,18 @@ export const FramedType = new GraphQLObjectType<FramedContent, ResolverContext>(
         ),
         description:
           "Artists the user followed for the first time this year: two or three, never the top artist.",
-        resolve: ({ newArtistIds }, _args, context) =>
-          loadArtists(newArtistIds, context),
+        resolve: (content, _args, context) =>
+          loadArtists(newArtistIdsFor(content), context),
       },
       recommendations: {
         type: new GraphQLNonNull(
           new GraphQLList(new GraphQLNonNull(ArtworkType))
         ),
         description:
-          "Up to three works for the “On to <next year>” rail. Empty means hide the rail.",
-        resolve: async ({ recommendationIds }, _args, { artworkLoader }) => {
-          const artworks = await Promise.all(
-            recommendationIds
-              .slice(0, RAIL_SIZE)
-              .map((id) => loadOrNull(artworkLoader, id))
-          )
-          return artworks.filter(isPresent)
+          "Up to three works for the “On to <next year>” rail: the user’s “We Think You’ll Love” works, back-filled from the Most Loved collection. Empty means hide the rail.",
+        resolve: async (_content, _args, context) => {
+          const { artworks } = await loadRail(context)
+          return artworks
         },
       },
       stats: {
@@ -269,7 +379,7 @@ export const FramedType = new GraphQLObjectType<FramedContent, ResolverContext>(
 export const Framed: GraphQLFieldConfig<void, ResolverContext> = {
   type: FramedType,
   description:
-    "The user’s year in review. Null for years without one. Serves sample content to every user until per-user data is available.",
+    "The user’s year in review. Null for years without one. Serves sample content to every user until per-user data is available; the “On to <next year>” rail is already live.",
   args: {
     year: { type: new GraphQLNonNull(GraphQLInt) },
   },

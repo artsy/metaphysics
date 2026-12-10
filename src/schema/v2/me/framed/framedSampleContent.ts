@@ -4,7 +4,8 @@
  *
  * It mirrors one row of the year-in-review export (the Braze columns), so
  * swapping it for per-user data later only changes where the row comes from.
- * Artists and artworks are Gravity IDs or slugs, resolved live.
+ * Artists and artworks are Gravity IDs or slugs, resolved live. The “On to
+ * <next year>” rail isn’t in the export; it is loaded live per user.
  */
 export interface FramedContent {
   year: number
@@ -31,12 +32,6 @@ export interface FramedContent {
   }
   /** Already cleaned up for display; Gravity’s “Other” is “uncategorizable” */
   topMedium: string
-  /**
-   * “We Think You’ll Love” works for the “On to 2027” rail. Not in the
-   * export; the sample’s three stand in until the rail is wired to live
-   * recommendations.
-   */
-  recommendationIds: string[]
 }
 
 export const FRAMED_SAMPLE_CONTENT: FramedContent = {
@@ -57,9 +52,4 @@ export const FRAMED_SAMPLE_CONTENT: FramedContent = {
     newestAdditionId: "tracey-emin-just-waiting-2022",
   },
   topMedium: "photography",
-  recommendationIds: [
-    "leonor-fini-eurydice",
-    "betye-saar-betye-saar-hand-signed-and-inscribed-photograph",
-    "sammi-lynch-embers-2",
-  ],
 }

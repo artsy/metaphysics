@@ -21447,7 +21447,7 @@ type Framed {
   newArtists: [Artist!]!
 
   """
-  Up to three works for the “On to <next year>” rail. Empty means hide the rail.
+  Up to three works for the “On to <next year>” rail: the user’s “We Think You’ll Love” works, back-filled from the Most Loved collection. Empty means hide the rail.
   """
   recommendations: [Artwork!]!
   stats: FramedStats!
@@ -26004,7 +26004,7 @@ type Me implements Node {
   followsAndSaves: FollowsAndSaves
 
   """
-  The user’s year in review. Null for years without one. Serves sample content to every user until per-user data is available.
+  The user’s year in review. Null for years without one. Serves sample content to every user until per-user data is available; the “On to <next year>” rail is already live.
   """
   framed(year: Int!): Framed
 
