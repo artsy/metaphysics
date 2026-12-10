@@ -249,6 +249,47 @@ describe("seller commerceOrders from Exchange REST", () => {
     expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
+  it("serves commissionRate, a null myLastOffer and the updated-at sort", async () => {
+    const context = buildContext({
+      partnerOrdersLoader: jest.fn().mockResolvedValue({
+        body: [
+          {
+            ...restOrder,
+            mode: "offer",
+            commission_rate: 0.1,
+          },
+        ],
+        headers: { "x-total-count": "1" },
+      }),
+    })
+
+    const result = await runQuery(
+      ordersQuery(
+        `sellerId: "partner-id", first: 10, sort: UPDATED_AT_DESC`,
+        `commissionRate
+         ... on CommerceOfferOrder {
+           myLastOffer {
+             amountCents
+             fromParticipant
+             internalID
+           }
+         }`
+      ),
+      context
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(mockDelegateToExchange).not.toHaveBeenCalled()
+    expect(context.partnerOrdersLoader).toHaveBeenCalledWith(
+      "partner-id",
+      expect.objectContaining({ sort: "UPDATED_AT_DESC" })
+    )
+    expect((result.data!.commerceOrders as any).edges[0].node).toEqual({
+      commissionRate: 0.1,
+      myLastOffer: null,
+    })
+  })
+
   it("serves counts with first: 0", async () => {
     const context = buildContext()
 
@@ -331,10 +372,6 @@ describe("seller commerceOrders from Exchange REST", () => {
         `sellerId: "partner-id", states: [SUBMITTED], mode: BUY, first: 10`,
       ],
       [
-        "for sorts REST lacks",
-        `sellerId: "partner-id", states: [SUBMITTED], sort: UPDATED_AT_DESC, first: 10`,
-      ],
-      [
         "for cursors off a page boundary",
         `sellerId: "partner-id", states: [SUBMITTED], first: 10, after: "${cursor(
           5
@@ -361,7 +398,7 @@ describe("seller commerceOrders from Exchange REST", () => {
       await runQuery(
         ordersQuery(
           `sellerId: "partner-id", states: [SUBMITTED]`,
-          "commissionRate"
+          "orderUpdateState"
         ),
         context
       )
