@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `src/schema/v2/`: types, root fields and mutations. Register new root fields and mutations in `src/schema/v2/schema.ts`.
 - `src/lib/loaders/loaders_with_authentication/` and `loaders_without_authentication/`: one file per upstream service. Public loaders are memcached.
-- `src/lib/stitching/`: schemas stitched from GraphQL services (Exchange, Causality and others).
+- `src/lib/stitching/`: the Commerce schema, Exchange's SDL with resolvers backed by Exchange REST.
 - `_schemaV2.graphql`: the dumped schema. Read field names here when introspection is off (see “Introspection Setup” in the README).
 
 Read the matching doc before working in an area:

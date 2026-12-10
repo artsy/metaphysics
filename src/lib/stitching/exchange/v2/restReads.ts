@@ -316,8 +316,9 @@ const nullIfNotFound = (error) => {
   throw error
 }
 
-// Tries the seller route, then the buyer's. Undefined when neither serves it
-// (lookups by code, unmapped fields, admins, not found).
+// Tries the seller route, then the buyer's. Throws not found when the routes
+// that can serve the query 404; undefined when none can (lookups by code,
+// unmapped fields, no user).
 export const orderByIdFromRest = async (
   args: { code?: string; id?: string },
   context: RestContext,
@@ -325,8 +326,6 @@ export const orderByIdFromRest = async (
 ) => {
   if (!args.id || args.code) return undefined
 
-  // Not found only when every route that could serve the query 404s
-  let skippedRoute = false
   let triedRoute = false
 
   if (context.sellerOrderLoader) {
@@ -336,8 +335,6 @@ export const orderByIdFromRest = async (
         .sellerOrderLoader(args.id)
         .catch(nullIfNotFound)
       if (order) return orderFromRest(order)
-    } else {
-      skippedRoute = true
     }
   }
 
@@ -354,12 +351,10 @@ export const orderByIdFromRest = async (
         })
         .catch(nullIfNotFound)
       if (order) return orderFromRest(order)
-    } else {
-      skippedRoute = true
     }
   }
 
-  if (triedRoute && !skippedRoute) {
+  if (triedRoute) {
     throw new GraphQLError(
       `[metaphysics @ exchange/v2/stitching] commerceOrder ${args.id} not found`
     )
