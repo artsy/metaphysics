@@ -180,22 +180,22 @@ describe("commerceOrder from Exchange REST", () => {
     })
   })
 
-  describe("isn't served from REST", () => {
-    it("when neither route returns the order", async () => {
-      const context = buildContext({
-        meOrderLoader: jest.fn().mockRejectedValue(notFound),
-        sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
-      })
-
-      const result = await runQuery(orderQuery("internalID"), context)
-
-      expect(context.sellerOrderLoader).toHaveBeenCalled()
-      expect(context.meOrderLoader).toHaveBeenCalled()
-      expect(result.errors?.[0].message).toMatch(
-        "couldn't be served from Exchange REST"
-      )
+  it("errors with not found when neither route returns the order", async () => {
+    const context = buildContext({
+      meOrderLoader: jest.fn().mockRejectedValue(notFound),
+      sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
     })
 
+    const result = await runQuery(orderQuery("internalID"), context)
+
+    expect(context.sellerOrderLoader).toHaveBeenCalled()
+    expect(context.meOrderLoader).toHaveBeenCalled()
+    expect(result.errors?.[0].message).toMatch(
+      "commerceOrder order-id not found"
+    )
+  })
+
+  describe("isn't served from REST", () => {
     it("for seller-only fields the seller route doesn't find, without trying the buyer's", async () => {
       const context = buildContext({
         sellerOrderLoader: jest.fn().mockRejectedValue(notFound),

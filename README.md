@@ -138,7 +138,6 @@ If any of these queries fail, it's probable that you misconfigured your
 - [Intro to GraphQL](https://github.com/artsy/graphql-workshop)
 - [How we use DataLoaders](docs/dataloaders.md)
 - [Querying Metaphysics through the CDN](docs/cdn.md)
-- [Adding a GraphQL micro-service to Metaphysics](docs/adding_a_new_graphql_microservice.md)
 - [Adding a rest micro-service to Metaphysics](docs/adding_a_new_rest_microservice.md)
 - [Debugging with VS Code](docs/debugging_with_vscode.md)
 - [GraphQL Schema Design][]

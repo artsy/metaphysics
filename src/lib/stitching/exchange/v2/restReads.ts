@@ -1,4 +1,4 @@
-import { GraphQLResolveInfo } from "graphql"
+import { GraphQLError, GraphQLResolveInfo } from "graphql"
 import { computeTotalPages } from "schema/v2/fields/pagination"
 import {
   connection,
@@ -325,24 +325,44 @@ export const orderByIdFromRest = async (
 ) => {
   if (!args.id || args.code) return undefined
 
-  if (
-    context.sellerOrderLoader &&
-    selectedRestFields(info, SELLER_ORDER_FIELDS)
-  ) {
-    const order = await context.sellerOrderLoader(args.id).catch(nullIfNotFound)
-    if (order) return orderFromRest(order)
+  // Not found only when every route that could serve the query 404s
+  let skippedRoute = false
+  let triedRoute = false
+
+  if (context.sellerOrderLoader) {
+    if (selectedRestFields(info, SELLER_ORDER_FIELDS)) {
+      triedRoute = true
+      const order = await context
+        .sellerOrderLoader(args.id)
+        .catch(nullIfNotFound)
+      if (order) return orderFromRest(order)
+    } else {
+      skippedRoute = true
+    }
   }
 
-  const buyerSelected =
-    context.meOrderLoader && selectedRestFields(info, BUYER_ORDER_FIELDS)
-  if (buyerSelected) {
-    const order = await context.meOrderLoader!(args.id, {
-      details: true,
-      ...(selectsOrderField(buyerSelected, "requireIdentityVerification")
-        ? { identity_verification: true }
-        : {}),
-    }).catch(nullIfNotFound)
-    if (order) return orderFromRest(order)
+  if (context.meOrderLoader) {
+    const buyerSelected = selectedRestFields(info, BUYER_ORDER_FIELDS)
+    if (buyerSelected) {
+      triedRoute = true
+      const order = await context
+        .meOrderLoader(args.id, {
+          details: true,
+          ...(selectsOrderField(buyerSelected, "requireIdentityVerification")
+            ? { identity_verification: true }
+            : {}),
+        })
+        .catch(nullIfNotFound)
+      if (order) return orderFromRest(order)
+    } else {
+      skippedRoute = true
+    }
+  }
+
+  if (triedRoute && !skippedRoute) {
+    throw new GraphQLError(
+      `[metaphysics @ exchange/v2/stitching] commerceOrder ${args.id} not found`
+    )
   }
 
   return undefined

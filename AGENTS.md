@@ -18,7 +18,7 @@ Read the matching doc before working in an area:
 
 - New loader or upstream call: [docs/dataloaders.md](docs/dataloaders.md)
 - New connection: [docs/pagination.md](docs/pagination.md)
-- New service: [docs/adding_a_new_rest_microservice.md](docs/adding_a_new_rest_microservice.md) or [docs/adding_a_new_graphql_microservice.md](docs/adding_a_new_graphql_microservice.md)
+- New service: [docs/adding_a_new_rest_microservice.md](docs/adding_a_new_rest_microservice.md)
 - Home view sections: [docs/adding_a_new_home_view_section.md](docs/adding_a_new_home_view_section.md)
 - Feature flags: [docs/feature-flags.md](docs/feature-flags.md)
 - Tests: [docs/testing.md](docs/testing.md)

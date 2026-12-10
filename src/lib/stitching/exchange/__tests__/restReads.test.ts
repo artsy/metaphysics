@@ -5,8 +5,6 @@ import {
   getExchangeStitchedSchema,
 } from "./testingUtils"
 
-// Lets a test see when `orderConnection` falls back to Exchange GraphQL,
-// without sending the delegated query anywhere.
 const buyOrder = {
   id: "buy-order-id",
   code: "B123",

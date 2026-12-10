@@ -51,7 +51,7 @@ const shippingQuoteFieldsSDL = shippingQuoteFields.map(amountSDL)
 
 /**
  * Thrown when Exchange REST can't serve a request: missing auth, arguments or
- * fields REST doesn't support, or a record REST doesn't find.
+ * fields REST doesn't support.
  */
 const notServedFromRest = (fieldName: string) =>
   new GraphQLError(

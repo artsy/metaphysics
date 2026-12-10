@@ -3,8 +3,6 @@ import gql from "lib/gql"
 import { HTTPError } from "lib/HTTPError"
 import { getExchangeMergedSchema } from "./testingUtils"
 
-// Lets a test see when a mutation goes to Exchange GraphQL, without sending
-// the delegated mutation anywhere.
 const buyerOffer = {
   id: "offer-1",
   amount_cents: 80000,
