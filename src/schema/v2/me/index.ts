@@ -112,6 +112,7 @@ import { MeOrder } from "../order"
 import { MeOrdersConnection } from "../order/MeOrdersConnection"
 import { ConfirmationToken } from "../order/confirmationToken"
 import { AuctionSegmentation } from "./auctionSegmentation"
+import { Framed } from "./framed/framed"
 import { UserPricePreference } from "./userPricePreference"
 import { BasedOnUserSaves } from "../basedOnUserSaves/basedOnUserSaves"
 
@@ -388,6 +389,7 @@ export const meType = new GraphQLObjectType<any, ResolverContext>({
       }),
       resolve: () => ({}),
     },
+    framed: Framed,
     hasCreditCards: {
       type: GraphQLBoolean,
       resolve: (_root, _options, { meCreditCardsLoader }) => {
