@@ -20,6 +20,7 @@ import { agentTracer } from "lib/apis/agentTracing"
 import { rateLimitByUser } from "lib/rateLimitByUser"
 import { error as logError, info } from "lib/loggers"
 import { ResolverContext } from "types/graphql"
+import { recordTurnOutcome } from "./turnMetrics"
 import { TurnTrace } from "./turnTrace"
 import {
   buildAgentTools,
@@ -1081,6 +1082,7 @@ export async function* runTurn(
       toolCallCount: 0,
       feedbackID: null,
     }
+    recordTurnOutcome(payload)
     yield payload
     return
   }
@@ -1105,7 +1107,10 @@ export async function* runTurn(
         })
       : null
   const feedbackID = trace?.traceID ?? null
-  const finishTrace = (payload: AIAgentTurnCompletePayload) =>
+  // Every turn that ends with a payload goes through here: the outcome counter
+  // is recorded whether or not the turn is traced.
+  const finishTurn = (payload: AIAgentTurnCompletePayload) => {
+    recordTurnOutcome(payload)
     trace?.finish({
       message: payload.message,
       stopReason: payload.stopReason,
@@ -1113,6 +1118,7 @@ export async function* runTurn(
       section: payload.sections[0] ?? null,
       suggestedReplies: payload.suggestedReplies,
     })
+  }
 
   try {
     // Resolved before the prompt and the output schema, which both depend on
@@ -1312,7 +1318,7 @@ export async function* runTurn(
             toolCallCount,
             feedbackID,
           }
-          finishTrace(payload)
+          finishTurn(payload)
           yield payload
           return
         }
@@ -1330,7 +1336,7 @@ export async function* runTurn(
             toolCallCount,
             feedbackID,
           }
-          finishTrace(payload)
+          finishTurn(payload)
           yield payload
           return
         }
@@ -1380,7 +1386,7 @@ export async function* runTurn(
             toolCallCount,
             feedbackID,
           }
-          finishTrace(payload)
+          finishTurn(payload)
           yield payload
           break
         }
@@ -1399,7 +1405,7 @@ export async function* runTurn(
       toolCallCount,
       feedbackID,
     }
-    finishTrace(payload)
+    finishTurn(payload)
     yield payload
   } finally {
     clearTimeout(timeout)
