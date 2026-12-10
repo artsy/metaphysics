@@ -1,12 +1,17 @@
 import { runAuthenticatedQuery } from "schema/v2/test/utils"
 import gql from "lib/gql"
-import { formatFramedCount } from "schema/v2/me/framed/formatFramedCount"
+import {
+  formatFramedCount,
+  parseFramedCount,
+} from "schema/v2/me/framed/formatFramedCount"
+import { FRAMED_SAMPLE_CONTENT } from "schema/v2/me/framed/framedSampleContent"
 
 const query = gql`
   {
     me {
       framed(year: 2026) {
         year
+        firstName
         stats {
           activeDays
           activeDaysCount
@@ -25,12 +30,7 @@ const query = gql`
           }
         }
         topArtist {
-          artist {
-            name
-          }
-          featureArtwork {
-            title
-          }
+          name
         }
         newArtists {
           name
@@ -52,42 +52,49 @@ const query = gql`
         recommendations {
           title
         }
+        hasPersonalRecommendations
       }
     }
   }
 `
 
 const buildLoaders = (missing: string[] = []) => {
-  const artistLoader = jest.fn((slug: string) => {
-    if (missing.includes(slug)) {
+  const artistLoader = jest.fn((id: string) => {
+    if (missing.includes(id)) {
       return Promise.reject(new Error("Artist Not Found"))
     }
-    return Promise.resolve({ _id: slug, id: slug, name: `Artist ${slug}` })
+    return Promise.resolve({ _id: id, id, name: `Artist ${id}` })
   })
-  const artworkLoader = jest.fn((slug: string) => {
-    if (missing.includes(slug)) {
+  const artworkLoader = jest.fn((id: string) => {
+    if (missing.includes(id)) {
       return Promise.reject(new Error("Artwork Not Found"))
     }
-    return Promise.resolve({ _id: slug, id: slug, title: `Title ${slug}` })
+    return Promise.resolve({ _id: id, id, title: `Title ${id}` })
   })
   return { artistLoader, artworkLoader }
 }
 
+const run = async (missing: string[] = []) => {
+  const loaders = buildLoaders(missing)
+  const { me } = await runAuthenticatedQuery(query, {
+    meLoader: jest.fn().mockResolvedValue({}),
+    ...loaders,
+  })
+  return { framed: me.framed, ...loaders }
+}
+
 describe("me.framed", () => {
   it("serves the sample content with artists and artworks from Gravity", async () => {
-    const { artistLoader, artworkLoader } = buildLoaders()
-
-    const { me } = await runAuthenticatedQuery(query, {
-      meLoader: jest.fn().mockResolvedValue({}),
-      artistLoader,
-      artworkLoader,
-    })
+    const { framed, artistLoader, artworkLoader } = await run()
 
     expect(artistLoader).toHaveBeenCalledWith("diambe")
-    expect(artworkLoader).toHaveBeenCalledWith("diambe-honeycomb-ii")
+    expect(artworkLoader).toHaveBeenCalledWith(
+      "wifredo-lam-animaux-fantastiques"
+    )
 
-    expect(me.framed.year).toEqual(2026)
-    expect(me.framed.stats).toEqual({
+    expect(framed.year).toEqual(2026)
+    expect(framed.firstName).toEqual("Maya")
+    expect(framed.stats).toEqual({
       activeDays: "94",
       activeDaysCount: 94,
       artistsEngaged: "163",
@@ -95,51 +102,67 @@ describe("me.framed", () => {
       artworksViewedCount: 1284,
       busiestMonth: "October",
     })
-    expect(me.framed.topMedium).toEqual("photography")
-    expect(me.framed.hero).toEqual([
-      {
-        artist: null,
-        artwork: { title: "Title diambe-quando-eu-chegar-em-casa-ix" },
-      },
-      { artist: null, artwork: { title: "Title paolo-pibi-liminal-1" } },
-      {
-        artist: null,
-        artwork: { title: "Title kriss-munsya-dreams-tonite-1" },
-      },
-    ])
-    expect(me.framed.topArtist).toEqual({
-      artist: { name: "Artist diambe" },
-      featureArtwork: { title: "Title diambe-honeycomb-ii" },
-    })
-    expect(me.framed.newArtists).toEqual([
+    expect(framed.topMedium).toEqual("photography")
+    expect(framed.topArtist).toEqual({ name: "Artist diambe" })
+    expect(framed.newArtists).toEqual([
       { name: "Artist wifredo-lam" },
       { name: "Artist kriss-munsya" },
       { name: "Artist tracey-emin" },
     ])
-    // The same work may fill more than one slot
-    expect(me.framed.wall.centerpiece).toEqual(me.framed.hero[0].artwork)
-    expect(me.framed.recommendations).toHaveLength(3)
+    expect(framed.recommendations).toHaveLength(3)
+    expect(framed.hasPersonalRecommendations).toBe(true)
   })
 
-  it("drops artists and artworks Gravity can't return instead of failing", async () => {
-    const { artistLoader, artworkLoader } = buildLoaders([
-      "kriss-munsya",
-      "paolo-pibi-liminal-1",
-      "diambe-honeycomb-ii",
+  it("builds the header from earliest save, most viewed and latest save", async () => {
+    const { framed } = await run()
+
+    expect(framed.hero).toEqual([
+      {
+        artist: null,
+        artwork: { title: "Title wifredo-lam-animaux-fantastiques" },
+      },
+      {
+        artist: null,
+        artwork: { title: "Title diambe-quando-eu-chegar-em-casa-ix" },
+      },
+      {
+        artist: null,
+        artwork: { title: "Title tracey-emin-just-waiting-2022" },
+      },
+    ])
+  })
+
+  it("fills the header with the top artist when short on works", async () => {
+    const { framed } = await run([
+      "wifredo-lam-animaux-fantastiques",
+      "diambe-quando-eu-chegar-em-casa-ix",
+      "tracey-emin-just-waiting-2022",
     ])
 
-    const { me } = await runAuthenticatedQuery(query, {
-      meLoader: jest.fn().mockResolvedValue({}),
-      artistLoader,
-      artworkLoader,
-    })
+    expect(framed.hero).toEqual([
+      {
+        artist: null,
+        artwork: { title: "Title kriss-munsya-dreams-tonite-1" },
+      },
+      { artist: { name: "Artist diambe" }, artwork: null },
+      { artist: { name: "Artist wifredo-lam" }, artwork: null },
+    ])
+  })
 
-    expect(me.framed.newArtists).toEqual([
+  it("leaves blank wall slots null and drops missing artists", async () => {
+    const { framed } = await run([
+      "kriss-munsya",
+      "tracey-emin-just-waiting-2022",
+    ])
+
+    expect(framed.wall.newestAddition).toBeNull()
+    expect(framed.wall.firstDiscovery).toEqual({
+      title: "Title wifredo-lam-animaux-fantastiques",
+    })
+    expect(framed.newArtists).toEqual([
       { name: "Artist wifredo-lam" },
       { name: "Artist tracey-emin" },
     ])
-    expect(me.framed.hero).toHaveLength(2)
-    expect(me.framed.topArtist.featureArtwork).toBeNull()
   })
 
   it("returns null for a year without a review", async () => {
@@ -158,16 +181,39 @@ describe("me.framed", () => {
 
     expect(me.framed).toBeNull()
   })
+
+  it("never repeats the top artist as a new artist in the sample", () => {
+    expect(FRAMED_SAMPLE_CONTENT.newArtistIds).not.toContain(
+      FRAMED_SAMPLE_CONTENT.topArtistId
+    )
+  })
 })
 
 describe("formatFramedCount", () => {
-  it("shows counts under the floor as “<floor”", () => {
-    expect(formatFramedCount({ count: 9, floor: 10 })).toEqual("<10")
-    expect(formatFramedCount({ count: 29, floor: 30 })).toEqual("<30")
+  it("shows the export's bucket text as “<floor”", () => {
+    expect(formatFramedCount({ count: "Under 10", floor: 10 })).toEqual("<10")
+    expect(formatFramedCount({ count: "Less than 30", floor: 30 })).toEqual(
+      "<30"
+    )
   })
 
-  it("shows counts at or above the floor with thousands separators", () => {
-    expect(formatFramedCount({ count: 10, floor: 10 })).toEqual("10")
-    expect(formatFramedCount({ count: 1284, floor: 10 })).toEqual("1,284")
+  it("shows small exact counts as “<floor”", () => {
+    expect(formatFramedCount({ count: "9", floor: 10 })).toEqual("<10")
+  })
+
+  it("adds thousands separators, and reads ones already there", () => {
+    expect(formatFramedCount({ count: "1284", floor: 10 })).toEqual("1,284")
+    expect(formatFramedCount({ count: "1,284", floor: 10 })).toEqual("1,284")
+  })
+
+  it("shows unexpected text as given", () => {
+    expect(formatFramedCount({ count: "n/a", floor: 10 })).toEqual("n/a")
+  })
+})
+
+describe("parseFramedCount", () => {
+  it("is null for a bucket, the number otherwise", () => {
+    expect(parseFramedCount("Under 10")).toBeNull()
+    expect(parseFramedCount("1,284")).toEqual(1284)
   })
 })

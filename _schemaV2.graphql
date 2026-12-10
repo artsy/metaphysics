@@ -21427,21 +21427,35 @@ A user’s “Your <year>, Framed” year in review.
 """
 type Framed {
   """
-  The three works framed in the header, left to right.
+  The name the page greets the user by.
+  """
+  firstName: String
+
+  """
+  True when at least one recommendation is personal: show “See More for You” and link to the user’s recommendations. False: “See More”, linking to the Most Loved collection.
+  """
+  hasPersonalRecommendations: Boolean!
+
+  """
+  The three works framed in the header: earliest save, most viewed, most recent save, then top medium, filled with the top artist and new artists when short.
   """
   hero: [FramedHeroItem!]!
 
   """
-  Artists the user followed for the first time this year: two or three, newest first.
+  Artists the user followed for the first time this year: two or three, never the top artist.
   """
   newArtists: [Artist!]!
 
   """
-  Works for the “On to <next year>” rail.
+  Up to three works for the “On to <next year>” rail. Empty means hide the rail.
   """
   recommendations: [Artwork!]!
   stats: FramedStats!
-  topArtist: FramedTopArtist!
+
+  """
+  The user’s top artist of the year. Feature their `coverArtwork`.
+  """
+  topArtist: Artist
 
   """
   The user’s most-saved medium, cleaned up for display, e.g. “photography” or “uncategorizable”.
@@ -21452,7 +21466,7 @@ type Framed {
 }
 
 """
-One of the three header works. Normally an artwork; when the user is short on works, an artist shown with their image.
+One of the three header works. Normally an artwork; when the user is short on works, an artist (show their cover artwork).
 """
 type FramedHeroItem {
   """
@@ -21473,9 +21487,9 @@ type FramedStats {
   activeDays: String!
 
   """
-  Days with a session in the year.
+  Days with a session in the year. Null when only bucketed (“Less than 30”).
   """
-  activeDaysCount: Int!
+  activeDaysCount: Int
 
   """
   Distinct artists engaged with, for display, e.g. “163” or “<10”.
@@ -21483,9 +21497,9 @@ type FramedStats {
   artistsEngaged: String!
 
   """
-  Distinct artists engaged with in the year.
+  Distinct artists engaged with in the year. Null when only bucketed (“Under 10”).
   """
-  artistsEngagedCount: Int!
+  artistsEngagedCount: Int
 
   """
   Distinct artworks viewed, for display, e.g. “1,284” or “<10”.
@@ -21493,9 +21507,9 @@ type FramedStats {
   artworksViewed: String!
 
   """
-  Distinct artworks viewed in the year.
+  Distinct artworks viewed in the year. Null when only bucketed (“Under 10”).
   """
-  artworksViewedCount: Int!
+  artworksViewedCount: Int
 
   """
   Month with the most sessions, e.g. “October”.
@@ -21503,20 +21517,8 @@ type FramedStats {
   busiestMonth: String
 }
 
-type FramedTopArtist {
-  """
-  The user’s top artist of the year.
-  """
-  artist: Artist
-
-  """
-  A work by the top artist to feature beside them.
-  """
-  featureArtwork: Artwork
-}
-
 """
-The gallery wall. The same work may fill more than one slot.
+The gallery wall. A blank slot is null (skip it); the same work may fill more than one slot.
 """
 type FramedWall {
   """

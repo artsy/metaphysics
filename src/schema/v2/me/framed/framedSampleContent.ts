@@ -1,68 +1,63 @@
 /**
- * Sample content for “Your 2026, Framed”, the same sample Force’s review app
- * shows (Force: src/Apps/Framed/fixtures/framed2026.sample.csv).
+ * Sample content for “Your 2026, Framed”: the same “Maya” sample Force’s
+ * review app shows (Force: src/Apps/Framed/fixtures/framed2026.sample.csv).
  *
- * Every signed-in user gets this until the per-user data from the warehouse is
- * served by Vortex. Only the shape is final: stats are raw counts, and artists
- * and artworks are Gravity slugs resolved live.
+ * It mirrors one row of the year-in-review export (the Braze columns), so
+ * swapping it for per-user data later only changes where the row comes from.
+ * Artists and artworks are Gravity IDs or slugs, resolved live.
  */
 export interface FramedContent {
   year: number
+  firstName: string
   stats: {
-    activeDaysCount: number
-    artistsEngagedCount: number
-    artworksViewedCount: number
-    /** 1–12 */
-    busiestMonth: number
+    /** A number, or the export’s bucket text (“Under 10”) */
+    artworksViewed: string
+    /** A number, or the export’s bucket text (“Under 10”) */
+    artistsViewed: string
+    /** A number, or the export’s bucket text (“Less than 30”) */
+    daysActive: string
+    /** Month name, e.g. “October” */
+    busiestMonth: string | null
+  }
+  topArtistId: string
+  /** Two or three; never repeats the top artist */
+  newArtistIds: string[]
+  /** A blank slot is skipped; the same work may fill more than one slot */
+  wall: {
+    centerpieceId: string | null
+    commonThreadId: string | null
+    firstDiscoveryId: string | null
+    newestAdditionId: string | null
   }
   /** Already cleaned up for display; Gravity’s “Other” is “uncategorizable” */
   topMedium: string
   /**
-   * Three header works: earliest save, most viewed, most recent save, then top
-   * medium. When a user is short on works, slots fall back to the top artist or
-   * a new artist, shown with that artist’s image.
+   * “We Think You’ll Love” works for the “On to 2027” rail. Not in the
+   * export; the sample’s three stand in until the rail is wired to live
+   * recommendations.
    */
-  hero: Array<{ artworkSlug: string } | { artistSlug: string }>
-  topArtist: { artistSlug: string; featureArtworkSlug: string }
-  /** Two or three; never duplicated */
-  newArtistSlugs: string[]
-  /** The same work may fill more than one slot */
-  wall: {
-    centerpieceSlug: string
-    commonThreadSlug: string
-    firstDiscoverySlug: string
-    newestAdditionSlug: string
-  }
-  /** The same three works for everyone until “We think you’ll love” is in */
-  recommendationSlugs: string[]
+  recommendationIds: string[]
 }
 
 export const FRAMED_SAMPLE_CONTENT: FramedContent = {
   year: 2026,
+  firstName: "Maya",
   stats: {
-    activeDaysCount: 94,
-    artistsEngagedCount: 163,
-    artworksViewedCount: 1284,
-    busiestMonth: 10,
+    artworksViewed: "1284",
+    artistsViewed: "163",
+    daysActive: "94",
+    busiestMonth: "October",
+  },
+  topArtistId: "diambe",
+  newArtistIds: ["wifredo-lam", "kriss-munsya", "tracey-emin"],
+  wall: {
+    centerpieceId: "diambe-quando-eu-chegar-em-casa-ix",
+    commonThreadId: "kriss-munsya-dreams-tonite-1",
+    firstDiscoveryId: "wifredo-lam-animaux-fantastiques",
+    newestAdditionId: "tracey-emin-just-waiting-2022",
   },
   topMedium: "photography",
-  hero: [
-    { artworkSlug: "diambe-quando-eu-chegar-em-casa-ix" },
-    { artworkSlug: "paolo-pibi-liminal-1" },
-    { artworkSlug: "kriss-munsya-dreams-tonite-1" },
-  ],
-  topArtist: {
-    artistSlug: "diambe",
-    featureArtworkSlug: "diambe-honeycomb-ii",
-  },
-  newArtistSlugs: ["wifredo-lam", "kriss-munsya", "tracey-emin"],
-  wall: {
-    centerpieceSlug: "diambe-quando-eu-chegar-em-casa-ix",
-    commonThreadSlug: "kriss-munsya-dreams-tonite-1",
-    firstDiscoverySlug: "wifredo-lam-animaux-fantastiques",
-    newestAdditionSlug: "tracey-emin-just-waiting-2022",
-  },
-  recommendationSlugs: [
+  recommendationIds: [
     "leonor-fini-eurydice",
     "betye-saar-betye-saar-hand-signed-and-inscribed-photograph",
     "sammi-lynch-embers-2",
