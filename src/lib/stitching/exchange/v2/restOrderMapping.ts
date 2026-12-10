@@ -406,7 +406,7 @@ export type RestProfile = {
   // `require_identity_verification`, only with `identity_verification=true`
   // (it costs a Gravity call per order)
   identityVerification?: boolean
-  // `my_last_offer`: buyer `me/orders/:id` and actions, and seller routes
+  // `my_last_offer`: buyer `me/orders/:id` and actions; null on the seller list
   myLastOffer?: boolean
   party: "buyer" | "seller"
 }

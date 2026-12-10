@@ -226,6 +226,8 @@ const PARTNER_VISIBLE_STATES = new Set([
   "SUBMITTED",
 ])
 
+// `myLastOffer` is per user, so seller routes don't return it; it resolves
+// to null for the external gallery tool that still selects it
 const SELLER_LIST_FIELDS = {
   ...restFieldsFor({
     details: true,
@@ -302,7 +304,6 @@ export const sellerOrdersFromRest = (
 const SELLER_ORDER_FIELDS = restFieldsFor({
   details: true,
   history: false,
-  myLastOffer: true,
   party: "seller",
 })
 

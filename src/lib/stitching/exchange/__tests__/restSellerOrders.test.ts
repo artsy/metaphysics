@@ -249,7 +249,7 @@ describe("seller commerceOrders from Exchange REST", () => {
     expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
-  it("serves commissionRate, myLastOffer and the updated-at sort", async () => {
+  it("serves commissionRate, a null myLastOffer and the updated-at sort", async () => {
     const context = buildContext({
       partnerOrdersLoader: jest.fn().mockResolvedValue({
         body: [
@@ -257,13 +257,6 @@ describe("seller commerceOrders from Exchange REST", () => {
             ...restOrder,
             mode: "offer",
             commission_rate: 0.1,
-            my_last_offer: {
-              id: "offer-id",
-              amount_cents: 80000,
-              from_id: "partner-id",
-              from_participant: "seller",
-              from_type: "gallery",
-            },
           },
         ],
         headers: { "x-total-count": "1" },
@@ -293,11 +286,7 @@ describe("seller commerceOrders from Exchange REST", () => {
     )
     expect((result.data!.commerceOrders as any).edges[0].node).toEqual({
       commissionRate: 0.1,
-      myLastOffer: {
-        amountCents: 80000,
-        fromParticipant: "SELLER",
-        internalID: "offer-id",
-      },
+      myLastOffer: null,
     })
   })
 

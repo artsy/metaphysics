@@ -1041,7 +1041,7 @@ describe("Exchange REST writes", () => {
       })
     })
 
-    it("serves myLastOffer from the seller route", async () => {
+    it("delegates when myLastOffer is selected, which seller routes lack", async () => {
       const context = buildContext()
 
       await runMutation(
@@ -1053,8 +1053,10 @@ describe("Exchange REST writes", () => {
         context
       )
 
-      expect(context.sellerOfferActionLoader).toHaveBeenCalled()
-      expect(mockDelegateToExchange).not.toHaveBeenCalled()
+      expect(context.sellerOfferActionLoader).not.toHaveBeenCalled()
+      expect(mockDelegateToExchange).toHaveBeenCalledWith(
+        expect.objectContaining({ fieldName: "commerceSellerCounterOffer" })
+      )
     })
 
     it("delegates when a field the seller order lacks is selected", async () => {
