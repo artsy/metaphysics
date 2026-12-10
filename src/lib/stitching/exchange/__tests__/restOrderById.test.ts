@@ -276,7 +276,7 @@ describe("commerceOrder from Exchange REST", () => {
     it("for fields REST doesn't map", async () => {
       const context = buildContext()
 
-      await runQuery(orderQuery("internalID commissionRate"), context)
+      await runQuery(orderQuery("internalID orderUpdateState"), context)
 
       expect(context.sellerOrderLoader).not.toHaveBeenCalled()
       expect(context.meOrderLoader).not.toHaveBeenCalled()

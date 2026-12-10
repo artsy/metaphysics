@@ -91,6 +91,8 @@ const REST_SORTS = new Set([
   "STATE_EXPIRES_AT_DESC",
   "STATE_UPDATED_AT_ASC",
   "STATE_UPDATED_AT_DESC",
+  "UPDATED_AT_ASC",
+  "UPDATED_AT_DESC",
 ])
 const reverseSort = (sort: string) =>
   sort.endsWith("_ASC")
@@ -224,11 +226,14 @@ const PARTNER_VISIBLE_STATES = new Set([
   "SUBMITTED",
 ])
 
+// `myLastOffer` is per user, so seller routes don't return it; it resolves
+// to null for the external gallery tool that still selects it
 const SELLER_LIST_FIELDS = {
   ...restFieldsFor({
     details: true,
     history: false,
     identityVerification: true,
+    myLastOffer: true,
     party: "seller",
   }),
   CommerceOrderConnectionWithTotalCount:

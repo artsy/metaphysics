@@ -327,6 +327,7 @@ export const orderFromRest = (order: RestRecord) => {
     buyerTotalCents: order.buyer_total_cents,
     code: order.code,
     commissionFeeCents: order.commission_fee_cents,
+    commissionRate: order.commission_rate,
     conditionsOfSale: order.conditions_of_sale,
     createdAt: dateValue(order.created_at),
     creditCardId: order.credit_card_id,
@@ -405,7 +406,7 @@ export type RestProfile = {
   // `require_identity_verification`, only with `identity_verification=true`
   // (it costs a Gravity call per order)
   identityVerification?: boolean
-  // `my_last_offer`, only from single-order buyer routes (`me/orders/:id`, buyer actions)
+  // `my_last_offer`: buyer `me/orders/:id` and actions; null on the seller list
   myLastOffer?: boolean
   party: "buyer" | "seller"
 }
@@ -473,6 +474,7 @@ const SELLER_ORDER_FIELDS = [
   "artsyTotalCents",
   "commissionFee",
   "commissionFeeCents",
+  "commissionRate",
   "displayCommissionRate",
   "sellerTotal",
   "sellerTotalCents",
