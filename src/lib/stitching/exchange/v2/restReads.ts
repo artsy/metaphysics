@@ -297,9 +297,11 @@ export const sellerOrdersFromRest = (
   })
 }
 
+// `myLastOffer` resolves to null, like on the seller list
 const SELLER_ORDER_FIELDS = restFieldsFor({
   details: true,
   history: false,
+  myLastOffer: true,
   party: "seller",
 })
 

@@ -122,6 +122,7 @@ describe("commerceOrder from Exchange REST", () => {
 
   it("serves the buyer's last offer from me/orders/:id", async () => {
     const context = buildContext({
+      sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
       meOrderLoader: jest.fn().mockResolvedValue({
         ...restOrder,
         mode: "offer",
@@ -154,7 +155,35 @@ describe("commerceOrder from Exchange REST", () => {
       internalID: "order-id",
       myLastOffer: { internalID: "offer-id", amountCents: 80000 },
     })
-    expect(context.sellerOrderLoader).not.toHaveBeenCalled()
+  })
+
+  it("serves a null myLastOffer from the seller route", async () => {
+    const context = buildContext({
+      sellerOrderLoader: jest.fn().mockResolvedValue({
+        ...restOrder,
+        mode: "offer",
+        commission_rate: 0.1,
+      }),
+    })
+
+    const result = await runQuery(
+      orderQuery(`
+        commissionRate
+        ... on CommerceOfferOrder {
+          myLastOffer {
+            internalID
+          }
+        }
+      `),
+      context
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data!.commerceOrder).toEqual({
+      commissionRate: 0.1,
+      myLastOffer: null,
+    })
+    expect(context.meOrderLoader).not.toHaveBeenCalled()
   })
 
   it("requests identity verification only when it's selected", async () => {
