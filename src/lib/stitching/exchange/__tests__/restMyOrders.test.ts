@@ -113,6 +113,24 @@ describe("commerceMyOrders from Exchange REST", () => {
     })
   })
 
+  it.each([
+    ["first: 10, sort: UPDATED_AT_DESC", 10, "UPDATED_AT_DESC"],
+    ["last: 5, sort: UPDATED_AT_DESC", 5, "UPDATED_AT_ASC"],
+  ])("serves the updated-at sort (%s)", async (args, size, sort) => {
+    const context = buildContext()
+
+    const result = await runQuery(myOrdersQuery(args), context)
+
+    expect(result.errors).toBeUndefined()
+    expect(context.meOrdersLoader).toHaveBeenCalledWith({
+      details: true,
+      page: 1,
+      size,
+      sort,
+    })
+    expect(mockDelegateToExchange).not.toHaveBeenCalled()
+  })
+
   it("serves Me.orders the same way", async () => {
     const context = buildContext({
       meLoader: jest.fn().mockResolvedValue({ id: "user-id" }),
