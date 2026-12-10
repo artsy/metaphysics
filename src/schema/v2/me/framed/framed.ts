@@ -1,3 +1,4 @@
+import { uniqBy } from "lodash"
 import {
   GraphQLBoolean,
   GraphQLFieldConfig,
@@ -9,6 +10,7 @@ import {
 } from "graphql"
 import { ResolverContext } from "types/graphql"
 import { loadVortexForUser } from "lib/loadVortexForUser"
+import { error as logError } from "lib/loggers"
 import { ArtistType } from "schema/v2/artist/index"
 import { ArtworkType } from "schema/v2/artwork"
 import {
@@ -26,6 +28,15 @@ const RAIL_SIZE = 3
 const RAIL_CANDIDATES = 10
 const MOST_LOVED_SLUG = "most-loved"
 
+/**
+ * Anything other than “not found” is an outage worth knowing about: the page
+ * still degrades to blanks, but it shouldn’t do so silently.
+ */
+const logUnexpected = (error: any, what: string) => {
+  if (error?.statusCode === 404) return
+  logError(`[framed] ${what} failed: ${error?.message ?? error}`)
+}
+
 /** A missing artist or artwork drops out instead of failing the page. */
 const loadOrNull = async <T>(
   loader: (id: string) => Promise<T>,
@@ -34,7 +45,8 @@ const loadOrNull = async <T>(
   if (!id) return null
   try {
     return await loader(id)
-  } catch {
+  } catch (error) {
+    logUnexpected(error, `loading ${id}`)
     return null
   }
 }
@@ -150,9 +162,11 @@ const loadPersonalRecommendations = async (
     const ids = uniqueIds(recommendations.map(({ artwork_id }) => artwork_id))
     if (!ids.length) return []
 
-    const artworks = await artworksLoader({ ids })
+    // `batched` keeps Vortex's ranking, so the top three are the best matches
+    const artworks = await artworksLoader({ ids, batched: true })
     return artworks.filter(isShowable).slice(0, RAIL_SIZE)
-  } catch {
+  } catch (error) {
+    logUnexpected(error, "loading recommendations")
     return []
   }
 }
@@ -174,7 +188,8 @@ const loadMostLoved = async (
     return (hits ?? []).filter((artwork: any) => {
       return isShowable(artwork) && !excludeIds.includes(artwork._id)
     })
-  } catch {
+  } catch (error) {
+    logUnexpected(error, "loading Most Loved")
     return []
   }
 }
@@ -314,12 +329,16 @@ export const FramedType = new GraphQLObjectType<FramedContent, ResolverContext>(
             ),
           ])
 
-          const artworks = [
-            works.firstDiscovery,
-            works.centerpiece,
-            works.newestAddition,
-            works.commonThread,
-          ].filter(isPresent)
+          // The wall may repeat a work, but the header frames each one once
+          const artworks = uniqBy(
+            [
+              works.firstDiscovery,
+              works.centerpiece,
+              works.newestAddition,
+              works.commonThread,
+            ].filter(isPresent),
+            "_id"
+          )
 
           return [
             ...artworks.map((artwork) => ({ artwork })),

@@ -110,6 +110,7 @@ const run = async ({
     ...loaders,
     vortexArtworkRecommendationsLoader,
     filterArtworksLoader,
+    artworksLoader,
   }
 }
 
@@ -270,6 +271,56 @@ describe("me.framed", () => {
     expect(framed.wall.newestAddition).toBeNull()
     expect(framed.wall.centerpiece).toEqual({
       title: "diambe-quando-eu-chegar-em-casa-ix",
+    })
+  })
+
+  it("frames each work once in the header", async () => {
+    const artworkLoader = jest.fn(async (id: string) => {
+      // The earliest save is also the most viewed
+      const sharedId =
+        id === "diambe-quando-eu-chegar-em-casa-ix"
+          ? "wifredo-lam-animaux-fantastiques"
+          : id
+      return { _id: sharedId, id: sharedId, title: `Title ${sharedId}` }
+    })
+    const context: any = {
+      meLoader: jest.fn().mockResolvedValue({}),
+      artistLoader: jest.fn(async (id: string) => ({ _id: id, name: id })),
+      artworkLoader,
+      authenticatedLoaders: {
+        vortexArtworkRecommendationsLoader: jest.fn(async () => ({ data: [] })),
+      },
+      unauthenticatedLoaders: {
+        filterArtworksLoader: jest.fn(async () => ({ hits: [] })),
+      },
+    }
+
+    const { me } = await runAuthenticatedQuery(query, context)
+
+    expect(me.framed.hero).toEqual([
+      {
+        artist: null,
+        artwork: { title: "Title wifredo-lam-animaux-fantastiques" },
+      },
+      {
+        artist: null,
+        artwork: { title: "Title tracey-emin-just-waiting-2022" },
+      },
+      {
+        artist: null,
+        artwork: { title: "Title kriss-munsya-dreams-tonite-1" },
+      },
+    ])
+    // The wall itself may still repeat the work
+    expect(me.framed.wall.centerpiece).toEqual(me.framed.wall.firstDiscovery)
+  })
+
+  it("keeps Vortex's ranking for the rail", async () => {
+    const { artworksLoader } = await run({ personal: ["rec-2", "rec-1"] })
+
+    expect(artworksLoader).toHaveBeenCalledWith({
+      ids: ["rec-2", "rec-1"],
+      batched: true,
     })
   })
 
