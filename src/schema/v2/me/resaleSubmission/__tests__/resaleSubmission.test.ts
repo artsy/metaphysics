@@ -427,6 +427,43 @@ describe("me.resaleSubmission", () => {
       })
     })
 
+    it("attaches the artwork's market price insights when they're asked for", async () => {
+      context.artworkLoader = jest.fn(() =>
+        Promise.resolve({
+          _id: "artwork-1",
+          id: "an-artwork",
+          artist: { _id: "artist-1" },
+          category: "Print",
+        })
+      )
+      context.marketPriceInsightsBatchLoader = jest
+        .fn()
+        .mockResolvedValue([
+          { artistId: "artist-1", medium: "Print", demandRank: 0.28 },
+        ])
+
+      const response = await runAuthenticatedQuery(
+        gql`
+          query {
+            me {
+              resaleSubmission(id: "submission-1") {
+                submittedArtwork {
+                  marketPriceInsights {
+                    demandRank
+                  }
+                }
+              }
+            }
+          }
+        `,
+        context
+      )
+
+      expect(
+        response.me.resaleSubmission.submittedArtwork.marketPriceInsights
+      ).toEqual({ demandRank: 0.28 })
+    })
+
     it("returns null when Gravity cannot find the artwork for this user", async () => {
       context.artworkLoader = jest.fn(() =>
         Promise.reject(new HTTPError("Artwork Not Found", 404))
