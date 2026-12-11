@@ -2,9 +2,7 @@ import type { SubschemaConfig } from "@graphql-tools/delegate"
 import { stitchSchemas } from "@graphql-tools/stitch"
 import {
   exchangeSubschemaConfig,
-  executableExchangeSchema,
   publicTransformsForExchange,
-  transformsForExchange,
 } from "lib/stitching/exchange/schema"
 
 import { GraphQLSchema } from "graphql"
@@ -34,12 +32,7 @@ export const incrementalMergeSchemas = (localSchema: GraphQLSchema) => {
 
   subschemas.push(exchangeSubschemaConfig(publicTransformsForExchange))
 
-  useStitchingEnvironment(
-    exchangeStitchingEnvironmentV2({
-      localSchema,
-      exchangeSchema: executableExchangeSchema(transformsForExchange),
-    })
-  )
+  useStitchingEnvironment(exchangeStitchingEnvironmentV2({ localSchema }))
 
   // The order should only matter in that extension schemas come after the
   // objects that they are expected to build upon

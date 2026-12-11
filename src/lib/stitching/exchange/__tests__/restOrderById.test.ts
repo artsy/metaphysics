@@ -1,18 +1,6 @@
 import { graphql } from "graphql"
-import config from "config"
 import gql from "lib/gql"
 import { getExchangeMergedSchema } from "./testingUtils"
-
-const mockDelegateToExchange = jest.fn()
-jest.mock("lib/stitching/lib/delegateToSchema", () => {
-  const actual = jest.requireActual("lib/stitching/lib/delegateToSchema")
-  return {
-    delegateToSchema: (options) =>
-      options.fieldName === "commerceOrder" && !options.info?.mergeInfo
-        ? mockDelegateToExchange(options)
-        : actual.delegateToSchema(options),
-  }
-})
 
 const restOrder = {
   id: "order-id",
@@ -67,22 +55,6 @@ const orderQuery = (fields: string, args = `id: "order-id"`) => gql`
 `
 
 describe("commerceOrder from Exchange REST", () => {
-  const originalFlag = config.EXCHANGE_REST_READS
-
-  beforeAll(() => {
-    // The cached schema only gets the REST resolver when built with the flag on
-    config.EXCHANGE_REST_READS = true
-  })
-
-  beforeEach(() => {
-    config.EXCHANGE_REST_READS = true
-    mockDelegateToExchange.mockReset().mockResolvedValue(null)
-  })
-
-  afterAll(() => {
-    config.EXCHANGE_REST_READS = originalFlag
-  })
-
   it("serves the seller from seller/orders/:id", async () => {
     const context = buildContext()
 
@@ -107,7 +79,6 @@ describe("commerceOrder from Exchange REST", () => {
     })
     expect(context.sellerOrderLoader).toHaveBeenCalledWith("order-id")
     expect(context.meOrderLoader).not.toHaveBeenCalled()
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
   it("serves the buyer from me/orders/:id when the seller route doesn't find it", async () => {
@@ -125,7 +96,6 @@ describe("commerceOrder from Exchange REST", () => {
     expect(context.meOrderLoader).toHaveBeenCalledWith("order-id", {
       details: true,
     })
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
   it("skips the seller route for buyer-only fields", async () => {
@@ -152,6 +122,7 @@ describe("commerceOrder from Exchange REST", () => {
 
   it("serves the buyer's last offer from me/orders/:id", async () => {
     const context = buildContext({
+      sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
       meOrderLoader: jest.fn().mockResolvedValue({
         ...restOrder,
         mode: "offer",
@@ -184,8 +155,35 @@ describe("commerceOrder from Exchange REST", () => {
       internalID: "order-id",
       myLastOffer: { internalID: "offer-id", amountCents: 80000 },
     })
-    expect(context.sellerOrderLoader).not.toHaveBeenCalled()
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
+  })
+
+  it("serves a null myLastOffer from the seller route", async () => {
+    const context = buildContext({
+      sellerOrderLoader: jest.fn().mockResolvedValue({
+        ...restOrder,
+        mode: "offer",
+        commission_rate: 0.1,
+      }),
+    })
+
+    const result = await runQuery(
+      orderQuery(`
+        commissionRate
+        ... on CommerceOfferOrder {
+          myLastOffer {
+            internalID
+          }
+        }
+      `),
+      context
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data!.commerceOrder).toEqual({
+      commissionRate: 0.1,
+      myLastOffer: null,
+    })
+    expect(context.meOrderLoader).not.toHaveBeenCalled()
   })
 
   it("requests identity verification only when it's selected", async () => {
@@ -211,87 +209,64 @@ describe("commerceOrder from Exchange REST", () => {
     })
   })
 
-  describe("stays on Exchange GraphQL", () => {
-    it("when neither route returns the order", async () => {
-      const context = buildContext({
-        meOrderLoader: jest.fn().mockRejectedValue(notFound),
-        sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
-      })
-
-      await runQuery(orderQuery("internalID"), context)
-
-      expect(context.sellerOrderLoader).toHaveBeenCalled()
-      expect(context.meOrderLoader).toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalledWith(
-        expect.objectContaining({
-          args: { id: "order-id" },
-          fieldName: "commerceOrder",
-        })
-      )
+  it("errors with not found when neither route returns the order", async () => {
+    const context = buildContext({
+      meOrderLoader: jest.fn().mockRejectedValue(notFound),
+      sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
     })
 
-    it("for seller-only fields the seller route doesn't find, without trying the buyer's", async () => {
-      const context = buildContext({
-        sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
-      })
+    const result = await runQuery(orderQuery("internalID"), context)
 
-      await runQuery(orderQuery("internalID sellerTotal"), context)
+    expect(context.sellerOrderLoader).toHaveBeenCalled()
+    expect(context.meOrderLoader).toHaveBeenCalled()
+    expect(result.errors?.[0].message).toMatch(
+      "commerceOrder order-id not found"
+    )
+  })
 
-      expect(context.sellerOrderLoader).toHaveBeenCalled()
-      expect(context.meOrderLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
+  it("errors with not found for seller-only fields the seller route doesn't find, without trying the buyer's", async () => {
+    const context = buildContext({
+      sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
     })
 
-    it("for myLastOffer when me/orders/:id doesn't return it yet", async () => {
-      const context = buildContext({
-        sellerOrderLoader: jest.fn().mockRejectedValue(notFound),
-      })
+    const result = await runQuery(orderQuery("internalID sellerTotal"), context)
 
-      await runQuery(
-        orderQuery(`
-          internalID
-          ... on CommerceOfferOrder {
-            myLastOffer {
-              internalID
-            }
-          }
-        `),
-        context
-      )
+    expect(context.sellerOrderLoader).toHaveBeenCalled()
+    expect(context.meOrderLoader).not.toHaveBeenCalled()
+    expect(result.errors?.[0].message).toMatch(
+      "commerceOrder order-id not found"
+    )
+  })
 
-      expect(context.meOrderLoader).toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
-    })
-
+  describe("isn't served from REST", () => {
     it("for lookups by code", async () => {
       const context = buildContext()
 
-      await runQuery(orderQuery("internalID", `code: "B123"`), context)
+      const result = await runQuery(
+        orderQuery("internalID", `code: "B123"`),
+        context
+      )
 
       expect(context.sellerOrderLoader).not.toHaveBeenCalled()
       expect(context.meOrderLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
+      )
     })
 
     it("for fields REST doesn't map", async () => {
       const context = buildContext()
 
-      await runQuery(orderQuery("internalID orderUpdateState"), context)
+      const result = await runQuery(
+        orderQuery("internalID orderUpdateState"),
+        context
+      )
 
       expect(context.sellerOrderLoader).not.toHaveBeenCalled()
       expect(context.meOrderLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
-    })
-
-    it("when the flag is off", async () => {
-      config.EXCHANGE_REST_READS = false
-      const context = buildContext()
-
-      await runQuery(orderQuery("internalID"), context)
-
-      expect(context.sellerOrderLoader).not.toHaveBeenCalled()
-      expect(context.meOrderLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
+      )
     })
   })
 
@@ -307,6 +282,5 @@ describe("commerceOrder from Exchange REST", () => {
     const result = await runQuery(orderQuery("internalID"), context)
 
     expect(result.errors?.[0].message).toEqual("Bad Gateway")
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 })
