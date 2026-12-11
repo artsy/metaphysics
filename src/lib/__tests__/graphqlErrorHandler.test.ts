@@ -1,11 +1,18 @@
 import {
   formattedGraphQLError,
+  graphqlErrorHandler,
   shouldReportError,
 } from "../graphqlErrorHandler"
 import { GraphQLTimeoutError } from "lib/graphqlTimeoutMiddleware"
 import { HTTPError } from "lib/HTTPError"
 import { GraphQLError } from "graphql"
 import config from "config"
+import * as Sentry from "@sentry/node"
+
+jest.mock("@sentry/node", () => ({
+  captureException: jest.fn(),
+  Handlers: { parseRequest: (event) => event },
+}))
 
 type ServerError = {
   message: string
@@ -16,6 +23,34 @@ type ServerError = {
 }
 
 describe("graphqlErrorHandler", () => {
+  it("sends the full upstream URL to Sentry", () => {
+    const upstream = new HTTPError("http://upstream/api/v1/me - {}", 400)
+    upstream.url = "http://api-internal:8080/api/v1/me"
+    const error = new GraphQLError(
+      upstream.message,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      upstream
+    )
+
+    graphqlErrorHandler(true, {
+      req: { baseUrl: "" } as any,
+      variables: null,
+      query: "{ me { id } }",
+    })(error)
+
+    expect(Sentry.captureException).toHaveBeenCalledWith(
+      upstream,
+      expect.objectContaining({
+        extra: expect.objectContaining({
+          upstreamURL: "http://api-internal:8080/api/v1/me",
+        }),
+      })
+    )
+  })
+
   describe("shouldReportError", () => {
     it("reports when the error is null", () => {
       expect(shouldReportError(null)).toBeTruthy()
