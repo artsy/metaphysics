@@ -96,4 +96,52 @@ describe("UpdatePartnerListPublicationCoverImageMutation", () => {
       })
     ).rejects.toThrow("You need to be signed in to perform this action")
   })
+
+  it("saves the cover on the given room when a publicationID is passed", async () => {
+    const byIDMutation = gql`
+      mutation {
+        updatePartnerListPublicationCoverImage(
+          input: {
+            partnerListID: "list-abc"
+            publicationID: "pub-2"
+            remoteImageS3Key: "uploads/cover.jpg"
+            remoteImageS3Bucket: "artsy-uploads"
+          }
+        ) {
+          partnerListPublicationOrError {
+            ... on UpdatePartnerListPublicationCoverImageSuccess {
+              partnerListPublication {
+                internalID
+              }
+            }
+          }
+        }
+      }
+    `
+    const context = {
+      updatePartnerListPublicationCoverImageLoader: jest.fn(),
+      updatePartnerListPublicationCoverImageByIDLoader: jest
+        .fn()
+        .mockResolvedValue({ id: "pub-2" }),
+    }
+
+    const result = await runAuthenticatedQuery(byIDMutation, context)
+
+    expect(
+      context.updatePartnerListPublicationCoverImageByIDLoader
+    ).toHaveBeenCalledWith(
+      { partnerListID: "list-abc", publicationID: "pub-2" },
+      {
+        remote_image_s3_key: "uploads/cover.jpg",
+        remote_image_s3_bucket: "artsy-uploads",
+      }
+    )
+    expect(
+      context.updatePartnerListPublicationCoverImageLoader
+    ).not.toHaveBeenCalled()
+    expect(
+      result.updatePartnerListPublicationCoverImage
+        .partnerListPublicationOrError.partnerListPublication
+    ).toEqual({ internalID: "pub-2" })
+  })
 })

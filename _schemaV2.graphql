@@ -15715,6 +15715,105 @@ type CreatePartnerListMutationPayload {
   partnerListOrError: CreatePartnerListResponseOrError
 }
 
+type CreatePartnerListPublicationFailure {
+  mutationError: GravityMutationError
+}
+
+input CreatePartnerListPublicationMutationInput {
+  """
+  Whether to apply the gallery's brand kit to the room.
+  """
+  applyBrand: Boolean
+
+  """
+  Number of artwork columns, 2 to 4 (viewing rooms rebuild). Gravity rejects other values.
+  """
+  artworkColumns: Int
+
+  """
+  Per-field visibility toggles for artworks in the room.
+  """
+  artworkFieldVisibility: ArtworkFieldVisibilityInput
+
+  """
+  Artworks as a grid or masonry (viewing rooms rebuild).
+  """
+  artworkLayout: ViewingRoomArtworkLayout
+  clientMutationId: String
+
+  """
+  Long plain-text curatorial text (viewing rooms rebuild). Blank hides it.
+  """
+  curatorialText: String
+
+  """
+  Plain-text description shown on the published room.
+  """
+  description: String
+
+  """
+  Where each element of the room is aligned, one by one (viewing rooms rebuild).
+  """
+  elementAlignments: ViewingRoomElementAlignmentsInput
+
+  """
+  Optional heading shown on the published room.
+  """
+  heading: String
+
+  """
+  Hero banner style (viewing rooms rebuild).
+  """
+  heroStyle: ViewingRoomHeroStyle
+
+  """
+  The ID of the collection or event to add a room to.
+  """
+  partnerListID: String!
+
+  """
+  Passcode to gate the room. Pass an empty string to clear a previously set passcode.
+  """
+  passcode: String
+
+  """
+  Whether to show the gallery name on the public page.
+  """
+  showGalleryName: Boolean
+
+  """
+  Whether to show the gallery's brand kit logo on the public page, apart from the gallery name.
+  """
+  showLogo: Boolean
+
+  """
+  Optional subtitle under the heading (viewing rooms rebuild). Blank hides it.
+  """
+  subtitle: String
+
+  """
+  Alignment of the heading and text (viewing rooms rebuild).
+  """
+  textAlignment: ViewingRoomTextAlignment
+}
+
+type CreatePartnerListPublicationMutationPayload {
+  clientMutationId: String
+
+  """
+  On success: the new room. On error: the error that occurred.
+  """
+  partnerListPublicationOrError: CreatePartnerListPublicationResponseOrError
+}
+
+union CreatePartnerListPublicationResponseOrError =
+    CreatePartnerListPublicationFailure
+  | CreatePartnerListPublicationSuccess
+
+type CreatePartnerListPublicationSuccess {
+  partnerListPublication: PartnerListPublication
+}
+
 union CreatePartnerListResponseOrError =
     CreatePartnerListFailure
   | CreatePartnerListSuccess
@@ -17614,6 +17713,11 @@ input DeletePartnerListPublicationCoverImageMutationInput {
   The ID of the private viewing room's partner list.
   """
   partnerListID: String!
+
+  """
+  The room to remove the cover from. Omit it to act on the list's first room.
+  """
+  publicationID: String
 }
 
 type DeletePartnerListPublicationCoverImageMutationPayload {
@@ -17630,6 +17734,44 @@ union DeletePartnerListPublicationCoverImageResponseOrError =
   | DeletePartnerListPublicationCoverImageSuccess
 
 type DeletePartnerListPublicationCoverImageSuccess {
+  partnerListPublication: PartnerListPublication
+}
+
+type DeletePartnerListPublicationFailure {
+  mutationError: GravityMutationError
+}
+
+input DeletePartnerListPublicationMutationInput {
+  clientMutationId: String
+
+  """
+  The ID of the collection or event the room belongs to.
+  """
+  partnerListID: String!
+
+  """
+  The ID of the room to delete.
+  """
+  publicationID: String!
+}
+
+type DeletePartnerListPublicationMutationPayload {
+  clientMutationId: String
+
+  """
+  On success: the deleted room. On error: the error that occurred.
+  """
+  partnerListPublicationOrError: DeletePartnerListPublicationResponseOrError
+}
+
+union DeletePartnerListPublicationResponseOrError =
+    DeletePartnerListPublicationFailure
+  | DeletePartnerListPublicationSuccess
+
+type DeletePartnerListPublicationSuccess {
+  """
+  The room that was deleted.
+  """
   partnerListPublication: PartnerListPublication
 }
 
@@ -27907,6 +28049,13 @@ type Mutation {
   ): CreatePartnerListFromShowMutationPayload
 
   """
+  Adds a viewing room to a collection or event and publishes it. A list can have several rooms, each with its own link.
+  """
+  createPartnerListPublication(
+    input: CreatePartnerListPublicationMutationInput!
+  ): CreatePartnerListPublicationMutationPayload
+
+  """
   Creates a new location for a partner
   """
   createPartnerLocation(
@@ -28322,6 +28471,13 @@ type Mutation {
   deletePartnerList(
     input: DeletePartnerListMutationInput!
   ): DeletePartnerListMutationPayload
+
+  """
+  Deletes one viewing room of a collection or event. Its link stops working; the list and its artworks stay.
+  """
+  deletePartnerListPublication(
+    input: DeletePartnerListPublicationMutationInput!
+  ): DeletePartnerListPublicationMutationPayload
 
   """
   Removes a private viewing room's cover image.
@@ -33050,6 +33206,11 @@ type PartnerList {
   publicationHref: String
 
   """
+  Every viewing room of this collection or event, oldest first. Not resolvable through partnerListsConnection.
+  """
+  publications: [PartnerListPublication!]
+
+  """
   Whether this list's private viewing room publication is live. Null if no publication exists yet.
   """
   published: Boolean
@@ -34731,6 +34892,11 @@ input PublishPartnerListPublicationMutationInput {
   Passcode to gate the room. Pass an empty string to clear a previously set passcode.
   """
   passcode: String
+
+  """
+  The room to update and republish. Omit it to publish the list's first room, creating it if the list has none. Use createPartnerListPublication to add another room.
+  """
+  publicationID: String
 
   """
   Whether to show the gallery name on the public page.
@@ -41817,6 +41983,11 @@ input UnpublishPartnerListPublicationMutationInput {
   The ID of the partner list to unpublish.
   """
   partnerListID: String!
+
+  """
+  The room to unpublish. Omit it to unpublish the list's first room.
+  """
+  publicationID: String
 }
 
 type UnpublishPartnerListPublicationMutationPayload {
@@ -44248,6 +44419,11 @@ input UpdatePartnerListPublicationCoverImageMutationInput {
   The ID of the private viewing room's partner list.
   """
   partnerListID: String!
+
+  """
+  The room to give the cover to. Omit it to act on the list's first room.
+  """
+  publicationID: String
 
   """
   S3 bucket containing the uploaded cover image.

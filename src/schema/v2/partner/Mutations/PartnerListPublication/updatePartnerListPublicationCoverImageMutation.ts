@@ -14,6 +14,7 @@ import { PartnerListPublicationType } from "schema/v2/partnerListPublication"
 
 interface Input {
   partnerListID: string
+  publicationID?: string
   remoteImageS3Key: string
   remoteImageS3Bucket: string
 }
@@ -58,6 +59,11 @@ export const updatePartnerListPublicationCoverImageMutation = mutationWithClient
       type: new GraphQLNonNull(GraphQLString),
       description: "The ID of the private viewing room's partner list.",
     },
+    publicationID: {
+      type: GraphQLString,
+      description:
+        "The room to give the cover to. Omit it to act on the list's first room.",
+    },
     remoteImageS3Key: {
       type: new GraphQLNonNull(GraphQLString),
       description: "S3 key of the uploaded cover image.",
@@ -76,18 +82,39 @@ export const updatePartnerListPublicationCoverImageMutation = mutationWithClient
     },
   },
   mutateAndGetPayload: async (
-    { partnerListID, remoteImageS3Key, remoteImageS3Bucket },
-    { updatePartnerListPublicationCoverImageLoader }
+    { partnerListID, publicationID, remoteImageS3Key, remoteImageS3Bucket },
+    {
+      updatePartnerListPublicationCoverImageLoader,
+      updatePartnerListPublicationCoverImageByIDLoader,
+    }
   ) => {
-    if (!updatePartnerListPublicationCoverImageLoader) {
+    const gravityArgs = {
+      remote_image_s3_key: remoteImageS3Key,
+      remote_image_s3_bucket: remoteImageS3Bucket,
+    }
+
+    // With a publicationID this saves the cover on that room; without one, on
+    // the list's first room, as before lists could have several.
+    const save = publicationID
+      ? updatePartnerListPublicationCoverImageByIDLoader &&
+        (() =>
+          updatePartnerListPublicationCoverImageByIDLoader(
+            { partnerListID, publicationID },
+            gravityArgs
+          ))
+      : updatePartnerListPublicationCoverImageLoader &&
+        (() =>
+          updatePartnerListPublicationCoverImageLoader(
+            partnerListID,
+            gravityArgs
+          ))
+
+    if (!save) {
       return new Error("You need to be signed in to perform this action")
     }
 
     try {
-      return await updatePartnerListPublicationCoverImageLoader(partnerListID, {
-        remote_image_s3_key: remoteImageS3Key,
-        remote_image_s3_bucket: remoteImageS3Bucket,
-      })
+      return await save()
     } catch (error) {
       const formattedErr = formatGravityError(error)
       if (formattedErr) {

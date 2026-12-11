@@ -14,6 +14,7 @@ import { PartnerListPublicationType } from "schema/v2/partnerListPublication"
 
 interface UnpublishPartnerListPublicationMutationInputProps {
   partnerListID: string
+  publicationID?: string
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
@@ -56,6 +57,11 @@ export const unpublishPartnerListPublicationMutation = mutationWithClientMutatio
       type: new GraphQLNonNull(GraphQLString),
       description: "The ID of the partner list to unpublish.",
     },
+    publicationID: {
+      type: GraphQLString,
+      description:
+        "The room to unpublish. Omit it to unpublish the list's first room.",
+    },
   },
   outputFields: {
     partnerListPublicationOrError: {
@@ -66,15 +72,30 @@ export const unpublishPartnerListPublicationMutation = mutationWithClientMutatio
     },
   },
   mutateAndGetPayload: async (
-    { partnerListID },
-    { unpublishPartnerListPublicationLoader }
+    { partnerListID, publicationID },
+    {
+      unpublishPartnerListPublicationLoader,
+      unpublishPartnerListPublicationByIDLoader,
+    }
   ) => {
-    if (!unpublishPartnerListPublicationLoader) {
+    // With a publicationID this unpublishes that room; without one, the list's
+    // first room, as before lists could have several.
+    const unpublish = publicationID
+      ? unpublishPartnerListPublicationByIDLoader &&
+        (() =>
+          unpublishPartnerListPublicationByIDLoader({
+            partnerListID,
+            publicationID,
+          }))
+      : unpublishPartnerListPublicationLoader &&
+        (() => unpublishPartnerListPublicationLoader(partnerListID))
+
+    if (!unpublish) {
       return new Error("You need to be signed in to perform this action")
     }
 
     try {
-      return await unpublishPartnerListPublicationLoader(partnerListID)
+      return await unpublish()
     } catch (error) {
       const formattedErr = formatGravityError(error)
       if (formattedErr) {
