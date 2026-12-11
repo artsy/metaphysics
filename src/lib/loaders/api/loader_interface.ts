@@ -2,6 +2,8 @@ import { toKey } from "lib/helpers"
 import DataLoader from "dataloader"
 import { APIOptions, DataLoaderKey } from "./index"
 
+// String values in `data` arrive already percent-encoded by `encodePathID`;
+// do not call `encodeURIComponent` inside path generators.
 export type PathGenerator<T> = (data: T) => string
 
 // TODO: This should be more specific to take types that are serializeable.

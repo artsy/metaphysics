@@ -160,13 +160,13 @@ export const exchangeLoaders = (accessToken, opts) => {
   )
 
   const partnerOrdersLoader = exchangeLoader(
-    (partnerId: string) => `partners/${encodeURIComponent(partnerId)}/orders`,
+    (partnerId: string) => `partners/${partnerId}/orders`,
     {},
     { headers: true }
   )
 
   const buyerActivityLoader = exchangeLoader(
-    (buyerId: string) => `buyers/${encodeURIComponent(buyerId)}/activity`
+    (buyerId: string) => `buyers/${buyerId}/activity`
   )
 
   const partnerBuyerActivityLoader = exchangeLoader<
@@ -174,9 +174,7 @@ export const exchangeLoaders = (accessToken, opts) => {
     { partnerId: string; buyerId: string }
   >(
     ({ partnerId, buyerId }) =>
-      `partners/${encodeURIComponent(partnerId)}/buyers/${encodeURIComponent(
-        buyerId
-      )}/activity`
+      `partners/${partnerId}/buyers/${buyerId}/activity`
   )
 
   // Offer-keyed buyer actions (counter, submit, accept, reject), like the
@@ -199,8 +197,7 @@ export const exchangeLoaders = (accessToken, opts) => {
     any,
     { orderId: string; action: string }
   >(
-    ({ orderId, action }) =>
-      `buyer/orders/${encodeURIComponent(orderId)}/${action}`,
+    ({ orderId, action }) => `buyer/orders/${orderId}/${action}`,
     {},
     {
       method: "POST",
@@ -236,18 +233,13 @@ export const exchangeLoaders = (accessToken, opts) => {
   )
 
   const sellerOrderLoader = exchangeLoader(
-    (orderId: string) => `seller/orders/${encodeURIComponent(orderId)}`
+    (orderId: string) => `seller/orders/${orderId}`
   )
 
   const partnerOrderLoader = exchangeLoader<
     any,
     { partnerId: string; orderId: string }
-  >(
-    ({ partnerId, orderId }) =>
-      `partners/${encodeURIComponent(partnerId)}/orders/${encodeURIComponent(
-        orderId
-      )}`
-  )
+  >(({ partnerId, orderId }) => `partners/${partnerId}/orders/${orderId}`)
 
   return {
     buyerOfferActionLoader,

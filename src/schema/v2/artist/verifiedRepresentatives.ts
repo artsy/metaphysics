@@ -9,12 +9,9 @@ const VerifiedRepresentatives: GraphQLFieldConfig<
   type: new GraphQLNonNull(
     new GraphQLList(new GraphQLNonNull(VerifiedRepresentativeType))
   ),
-  resolve: async ({ _id }, options, { verifiedRepresentativesLoader }) => {
+  resolve: async ({ _id }, _options, { verifiedRepresentativesLoader }) => {
     try {
-      const response = await verifiedRepresentativesLoader(
-        { artist_id: _id },
-        options
-      )
+      const response = await verifiedRepresentativesLoader({ artist_id: _id })
 
       if (!response || !Array.isArray(response)) {
         throw new Error("Invalid response from verifiedRepresentativesLoader.")
