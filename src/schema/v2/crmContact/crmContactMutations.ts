@@ -108,7 +108,7 @@ const contactFields = {
   consentedAt: {
     type: GraphQLString,
     description:
-      "ISO 8601 time the contact gave GDPR marketing consent. Null clears it. Must not be in the future. Once set it cannot be changed, only cleared.",
+      "ISO 8601 time the contact gave GDPR marketing consent. Null clears it.",
   },
   assignedToUserID: {
     type: GraphQLString,
