@@ -570,6 +570,36 @@ describe("Artwork type", () => {
     })
   })
 
+  describe("#isSendOfferListable", () => {
+    const query = `
+      {
+        artwork(id: "richard-prince-untitled-portrait") {
+          slug
+          isSendOfferListable
+        }
+      }
+    `
+
+    it("will return the value of send_offer_listable", () => {
+      artwork.send_offer_listable = true
+
+      return runQuery(query, context).then((data) => {
+        expect(data).toEqual({
+          artwork: {
+            slug: "richard-prince-untitled-portrait",
+            isSendOfferListable: true,
+          },
+        })
+      })
+    })
+
+    it("is false when Gravity doesn't send the field", () => {
+      return runQuery(query, context).then((data) => {
+        expect(data.artwork.isSendOfferListable).toBe(false)
+      })
+    })
+  })
+
   describe("visibility_level", () => {
     const query = `
       {
