@@ -372,6 +372,60 @@ describe("me.framed", () => {
     expect(framed).toBeNull()
   })
 
+  describe("impersonated requests", () => {
+    const appTokenWithRoles = (roles: string) =>
+      [
+        "eyJhbGciOiJIUzI1NiJ9",
+        Buffer.from(JSON.stringify({ roles })).toString("base64url"),
+        "signature",
+      ].join(".")
+
+    const impersonate = async (appToken?: string) => {
+      const vortexFramedYearsLoader = framedYearsLoader()
+      const { me } = await runAuthenticatedQuery(
+        gql`
+          {
+            me {
+              framed(year: 2026) {
+                firstName
+              }
+            }
+          }
+        `,
+        {
+          userID: "someone-else",
+          xImpersonateUserID: "someone-else",
+          appToken,
+          unauthenticatedLoaders: { vortexFramedYearsLoader },
+        }
+      )
+
+      return { framed: me.framed, vortexFramedYearsLoader }
+    }
+
+    it("reads the user’s row for an email provider", async () => {
+      const { framed, vortexFramedYearsLoader } = await impersonate(
+        appTokenWithRoles("email_provider")
+      )
+
+      expect(framed).toEqual({ firstName: "Maya" })
+      expect(vortexFramedYearsLoader).toHaveBeenCalledWith({
+        user_id: "someone-else",
+        year: 2026,
+      })
+    })
+
+    it("returns null without an email provider’s app token", async () => {
+      const withoutToken = await impersonate()
+      const otherApp = await impersonate(appTokenWithRoles("partner"))
+
+      expect(withoutToken.framed).toBeNull()
+      expect(otherApp.framed).toBeNull()
+      expect(withoutToken.vortexFramedYearsLoader).not.toHaveBeenCalled()
+      expect(otherApp.vortexFramedYearsLoader).not.toHaveBeenCalled()
+    })
+  })
+
   it("never shows the top artist as a new artist", async () => {
     const { framed } = await run({
       row: { ...ROW, new_artist_ids: ["diambe", "wifredo-lam"] },

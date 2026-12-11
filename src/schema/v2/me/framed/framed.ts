@@ -9,6 +9,7 @@ import {
   GraphQLString,
 } from "graphql"
 import { ResolverContext } from "types/graphql"
+import { tokenIfPropagatable } from "lib/apis/vortex"
 import { loadVortexForUser } from "lib/loadVortexForUser"
 import { error as logError } from "lib/loggers"
 import { ArtistType } from "schema/v2/artist/index"
@@ -404,7 +405,12 @@ export const Framed: GraphQLFieldConfig<void, ResolverContext> = {
     year: { type: new GraphQLNonNull(GraphQLInt) },
   },
   resolve: async (_parent, { year }, context) => {
-    const { userID, xImpersonateUserID } = context
+    const { appToken, userID, xImpersonateUserID } = context
+
+    // The impersonation header is unchecked and Vortex would be asked with
+    // Metaphysics' own token, so only an email provider's app token may use it
+    if (xImpersonateUserID && !tokenIfPropagatable(appToken)) return null
+
     const [row] = await loadVortexForUser<FramedYearRow>(
       context,
       "vortexFramedYearsLoader",
