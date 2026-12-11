@@ -55,6 +55,7 @@ describe("createCRMContact", () => {
       budget_min: undefined,
       budget_max: undefined,
       budget_currency: undefined,
+      consented_at: undefined,
       assigned_to_user_id: undefined,
       emails: [{ address: "ada@example.com", is_primary: true }],
       locations: [
@@ -233,6 +234,53 @@ describe("updateCRMContact with a budget", () => {
       budgetMax: null,
       budgetCurrency: "USD",
     })
+  })
+})
+
+describe("updateCRMContact with a consent date", () => {
+  const mutation = (consentedAt: string) => `
+    mutation {
+      updateCRMContact(input: { id: "contact-1", consentedAt: ${consentedAt} }) {
+        crmContactOrError {
+          __typename
+          ... on UpdateCRMContactSuccess { crmContact { internalID consentedAt } }
+        }
+      }
+    }
+  `
+
+  it("forwards the consent date and returns it", async () => {
+    const updateCrmContactLoader = jest.fn().mockResolvedValue({
+      ...contact,
+      consented_at: "2026-11-01T10:00:00+00:00",
+    })
+
+    const result = await runAuthenticatedQuery(
+      mutation(`"2026-11-01T10:00:00Z"`),
+      { updateCrmContactLoader }
+    )
+
+    expect(updateCrmContactLoader).toHaveBeenCalledWith(
+      "contact-1",
+      expect.objectContaining({ consented_at: "2026-11-01T10:00:00Z" })
+    )
+    expect(result.updateCRMContact.crmContactOrError.crmContact).toEqual({
+      internalID: "contact-1",
+      consentedAt: "2026-11-01T10:00:00+00:00",
+    })
+  })
+
+  it("forwards an explicit null so that consent is cleared", async () => {
+    const updateCrmContactLoader = jest
+      .fn()
+      .mockResolvedValue({ ...contact, consented_at: null })
+
+    await runAuthenticatedQuery(mutation("null"), { updateCrmContactLoader })
+
+    expect(updateCrmContactLoader).toHaveBeenCalledWith(
+      "contact-1",
+      expect.objectContaining({ consented_at: null })
+    )
   })
 })
 

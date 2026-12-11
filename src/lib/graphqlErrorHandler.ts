@@ -111,8 +111,9 @@ const reportErrorToSentry = (
   const encodedQuery = encodeURIComponent(query)
   const href = `${baseURL}/graphiql?variables=${encodedVars}&query=${encodedQuery}`
 
+  const deepestError = deepestOriginalError(error)
   Sentry.captureException(
-    deepestOriginalError(error) || error,
+    deepestError || error,
     Sentry.Handlers.parseRequest(
       {
         tags: { graphql: "exec_error" },
@@ -122,6 +123,8 @@ const reportErrorToSentry = (
           path: error.path,
           variables,
           href,
+          upstreamURL:
+            deepestError instanceof HTTPError ? deepestError.url : undefined,
         },
       },
       req
