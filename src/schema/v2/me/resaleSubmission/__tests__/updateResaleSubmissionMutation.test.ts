@@ -19,6 +19,7 @@ const mutationWith = (input: string) => gql`
             packer
             courierHandoff
             notes
+            hasCertificateOfAuthenticity
             conditionPhotos {
               internalID
             }
@@ -59,6 +60,7 @@ const updatedSubmission = {
   courier_handoff: "seller_dropoff",
   notes: "Small tear on the verso",
   condition: "very_good",
+  certificate_of_authenticity: true,
   missing_requirements: [],
 }
 
@@ -116,6 +118,48 @@ describe("updateResaleSubmission", () => {
     expect(
       context.meUpdateResaleSubmissionLoader as jest.Mock
     ).toHaveBeenCalledWith("submission-1", { condition: "very_good" })
+  })
+
+  it("sends yes for the certificate of authenticity to Gravity", async () => {
+    await runAuthenticatedQuery(
+      mutationWith(`hasCertificateOfAuthenticity: true`),
+      context
+    )
+
+    expect(
+      context.meUpdateResaleSubmissionLoader as jest.Mock
+    ).toHaveBeenCalledWith("submission-1", {
+      certificate_of_authenticity: true,
+    })
+  })
+
+  it("sends no for the certificate of authenticity to Gravity, rather than dropping it", async () => {
+    await runAuthenticatedQuery(
+      mutationWith(`hasCertificateOfAuthenticity: false`),
+      context
+    )
+
+    expect(
+      context.meUpdateResaleSubmissionLoader as jest.Mock
+    ).toHaveBeenCalledWith("submission-1", {
+      certificate_of_authenticity: false,
+    })
+  })
+
+  it("does not send the certificate of authenticity when it is omitted or null", async () => {
+    await runAuthenticatedQuery(mutationWith(`packer: SELLER`), context)
+    await runAuthenticatedQuery(
+      mutationWith(`hasCertificateOfAuthenticity: null, packer: SELLER`),
+      context
+    )
+
+    const loader = context.meUpdateResaleSubmissionLoader as jest.Mock
+    expect(loader).toHaveBeenNthCalledWith(1, "submission-1", {
+      packer: "seller",
+    })
+    expect(loader).toHaveBeenNthCalledWith(2, "submission-1", {
+      packer: "seller",
+    })
   })
 
   it("sends the artwork location’s address ID to Gravity", async () => {
@@ -176,6 +220,7 @@ describe("updateResaleSubmission", () => {
         packer: "COURIER",
         courierHandoff: "SELLER_DROPOFF",
         notes: "Small tear on the verso",
+        hasCertificateOfAuthenticity: true,
         conditionPhotos: [],
         condition: {
           value: "VERY_GOOD",

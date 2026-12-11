@@ -39,6 +39,7 @@ const query = gql`
           displayText
           description
         }
+        hasCertificateOfAuthenticity
         missingRequirements
         notes
         canceledAt
@@ -64,6 +65,7 @@ const acceptedSubmission = {
   packer: "courier",
   courier_handoff: "seller_dropoff",
   condition: "good",
+  certificate_of_authenticity: true,
   missing_requirements: [],
   notes: "Small tear on the verso",
   canceled_at: null,
@@ -111,11 +113,49 @@ describe("me.resaleSubmission", () => {
       packer: "COURIER",
       courierHandoff: "SELLER_DROPOFF",
       condition: { value: "GOOD", displayText: "Good", description: null },
+      hasCertificateOfAuthenticity: true,
       missingRequirements: [],
       notes: "Small tear on the verso",
       canceledAt: null,
       createdAt: "2026-11-12",
       updatedAt: "2026-11-12",
+    })
+  })
+
+  describe("hasCertificateOfAuthenticity", () => {
+    it.each([
+      ["yes", true],
+      ["no", false],
+      ["not yet answered", null],
+    ])("returns %s as given by Gravity", async (_label, answer) => {
+      context.meResaleSubmissionLoader = jest.fn(() =>
+        Promise.resolve({
+          ...acceptedSubmission,
+          certificate_of_authenticity: answer,
+        })
+      )
+
+      const response = await runAuthenticatedQuery(query, context)
+
+      expect(response.me.resaleSubmission.hasCertificateOfAuthenticity).toBe(
+        answer
+      )
+    })
+
+    it("returns null when Gravity doesn’t send the field", async () => {
+      const {
+        certificate_of_authenticity: _omitted,
+        ...withoutAnswer
+      } = acceptedSubmission
+      context.meResaleSubmissionLoader = jest.fn(() =>
+        Promise.resolve(withoutAnswer)
+      )
+
+      const response = await runAuthenticatedQuery(query, context)
+
+      expect(
+        response.me.resaleSubmission.hasCertificateOfAuthenticity
+      ).toBeNull()
     })
   })
 

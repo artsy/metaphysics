@@ -1,4 +1,5 @@
 import {
+  GraphQLBoolean,
   GraphQLID,
   GraphQLList,
   GraphQLNonNull,
@@ -28,6 +29,7 @@ interface Input {
   condition?: string | null
   courierHandoff?: string | null
   externalImageUrls?: string[] | null
+  hasCertificateOfAuthenticity?: boolean | null
   id: string
   notes?: string | null
   packaging?: string | null
@@ -76,7 +78,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
 >({
   name: "UpdateResaleSubmission",
   description:
-    "Update the condition, asking price, shipping preferences, artwork location, phone number, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
+    "Update the condition, certificate of authenticity answer, asking price, shipping preferences, artwork location, phone number, condition photos and notes of a resale submission. Omitted or null fields are left unchanged.",
   inputFields: {
     condition: {
       type: ArtworkConditionEnum,
@@ -89,6 +91,11 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
     externalImageUrls: {
       type: new GraphQLList(GraphQLString),
       description: `S3 URLs of uploaded photos to add as condition photos, in order, at most ${MAX_IMAGE_URLS}. Each is added separately: if one fails, the ones before it stay saved, so reload conditionPhotos before retrying.`,
+    },
+    hasCertificateOfAuthenticity: {
+      type: GraphQLBoolean,
+      description:
+        "Whether the seller has a certificate of authenticity for the work. Once answered it can be changed but not cleared.",
     },
     id: {
       type: new GraphQLNonNull(GraphQLString),
@@ -136,6 +143,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       condition,
       courierHandoff,
       externalImageUrls,
+      hasCertificateOfAuthenticity,
       id,
       notes,
       packaging,
@@ -158,7 +166,7 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
       throw new Error("You need to be signed in to perform this action")
     }
 
-    const gravityParams: Record<string, string | number> = {}
+    const gravityParams: Record<string, boolean | string | number> = {}
 
     if (priceListed != null) {
       // Resale is US-only for now, so every price is USD.
@@ -176,6 +184,9 @@ export const updateResaleSubmissionMutation = mutationWithClientMutationId<
     if (courierHandoff != null) gravityParams.courier_handoff = courierHandoff
     if (notes != null) gravityParams.notes = notes
     if (condition != null) gravityParams.condition = condition
+    if (hasCertificateOfAuthenticity != null) {
+      gravityParams.certificate_of_authenticity = hasCertificateOfAuthenticity
+    }
     if (userAddressID != null) gravityParams.user_address_id = userAddressID
     if (phoneNumber != null) gravityParams.phone_number = phoneNumber
 
