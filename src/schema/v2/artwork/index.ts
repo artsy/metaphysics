@@ -933,10 +933,10 @@ export const ArtworkType = new GraphQLObjectType<any, ResolverContext>({
         resolve: ({ partner_offerable }) => !!partner_offerable,
       },
       isSendOfferListable: {
-        type: new GraphQLNonNull(GraphQLBoolean),
+        type: GraphQLBoolean,
         description:
-          "Whether the Send Offers page lists this work for the partner",
-        resolve: ({ send_offer_listable }) => !!send_offer_listable,
+          "Whether the Send Offers page lists this work for the partner. Null when Gravity hasn't included it for this work, which clients should treat as unknown.",
+        resolve: ({ send_offer_listable }) => send_offer_listable ?? null,
       },
       isBiddable: {
         type: GraphQLBoolean,
