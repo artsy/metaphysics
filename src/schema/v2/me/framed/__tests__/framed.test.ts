@@ -4,7 +4,30 @@ import {
   formatFramedCount,
   parseFramedCount,
 } from "schema/v2/me/framed/formatFramedCount"
-import { FRAMED_SAMPLE_CONTENT } from "schema/v2/me/framed/framedSampleContent"
+import { FramedYearRow } from "schema/v2/me/framed/framedContent"
+
+/** Vortex’s row for the user, with slugs standing in for Gravity IDs */
+const ROW: FramedYearRow = {
+  user_id: "user-id",
+  year: 2026,
+  first_name: "Maya",
+  artworks_viewed: "1284",
+  artists_viewed: "163",
+  days_active: "94",
+  busiest_month: "October",
+  top_artist_id: "diambe",
+  new_artist_ids: ["wifredo-lam", "kriss-munsya", "tracey-emin"],
+  early_artwork_id: "wifredo-lam-animaux-fantastiques",
+  latest_artwork_id: "tracey-emin-just-waiting-2022",
+  centerpiece_artwork_id: "diambe-quando-eu-chegar-em-casa-ix",
+  top_medium: "photography",
+  medium_artwork_id: "kriss-munsya-dreams-tonite-1",
+}
+
+const framedYearsLoader = (row: FramedYearRow | null = ROW) =>
+  jest.fn(async (_params?: Record<string, any>) => ({
+    data: row ? [row] : [],
+  }))
 
 const query = gql`
   {
@@ -75,6 +98,8 @@ const buildLoaders = (missing: string[] = []) => {
 }
 
 interface RunOptions {
+  /** The user’s row in Vortex; null for a user outside the audience */
+  row?: FramedYearRow | null
   missing?: string[]
   /** Artwork IDs Vortex recommends; none by default */
   personal?: string[]
@@ -83,6 +108,7 @@ interface RunOptions {
 }
 
 const run = async ({
+  row = ROW,
   missing = [],
   personal = [],
   mostLoved = [],
@@ -95,12 +121,16 @@ const run = async ({
     ids.map((id) => ({ _id: id, id, title: `Title ${id}` }))
   )
   const filterArtworksLoader = jest.fn(async () => ({ hits: mostLoved }))
+  const vortexFramedYearsLoader = framedYearsLoader(row)
 
   const context: any = {
     meLoader: jest.fn().mockResolvedValue({}),
     ...loaders,
     artworksLoader,
-    authenticatedLoaders: { vortexArtworkRecommendationsLoader },
+    authenticatedLoaders: {
+      vortexArtworkRecommendationsLoader,
+      vortexFramedYearsLoader,
+    },
     unauthenticatedLoaders: { filterArtworksLoader },
   }
   const { me } = await runAuthenticatedQuery(query, context)
@@ -109,6 +139,7 @@ const run = async ({
     framed: me.framed,
     ...loaders,
     vortexArtworkRecommendationsLoader,
+    vortexFramedYearsLoader,
     filterArtworksLoader,
     artworksLoader,
   }
@@ -122,10 +153,19 @@ const mostLovedWork = (id: string, extra: Record<string, unknown> = {}) => ({
 })
 
 describe("me.framed", () => {
-  it("serves the sample content with artists and artworks from Gravity", async () => {
-    const { framed, artistLoader, artworkLoader } = await run({
+  it("serves the user’s row with artists and artworks from Gravity", async () => {
+    const {
+      framed,
+      artistLoader,
+      artworkLoader,
+      vortexFramedYearsLoader,
+    } = await run({
       personal: ["rec-1", "rec-2", "rec-3"],
     })
+
+    expect(vortexFramedYearsLoader).toHaveBeenCalledWith(
+      expect.objectContaining({ year: 2026 })
+    )
 
     expect(artistLoader).toHaveBeenCalledWith("diambe")
     expect(artworkLoader).toHaveBeenCalledWith(
@@ -261,6 +301,7 @@ describe("me.framed", () => {
       })),
       authenticatedLoaders: {
         vortexArtworkRecommendationsLoader: jest.fn(async () => ({ data: [] })),
+        vortexFramedYearsLoader: framedYearsLoader(),
       },
       unauthenticatedLoaders: {
         filterArtworksLoader: jest.fn(async () => ({ hits: [] })),
@@ -289,6 +330,7 @@ describe("me.framed", () => {
       artworkLoader,
       authenticatedLoaders: {
         vortexArtworkRecommendationsLoader: jest.fn(async () => ({ data: [] })),
+        vortexFramedYearsLoader: framedYearsLoader(),
       },
       unauthenticatedLoaders: {
         filterArtworksLoader: jest.fn(async () => ({ hits: [] })),
@@ -324,27 +366,32 @@ describe("me.framed", () => {
     })
   })
 
-  it("returns null for a year without a review", async () => {
-    const { me } = await runAuthenticatedQuery(
-      gql`
-        {
-          me {
-            framed(year: 2025) {
-              year
-            }
-          }
-        }
-      `,
-      { meLoader: jest.fn().mockResolvedValue({}) }
-    )
+  it("returns null for a user outside the year’s audience", async () => {
+    const { framed } = await run({ row: null })
 
-    expect(me.framed).toBeNull()
+    expect(framed).toBeNull()
   })
 
-  it("never repeats the top artist as a new artist in the sample", () => {
-    expect(FRAMED_SAMPLE_CONTENT.newArtistIds).not.toContain(
-      FRAMED_SAMPLE_CONTENT.topArtistId
-    )
+  it("never shows the top artist as a new artist", async () => {
+    const { framed } = await run({
+      row: { ...ROW, new_artist_ids: ["diambe", "wifredo-lam"] },
+    })
+
+    expect(framed.newArtists).toEqual([{ name: "Artist wifredo-lam" }])
+  })
+
+  it("leaves blank export columns null", async () => {
+    const { framed } = await run({
+      row: {
+        ...ROW,
+        centerpiece_artwork_id: null,
+        medium_artwork_id: null,
+      },
+    })
+
+    expect(framed.wall.centerpiece).toBeNull()
+    expect(framed.wall.commonThread).toBeNull()
+    expect(framed.hero).toHaveLength(3)
   })
 })
 

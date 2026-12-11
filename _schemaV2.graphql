@@ -26004,7 +26004,7 @@ type Me implements Node {
   followsAndSaves: FollowsAndSaves
 
   """
-  The user’s year in review. Null for years without one. Serves sample content to every user until per-user data is available; the “On to <next year>” rail is already live.
+  The user’s year in review. Null for a user outside that year’s audience.
   """
   framed(year: Int!): Framed
 

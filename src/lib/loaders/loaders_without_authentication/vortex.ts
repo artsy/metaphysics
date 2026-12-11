@@ -53,6 +53,11 @@ export default (opts) => {
       {},
       { skipCache: true }
     ),
+    vortexFramedYearsLoader: vortexLoader(
+      "framed_years",
+      {},
+      { skipCache: true }
+    ),
     vortexNewForYouRecommendationsLoader: vortexLoader(
       "new_for_you_recommendations",
       {},

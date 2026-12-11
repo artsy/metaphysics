@@ -14,9 +14,10 @@ import { error as logError } from "lib/loggers"
 import { ArtistType } from "schema/v2/artist/index"
 import { ArtworkType } from "schema/v2/artwork"
 import {
-  FRAMED_SAMPLE_CONTENT,
   FramedContent,
-} from "schema/v2/me/framed/framedSampleContent"
+  FramedYearRow,
+  framedContentFromRow,
+} from "schema/v2/me/framed/framedContent"
 import {
   formatFramedCount,
   parseFramedCount,
@@ -97,7 +98,7 @@ const loadWall = async (
 
 /** Artists never repeat */
 const loadArtists = async (
-  ids: string[],
+  ids: Array<string | null>,
   { artistLoader }: ResolverContext
 ) => {
   const artists = await Promise.all(
@@ -398,12 +399,18 @@ export const FramedType = new GraphQLObjectType<FramedContent, ResolverContext>(
 export const Framed: GraphQLFieldConfig<void, ResolverContext> = {
   type: FramedType,
   description:
-    "The user’s year in review. Null for years without one. Serves sample content to every user until per-user data is available; the “On to <next year>” rail is already live.",
+    "The user’s year in review. Null for a user outside that year’s audience.",
   args: {
     year: { type: new GraphQLNonNull(GraphQLInt) },
   },
-  resolve: (_parent, { year }) => {
-    if (year !== FRAMED_SAMPLE_CONTENT.year) return null
-    return FRAMED_SAMPLE_CONTENT
+  resolve: async (_parent, { year }, context) => {
+    const { userID, xImpersonateUserID } = context
+    const [row] = await loadVortexForUser<FramedYearRow>(
+      context,
+      "vortexFramedYearsLoader",
+      { user_id: userID || xImpersonateUserID, year }
+    )
+
+    return row ? framedContentFromRow(row) : null
   },
 }
