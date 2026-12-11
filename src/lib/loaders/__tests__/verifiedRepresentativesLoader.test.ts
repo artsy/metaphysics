@@ -17,7 +17,7 @@ describe("verifiedRepresentativesLoader", () => {
     await verifiedRepresentativesLoader({ artist_id: "artist-123" })
 
     expect(requestedPath()).toEqual(
-      "verified_representatives?artist_id=artist-123?"
+      "verified_representatives?artist_id=artist-123"
     )
   })
 
@@ -30,7 +30,7 @@ describe("verifiedRepresentativesLoader", () => {
     })
 
     expect(requestedPath()).toEqual(
-      "verified_representatives?artist_id=artist-123&partner_id=partner-456?"
+      "verified_representatives?artist_id=artist-123&partner_id=partner-456"
     )
   })
 
@@ -43,7 +43,20 @@ describe("verifiedRepresentativesLoader", () => {
     })
 
     expect(requestedPath()).toEqual(
-      "verified_representatives?artist_id=artist-123&partner_id=?"
+      "verified_representatives?artist_id=artist-123&partner_id="
+    )
+  })
+
+  it("encodes query params once", async () => {
+    const { verifiedRepresentativesLoader } = createLoaders({})
+
+    await verifiedRepresentativesLoader({
+      artist_id: "artist/1 2",
+      partner_id: "p&1=2",
+    })
+
+    expect(requestedPath()).toEqual(
+      "verified_representatives?artist_id=artist%2F1%202&partner_id=p%261%3D2"
     )
   })
 })

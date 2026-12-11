@@ -1,5 +1,5 @@
 import { Gravity } from "types/runtime"
-import factories from "../api"
+import factories, { APIOptions } from "../api"
 import { uncachedLoaderFactory } from "lib/loaders/api/loader_without_cache_factory"
 import gravity from "lib/apis/gravity"
 import { createBatchLoaders } from "../batchLoader"
@@ -7,7 +7,6 @@ import { searchLoader } from "../searchLoader"
 import { createBatchSaleArtworkLoader } from "../batchSaleArtworkLoader"
 import { createArtworkByIDLoader } from "../batchArtworkByIDLoader"
 import config from "config"
-import { toQueryString } from "lib/helpers"
 
 export default (opts) => {
   const { gravityLoaderWithoutAuthenticationFactory } = factories(opts)
@@ -371,16 +370,16 @@ export default (opts) => {
       {},
       { method: "POST" } // Un-cached
     ),
-    verifiedRepresentativesLoader: gravityLoader<
-      any,
-      | { artist_id: string; partner_id?: string }
-      | { artist_id?: string; partner_id: string }
-    >(
-      ({ artist_id, partner_id }) =>
-        `verified_representatives?${toQueryString({ artist_id, partner_id })}`,
+    verifiedRepresentativesLoader: gravityLoader(
+      "verified_representatives",
       {},
       { method: "GET" }
-    ),
+    ) as (
+      params:
+        | { artist_id: string; partner_id?: string }
+        | { artist_id?: string; partner_id: string },
+      apiOptions?: APIOptions
+    ) => Promise<any>,
     videoLoader: gravityLoader((id) => `video/${id}`),
     viewingRoomLoader: gravityLoader((id) => `viewing_room/${id}`),
     viewingRoomSubsectionsLoader: gravityLoader(
