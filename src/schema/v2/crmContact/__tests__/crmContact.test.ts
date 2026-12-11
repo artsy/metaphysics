@@ -61,7 +61,6 @@ describe("crmContact", () => {
         budgetMax
         budgetCurrency
         consentedAt
-        consentedOn: consentedAt(format: "YYYY-MM-DD")
         customFields {
           name
           value
@@ -105,7 +104,6 @@ describe("crmContact", () => {
         budgetMax: 5000.5,
         budgetCurrency: "USD",
         consentedAt: "2026-11-01T10:00:00+00:00",
-        consentedOn: "2026-11-01",
         customFields: [
           { name: "Interests", value: "Painting, Sculpture" },
           { name: "Fair", value: "Frieze" },
