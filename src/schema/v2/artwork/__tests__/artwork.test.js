@@ -593,9 +593,17 @@ describe("Artwork type", () => {
       })
     })
 
-    it("is false when Gravity doesn't send the field", () => {
+    it("returns false when Gravity says the work isn't listable", () => {
+      artwork.send_offer_listable = false
+
       return runQuery(query, context).then((data) => {
         expect(data.artwork.isSendOfferListable).toBe(false)
+      })
+    })
+
+    it("is null when Gravity doesn't send the field", () => {
+      return runQuery(query, context).then((data) => {
+        expect(data.artwork.isSendOfferListable).toBeNull()
       })
     })
   })
