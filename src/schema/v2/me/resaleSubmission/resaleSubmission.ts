@@ -130,6 +130,13 @@ export const ResaleSubmissionType = new GraphQLObjectType<any, ResolverContext>(
         resolve: ({ images }) => normalizeImageData(images ?? []),
       },
       createdAt: date(),
+      hasCertificateOfAuthenticity: {
+        type: GraphQLBoolean,
+        description:
+          "The seller’s answer to whether they have a certificate of authenticity for the work. Null until answered, unlike Artwork.hasCertificateOfAuthenticity, which is false until it is true.",
+        resolve: ({ certificate_of_authenticity }) =>
+          certificate_of_authenticity,
+      },
       // Both mirror Gravity's rules: `cancel` fires only from accepted, and listing details
       // can't change once the submission leaves accepted. Update these if those rules change.
       isCancelable: {
