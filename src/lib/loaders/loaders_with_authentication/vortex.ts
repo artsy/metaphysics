@@ -54,6 +54,7 @@ export default (accessToken, opts) => {
     ),
     vortexArtistRecommendationsLoader: vortexLoader("artist_recommendations"),
     vortexArtworkRecommendationsLoader: vortexLoader("artwork_recommendations"),
+    vortexFramedYearsLoader: vortexLoader("framed_years"),
     vortexNewForYouRecommendationsLoader: vortexLoader(
       "new_for_you_recommendations"
     ),

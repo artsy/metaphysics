@@ -4,6 +4,7 @@ import { ResolverContext } from "types/graphql"
 type UserScopedVortexLoaderName =
   | "vortexArtistRecommendationsLoader"
   | "vortexArtworkRecommendationsLoader"
+  | "vortexFramedYearsLoader"
   | "vortexNewForYouRecommendationsLoader"
   | "vortexUserArtistAffinitiesLoader"
 
