@@ -51,12 +51,14 @@ describe("searchLoader", () => {
   })
 
   it("falls back to the default mode for unknown or prototype mode keys", () => {
-    const url = gravityURLFor({
-      query: "andy",
-      mode: "toString",
-      entities: ["ARTIST"],
-    })
-    expect(url).toBe("/match?term=andy&indexes%5B%5D=ARTIST")
+    for (const mode of ["SITE", "BOGUS", "toString"]) {
+      const url = gravityURLFor({
+        query: "andy",
+        mode,
+        entities: ["ARTIST"],
+      })
+      expect(url).toBe("/match?term=andy&indexes%5B%5D=ARTIST")
+    }
   })
 
   it("requests headers for every search mode", () => {
