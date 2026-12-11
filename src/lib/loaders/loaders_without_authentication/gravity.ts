@@ -36,6 +36,11 @@ export default (opts) => {
 
   const artworksLoader = gravityLoader("artworks")
   const artworkByIDLoader = createArtworkByIDLoader(artworksLoader)
+  const verifiedRepresentatives = gravityLoader(
+    "verified_representatives",
+    {},
+    { method: "GET" }
+  )
 
   return {
     aiPromptTemplatesLoader: gravityUncachedLoader("a_i_prompt_templates", {
@@ -370,16 +375,12 @@ export default (opts) => {
       {},
       { method: "POST" } // Un-cached
     ),
-    verifiedRepresentativesLoader: gravityLoader(
-      "verified_representatives",
-      {},
-      { method: "GET" }
-    ) as (
+    verifiedRepresentativesLoader: (
       params:
         | { artist_id: string; partner_id?: string }
         | { artist_id?: string; partner_id: string },
       apiOptions?: APIOptions
-    ) => Promise<any>,
+    ) => verifiedRepresentatives(params, apiOptions),
     videoLoader: gravityLoader((id) => `video/${id}`),
     viewingRoomLoader: gravityLoader((id) => `viewing_room/${id}`),
     viewingRoomSubsectionsLoader: gravityLoader(
