@@ -26,11 +26,13 @@ export const searchLoader = (gravityLoader): any => {
     ])
   )
 
-  return ({ query, entities, mode, ...rest }) => {
-    const key = modeMap[mode] ? mode : "DEFAULT"
+  return ({ query, term = query, entities, mode, ...rest }) => {
+    const key = Object.prototype.hasOwnProperty.call(modeMap, mode)
+      ? mode
+      : "DEFAULT"
     const indexes =
       entities || modeMap[key].fallbackEntities.map((index) => index.value)
 
-    return loaders[key]({ term: query, indexes, ...rest })
+    return loaders[key]({ term, indexes, ...rest })
   }
 }

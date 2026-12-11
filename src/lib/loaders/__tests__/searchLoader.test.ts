@@ -25,12 +25,55 @@ describe("searchLoader", () => {
   })
 
   it("keeps reserved characters inside the term", () => {
-    const url = gravityURLFor({ query: "a&b=c?#", entities: ["ARTIST"] })
-    expect(url).toBe("/match?term=a%26b%3Dc%3F%23&indexes%5B%5D=ARTIST")
+    const url = gravityURLFor({
+      query: "a&b=c?#100%+1",
+      entities: ["ARTIST"],
+    })
+    expect(url).toBe(
+      "/match?term=a%26b%3Dc%3F%23100%25%2B1&indexes%5B%5D=ARTIST"
+    )
   })
 
   it("uses the mode's path and fallback indexes", () => {
     const url = gravityURLFor({ query: "andy", mode: "AUTOSUGGEST" })
     expect(url).toMatch(/^\/match\/suggest\?term=andy&indexes%5B%5D=/)
+  })
+
+  it("supports the term parameter and INTERNAL_AUTOSUGGEST mode", () => {
+    const url = gravityURLFor({
+      term: "paul hutchinson",
+      mode: "INTERNAL_AUTOSUGGEST",
+      entities: ["ARTIST"],
+    })
+    expect(url).toBe(
+      "/match/suggest/internal?term=paul%20hutchinson&indexes%5B%5D=ARTIST"
+    )
+  })
+
+  it("falls back to the default mode for unknown or prototype mode keys", () => {
+    const url = gravityURLFor({
+      query: "andy",
+      mode: "toString",
+      entities: ["ARTIST"],
+    })
+    expect(url).toBe("/match?term=andy&indexes%5B%5D=ARTIST")
+  })
+
+  it("requests headers for every search mode", () => {
+    const gravityLoader = jest.fn(() => jest.fn())
+    searchLoader(gravityLoader)
+
+    expect(gravityLoader).toHaveBeenCalledTimes(3)
+    expect(gravityLoader).toHaveBeenCalledWith("/match", {}, { headers: true })
+    expect(gravityLoader).toHaveBeenCalledWith(
+      "/match/suggest",
+      {},
+      { headers: true }
+    )
+    expect(gravityLoader).toHaveBeenCalledWith(
+      "/match/suggest/internal",
+      {},
+      { headers: true }
+    )
   })
 })
