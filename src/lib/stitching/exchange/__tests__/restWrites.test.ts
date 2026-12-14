@@ -1,21 +1,7 @@
 import { graphql } from "graphql"
-import config from "config"
 import gql from "lib/gql"
 import { HTTPError } from "lib/HTTPError"
 import { getExchangeMergedSchema } from "./testingUtils"
-
-// Lets a test see when a mutation goes to Exchange GraphQL, without sending
-// the delegated mutation anywhere.
-const mockDelegateToExchange = jest.fn()
-jest.mock("lib/stitching/lib/delegateToSchema", () => {
-  const actual = jest.requireActual("lib/stitching/lib/delegateToSchema")
-  return {
-    delegateToSchema: (options) =>
-      options.fieldName.startsWith("commerce") && !options.info?.mergeInfo
-        ? mockDelegateToExchange(options)
-        : actual.delegateToSchema(options),
-  }
-})
 
 const buyerOffer = {
   id: "offer-1",
@@ -470,22 +456,10 @@ const sellerMutation = (
 `
 
 describe("Exchange REST writes", () => {
-  const originalFlag = config.EXCHANGE_REST_WRITES
   let schema
 
-  // The REST-backed mutations are added when the schema is built with the flag on
   beforeAll(async () => {
-    config.EXCHANGE_REST_WRITES = true
     schema = await getExchangeMergedSchema()
-  })
-
-  beforeEach(() => {
-    config.EXCHANGE_REST_WRITES = true
-    mockDelegateToExchange.mockReset().mockResolvedValue(null)
-  })
-
-  afterEach(() => {
-    config.EXCHANGE_REST_WRITES = originalFlag
   })
 
   const buildContext = (overrides = {}) => ({
@@ -531,24 +505,6 @@ describe("Exchange REST writes", () => {
     (result.data as any)?.[field]?.orderOrError
 
   describe("order creation", () => {
-    it("delegates to Exchange GraphQL when the flag is off", async () => {
-      config.EXCHANGE_REST_WRITES = false
-      const context = buildContext()
-
-      await runMutation(
-        createMutation(
-          "commerceCreateOrderWithArtwork",
-          `{ artworkId: "artwork-id" }`
-        ),
-        context
-      )
-
-      expect(context.meOrderCreateLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalledWith(
-        expect.objectContaining({ fieldName: "commerceCreateOrderWithArtwork" })
-      )
-    })
-
     it.each([
       [
         "commerceCreateOrderWithArtwork",
@@ -598,7 +554,6 @@ describe("Exchange REST writes", () => {
 
       expect(result.errors).toBeUndefined()
       expect(context.meOrderCreateLoader).toHaveBeenCalledWith(params)
-      expect(mockDelegateToExchange).not.toHaveBeenCalled()
       expect(orderOrError(result, field)).toEqual({
         __typename: "CommerceOrderWithMutationSuccess",
         order: { internalID: "new-order-id", mode: "BUY" },
@@ -644,6 +599,43 @@ describe("Exchange REST writes", () => {
         )
       }
     )
+
+    it("errors without creating an order when the conversation isn't found", async () => {
+      const context = buildContext({
+        conversationLoader: jest.fn().mockRejectedValue(new Error("Not Found")),
+      })
+
+      const result = await runMutation(
+        createMutation(
+          "createInquiryOrder",
+          `{ artworkId: "artwork-id", impulseConversationId: "conversation-id" }`
+        ),
+        context
+      )
+
+      expect(result.errors?.[0].message).toMatch("Conversation not found")
+      expect(context.meOrderCreateLoader).not.toHaveBeenCalled()
+    })
+
+    it("errors when linking the order to the conversation fails", async () => {
+      const context = buildContext({
+        conversationCreateConversationOrderLoader: jest
+          .fn()
+          .mockRejectedValue(new Error("Bad Gateway")),
+      })
+
+      const result = await runMutation(
+        createMutation(
+          "createInquiryOfferOrder",
+          `{ artworkId: "artwork-id", impulseConversationId: "conversation-id" }`
+        ),
+        context
+      )
+
+      expect(result.errors?.[0].message).toMatch(
+        "Impulse: request to associate offer with conversation failed"
+      )
+    })
 
     it("doesn't link a failed inquiry order to the conversation", async () => {
       const context = buildContext({
@@ -732,13 +724,12 @@ describe("Exchange REST writes", () => {
       )
 
       expect(result.errors?.[0].message).toEqual("Bad Request")
-      expect(mockDelegateToExchange).not.toHaveBeenCalled()
     })
 
-    it("delegates when a field REST doesn't return is selected", async () => {
+    it("errors when a field REST doesn't return is selected", async () => {
       const context = buildContext()
 
-      await runMutation(
+      const result = await runMutation(
         gql`
           mutation {
             commerceCreateOrderWithArtwork(input: { artworkId: "artwork-id" }) {
@@ -758,8 +749,8 @@ describe("Exchange REST writes", () => {
       )
 
       expect(context.meOrderCreateLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalledWith(
-        expect.objectContaining({ fieldName: "commerceCreateOrderWithArtwork" })
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
       )
     })
   })
@@ -839,7 +830,6 @@ describe("Exchange REST writes", () => {
 
         expect(result.errors).toBeUndefined()
         expect(context[loader]).toHaveBeenCalledWith(key, params)
-        expect(mockDelegateToExchange).not.toHaveBeenCalled()
         expect(orderOrError(result, field)).toEqual({
           __typename: "CommerceOrderWithMutationSuccess",
           order: { internalID: "order-id" },
@@ -1013,7 +1003,6 @@ describe("Exchange REST writes", () => {
       )
 
       expect(context.sellerOrderActionLoader).toHaveBeenCalled()
-      expect(mockDelegateToExchange).not.toHaveBeenCalled()
     })
 
     it("returns a not_found failure for a 404", async () => {
@@ -1041,10 +1030,10 @@ describe("Exchange REST writes", () => {
       })
     })
 
-    it("delegates when myLastOffer is selected, which seller routes lack", async () => {
+    it("errors when myLastOffer is selected, which seller routes lack", async () => {
       const context = buildContext()
 
-      await runMutation(
+      const result = await runMutation(
         sellerMutation(
           "commerceSellerCounterOffer",
           `{ offerId: "offer-1", amountCents: 90000 }`,
@@ -1054,15 +1043,15 @@ describe("Exchange REST writes", () => {
       )
 
       expect(context.sellerOfferActionLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalledWith(
-        expect.objectContaining({ fieldName: "commerceSellerCounterOffer" })
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
       )
     })
 
-    it("delegates when a field the seller order lacks is selected", async () => {
+    it("errors when a field the seller order lacks is selected", async () => {
       const context = buildContext()
 
-      await runMutation(
+      const result = await runMutation(
         sellerMutation(
           "commerceConfirmPickup",
           `{ id: "order-id" }`,
@@ -1073,8 +1062,8 @@ describe("Exchange REST writes", () => {
       )
 
       expect(context.sellerOrderActionLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalledWith(
-        expect.objectContaining({ fieldName: "commerceConfirmPickup" })
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
       )
     })
   })
@@ -1114,7 +1103,6 @@ describe("Exchange REST writes", () => {
           { offerId: "offer-2", action },
           params
         )
-        expect(mockDelegateToExchange).not.toHaveBeenCalled()
         expect(orderOrError(result, field)).toEqual({
           __typename: "CommerceOrderWithMutationSuccess",
           order: {
@@ -1145,7 +1133,6 @@ describe("Exchange REST writes", () => {
         { offerId: "offer-3", action: "submit" },
         {}
       )
-      expect(mockDelegateToExchange).not.toHaveBeenCalled()
       expect(orderOrError(result, "commerceSubmitPendingOffer")).toEqual({
         __typename: "CommerceOrderWithMutationSuccess",
         order: {
@@ -1174,7 +1161,6 @@ describe("Exchange REST writes", () => {
         { offerId: "offer-2", action: "counter" },
         { amount_cents: 85000, note: "Meet halfway?" }
       )
-      expect(mockDelegateToExchange).not.toHaveBeenCalled()
       expect(orderOrError(result, "commerceBuyerCounterOffer")).toEqual({
         __typename: "CommerceOrderWithMutationSuccess",
         order: { internalID: "order-id", displayState: "PROCESSING" },
@@ -1242,7 +1228,6 @@ describe("Exchange REST writes", () => {
         { offerId: "offer-2", action: "counter" },
         { amount_cents: 85000, note: "Meet halfway?" }
       )
-      expect(mockDelegateToExchange).not.toHaveBeenCalled()
       expect(orderOrError(result, "commerceBuyerCounterOffer")).toEqual({
         order: {
           internalID: "order-id",
@@ -1373,7 +1358,6 @@ describe("Exchange REST writes", () => {
 
       expect(result.errors).toBeUndefined()
       expect(context.sellerOfferActionLoader).toHaveBeenCalled()
-      expect(mockDelegateToExchange).not.toHaveBeenCalled()
     })
   })
 
@@ -1396,7 +1380,6 @@ describe("Exchange REST writes", () => {
         { orderId: "order-id", action: "fix_failed_payment" },
         { credit_card_id: "new-card", offer_id: "offer-2" }
       )
-      expect(mockDelegateToExchange).not.toHaveBeenCalled()
       expect(orderOrError(result, "commerceFixFailedPayment")).toEqual({
         __typename: "CommerceOrderWithMutationSuccess",
         order: {
@@ -1484,19 +1467,18 @@ describe("Exchange REST writes", () => {
         __typename: "CommerceOrderWithMutationFailure",
         error: { type: "validation", code: "not_found", data: "null" },
       })
-      expect(mockDelegateToExchange).not.toHaveBeenCalled()
     })
 
-    it("delegates when only the offer id is given", async () => {
+    it("errors when only the offer id is given", async () => {
       const context = buildContext()
 
-      await runMutation(FORCE_FIX_FAILED_PAYMENT, context, {
+      const result = await runMutation(FORCE_FIX_FAILED_PAYMENT, context, {
         input: { creditCardId: "new-card", offerId: "offer-2" },
       })
 
       expect(context.buyerOrderActionLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalledWith(
-        expect.objectContaining({ fieldName: "commerceFixFailedPayment" })
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
       )
     })
   })

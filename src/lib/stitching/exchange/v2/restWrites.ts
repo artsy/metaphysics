@@ -1,4 +1,3 @@
-import config from "config"
 import { GraphQLResolveInfo } from "graphql"
 import { safeJsonParse } from "lib/jsonParse"
 import { isNil, omitBy } from "lodash"
@@ -14,9 +13,9 @@ import {
 
 /**
  * Serves stitched Exchange order mutations from Exchange REST, returning the
- * same `orderOrError` union as Exchange GraphQL. A mutation can't be retried
- * on GraphQL once REST has run it, so the selection is checked first: if it
- * selects a field REST doesn't map, the whole mutation goes to GraphQL.
+ * same `orderOrError` union as Exchange GraphQL did. The selection is checked
+ * before REST runs, so a mutation selecting a field REST doesn't map errors
+ * without side effects.
  */
 
 type Loader = (key: any, params?: Record<string, unknown>) => Promise<any>
@@ -33,7 +32,7 @@ type Input = Record<string, any>
 
 type RestMutation = {
   call: (input: Input, context: Required<RestContext>) => Promise<RestRecord>
-  // Inputs REST can't serve stay on Exchange GraphQL
+  // Inputs REST can't serve
   canServe?: (input: Input) => boolean
   loader: keyof RestContext
   payloadType: string
@@ -178,7 +177,7 @@ const REST_MUTATIONS: Record<string, RestMutation> = {
     "buy",
     "CommerceCreatePartnerOfferOrderPayload"
   ),
-  // REST is keyed by order id; Force always sends it, offerId alone stays on GraphQL
+  // REST is keyed by order id; Force always sends it, offerId alone isn't served
   commerceFixFailedPayment: {
     call: (input: Input, { buyerOrderActionLoader }: Required<RestContext>) =>
       buyerOrderActionLoader(
@@ -256,7 +255,7 @@ export const canServeMutationFromRest = (
   input?: Input
 ) => {
   const mutation = REST_MUTATIONS[fieldName]
-  if (!config.EXCHANGE_REST_WRITES || !mutation || !context[mutation.loader]) {
+  if (!mutation || !context[mutation.loader]) {
     return false
   }
   if (mutation.canServe && !mutation.canServe(input ?? {})) return false

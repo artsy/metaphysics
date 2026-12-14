@@ -1,7 +1,8 @@
 import { stitchSchemas } from "@graphql-tools/stitch"
 import { GraphQLSchema } from "graphql"
 import localSchema from "schema/v2/schema"
-import { executableExchangeSchema, transformsForExchange } from "../schema"
+import { wrapSchema } from "@graphql-tools/wrap"
+import { exchangeSubschemaConfig, transformsForExchange } from "../schema"
 import { exchangeStitchingEnvironment } from "../v2/stitching"
 
 let cachedSchema: GraphQLSchema
@@ -12,7 +13,7 @@ let mergedSchema: GraphQLSchema
 export const getExchangeTransformedSchema = async () => {
   if (!cachedSchema) {
     /* eslint-disable require-atomic-updates */
-    cachedSchema = await executableExchangeSchema(transformsForExchange)
+    cachedSchema = wrapSchema(exchangeSubschemaConfig(transformsForExchange))
   }
   return cachedSchema
 }
@@ -20,11 +21,7 @@ export const getExchangeTransformedSchema = async () => {
 /** Gets a cached copy of the stitched schema, independent of being merged into the local schema */
 export const getExchangeStitchedSchema = async () => {
   if (!stitchedSchema) {
-    const cachedSchema = await getExchangeTransformedSchema()
-    stitchedSchema = exchangeStitchingEnvironment({
-      localSchema,
-      exchangeSchema: cachedSchema,
-    })
+    stitchedSchema = exchangeStitchingEnvironment({ localSchema })
   }
   return stitchedSchema
 }
