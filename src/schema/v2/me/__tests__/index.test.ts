@@ -129,6 +129,7 @@ describe("me/index", () => {
       query {
         me {
           acceptedResaleTermsAt
+          hasAcceptedResaleTerms
         }
       }
     `
@@ -139,6 +140,7 @@ describe("me/index", () => {
       })
 
       expect(data.me.acceptedResaleTermsAt).toBeNull()
+      expect(data.me.hasAcceptedResaleTerms).toBe(false)
     })
 
     it("returns the timestamp when the user has accepted the resale terms", async () => {
@@ -151,6 +153,7 @@ describe("me/index", () => {
       })
 
       expect(data.me.acceptedResaleTermsAt).toBe("2026-12-14T14:00:00.000Z")
+      expect(data.me.hasAcceptedResaleTerms).toBe(true)
     })
   })
 

@@ -26045,6 +26045,11 @@ type Me implements Node {
   The logged-in user's guided tour state for a given context.
   """
   guidedTour(context: GuidedTourContext!): GuidedTourStateView
+
+  """
+  Whether the user has accepted the terms of the collector-to-collector resale program
+  """
+  hasAcceptedResaleTerms: Boolean!
   hasCreditCards: Boolean
   hasPassword: Boolean!
   hasPriceRange: Boolean!
