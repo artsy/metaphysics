@@ -408,4 +408,76 @@ describe("QuickLinks", () => {
       })
     })
   })
+
+  describe("The Framed pill", () => {
+    const FRAMED_PILL = {
+      href: "/framed/2026",
+      icon: null,
+      ownerType: "quickLinks",
+      title: "Your 2026, Framed",
+    }
+
+    const contextWithFramedRows = (rows: unknown[]) => {
+      const vortexFramedYearsLoader = jest.fn(async () => ({ data: rows }))
+      return {
+        context: { authenticatedLoaders: { vortexFramedYearsLoader } },
+        vortexFramedYearsLoader,
+      }
+    }
+
+    it("comes first for a user with a 2026 Framed", async () => {
+      const { context, vortexFramedYearsLoader } = contextWithFramedRows([
+        { user_id: "user-42", year: 2026 },
+      ])
+
+      const { homeView } = await runAuthenticatedQuery(query, context)
+
+      expect(homeView.section.navigationPills[0]).toEqual(FRAMED_PILL)
+      expect(vortexFramedYearsLoader).toHaveBeenCalledWith(
+        expect.objectContaining({ year: 2026 })
+      )
+    })
+
+    it("stays first while a featured city guide is active", async () => {
+      const dayMs = 24 * 60 * 60 * 1000
+      Object.assign(mockFeaturedCityGuide, {
+        displayStartAt: new Date(Date.now() - dayMs).toISOString(),
+        displayEndAt: new Date(Date.now() + dayMs).toISOString(),
+      })
+      const { context } = contextWithFramedRows([
+        { user_id: "user-42", year: 2026 },
+      ])
+
+      const { homeView } = await runAuthenticatedQuery(query, context)
+      const [first, second] = homeView.section.navigationPills
+
+      expect(first).toEqual(FRAMED_PILL)
+      expect(second.title).toEqual("London City Guide")
+    })
+
+    it("is not returned for a user without a 2026 Framed", async () => {
+      const { context } = contextWithFramedRows([])
+
+      const { homeView } = await runAuthenticatedQuery(query, context)
+
+      expect(
+        homeView.section.navigationPills.map((pill) => pill.href)
+      ).not.toContain("/framed/2026")
+    })
+
+    it("leaves the other links in place when Vortex fails", async () => {
+      const vortexFramedYearsLoader = jest.fn(async () => {
+        throw new Error("Vortex is down")
+      })
+
+      const { homeView } = await runAuthenticatedQuery(query, {
+        authenticatedLoaders: { vortexFramedYearsLoader },
+      })
+
+      expect(homeView.section.navigationPills[0].title).toEqual("Art Assistant")
+      expect(
+        homeView.section.navigationPills.map((pill) => pill.href)
+      ).not.toContain("/framed/2026")
+    })
+  })
 })

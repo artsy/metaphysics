@@ -4,6 +4,7 @@ import { HomeViewSectionTypeNames } from "../sectionTypes/names"
 import type { NavigationPill } from "../sectionTypes/NavigationPills"
 import { ResolverContext } from "types/graphql"
 import { isFeatureFlagEnabled } from "lib/featureFlags"
+import { loadVortexForUser } from "lib/loadVortexForUser"
 import { getEigenVersionNumber, isAtLeastVersion } from "lib/semanticVersioning"
 import { priceBucketBasedOnPricePreference } from "../helpers/priceBucketBasedOnPricePreference"
 import { resolveFeaturedCityGuidePill } from "../helpers/resolveFeaturedCityGuidePill"
@@ -31,8 +32,42 @@ export const QuickLinks: HomeViewSection = {
       }
     }
 
+    links = await maybeInsertFramedLink(links, context)
+
     return links
   },
+}
+
+const FRAMED_YEAR = 2026
+
+/**
+ * Users in the “Your 2026, Framed” audience (they have a row in Vortex's
+ * framed_years) get a pill to their year in review, ahead of every other
+ * link. Anyone else, or any Vortex failure, leaves the links as they are.
+ */
+async function maybeInsertFramedLink(
+  links: NavigationPill[],
+  context: ResolverContext
+): Promise<NavigationPill[]> {
+  try {
+    const [row] = await loadVortexForUser(context, "vortexFramedYearsLoader", {
+      user_id: context.userID,
+      year: FRAMED_YEAR,
+    })
+    if (!row) return links
+
+    const framedPill: NavigationPill = {
+      title: `Your ${FRAMED_YEAR}, Framed`,
+      href: `/framed/${FRAMED_YEAR}`,
+      // Cohesion has no Framed owner type yet
+      ownerType: OwnerType.quickLinks,
+      icon: undefined,
+    }
+
+    return [framedPill, ...links]
+  } catch {
+    return links
+  }
 }
 
 const ART_ASSISTANT_PILL_HREF = "/art-assistant"
