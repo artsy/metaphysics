@@ -166,6 +166,11 @@ export const meType = new GraphQLObjectType<any, ResolverContext>({
   interfaces: [NodeInterface],
   fields: () => ({
     ...IDFields,
+    acceptedResaleTermsAt: {
+      ...date,
+      description:
+        "When the user accepted the terms of the collector-to-collector resale program. Null if they have not.",
+    },
     alert: {
       type: AlertType,
       args: {
@@ -390,6 +395,12 @@ export const meType = new GraphQLObjectType<any, ResolverContext>({
       resolve: () => ({}),
     },
     framed: Framed,
+    hasAcceptedResaleTerms: {
+      type: new GraphQLNonNull(GraphQLBoolean),
+      description:
+        "Whether the user has accepted the terms of the collector-to-collector resale program",
+      resolve: ({ accepted_resale_terms_at }) => !!accepted_resale_terms_at,
+    },
     hasCreditCards: {
       type: GraphQLBoolean,
       resolve: (_root, _options, { meCreditCardsLoader }) => {
