@@ -423,7 +423,9 @@ describe("QuickLinks", () => {
     })
 
     const FRAMED_PILL = {
-      href: "/framed/2026",
+      // Tagged so visits from the app can be told apart from the email’s
+      href:
+        "/framed/2026?utm_source=artsy-app&utm_medium=home-view-quick-link&utm_campaign=artsy-framed-2026",
       icon: null,
       ownerType: "quickLinks",
       title: "Your 2026, Framed",
@@ -473,8 +475,10 @@ describe("QuickLinks", () => {
       const { homeView } = await runAuthenticatedQuery(query, context)
 
       expect(
-        homeView.section.navigationPills.map((pill) => pill.href)
-      ).not.toContain("/framed/2026")
+        homeView.section.navigationPills.some((pill) =>
+          pill.href.startsWith("/framed/2026")
+        )
+      ).toBe(false)
     })
 
     describe("only between 17 December 2026 and 7 January 2027", () => {
@@ -490,8 +494,10 @@ describe("QuickLinks", () => {
         const { homeView } = await runAuthenticatedQuery(query, context)
 
         expect(
-          homeView.section.navigationPills.map((pill) => pill.href)
-        ).not.toContain("/framed/2026")
+          homeView.section.navigationPills.some((pill) =>
+            pill.href.startsWith("/framed/2026")
+          )
+        ).toBe(false)
         expect(vortexFramedYearsLoader).not.toHaveBeenCalled()
       })
 
@@ -519,8 +525,10 @@ describe("QuickLinks", () => {
 
       expect(homeView.section.navigationPills[0].title).toEqual("Art Assistant")
       expect(
-        homeView.section.navigationPills.map((pill) => pill.href)
-      ).not.toContain("/framed/2026")
+        homeView.section.navigationPills.some((pill) =>
+          pill.href.startsWith("/framed/2026")
+        )
+      ).toBe(false)
     })
   })
 })

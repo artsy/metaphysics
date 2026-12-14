@@ -42,6 +42,16 @@ export const QuickLinks: HomeViewSection = {
 const FRAMED_YEAR = 2026
 
 /**
+ * Tags the pill’s link so visits from the app can be told apart from the
+ * year-in-review email’s, which share the same campaign
+ */
+const FRAMED_PILL_UTM = new URLSearchParams({
+  utm_source: "artsy-app",
+  utm_medium: "home-view-quick-link",
+  utm_campaign: `artsy-framed-${FRAMED_YEAR}`,
+}).toString()
+
+/**
  * When the Framed pill shows: ISO 8601, UTC. The end is exclusive, so
  * 2027-01-08 midnight keeps all of 7 January.
  */
@@ -78,7 +88,7 @@ async function maybeInsertFramedLink(
 
     const framedPill: NavigationPill = {
       title: `Your ${FRAMED_YEAR}, Framed`,
-      href: `/framed/${FRAMED_YEAR}`,
+      href: `/framed/${FRAMED_YEAR}?${FRAMED_PILL_UTM}`,
       // Cohesion has no Framed owner type yet
       ownerType: OwnerType.quickLinks,
       icon: undefined,
