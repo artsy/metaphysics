@@ -124,6 +124,36 @@ describe("me/index", () => {
     })
   })
 
+  describe("acceptedResaleTermsAt", () => {
+    const acceptedResaleTermsQuery = gql`
+      query {
+        me {
+          acceptedResaleTermsAt
+        }
+      }
+    `
+
+    it("is null when the user has not accepted the resale terms", async () => {
+      const data = await runAuthenticatedQuery(acceptedResaleTermsQuery, {
+        meLoader: () => Promise.resolve({ id: "user-id" }),
+      })
+
+      expect(data.me.acceptedResaleTermsAt).toBeNull()
+    })
+
+    it("returns the timestamp when the user has accepted the resale terms", async () => {
+      const data = await runAuthenticatedQuery(acceptedResaleTermsQuery, {
+        meLoader: () =>
+          Promise.resolve({
+            id: "user-id",
+            accepted_resale_terms_at: "2026-12-14T14:00:00.000Z",
+          }),
+      })
+
+      expect(data.me.acceptedResaleTermsAt).toBe("2026-12-14T14:00:00.000Z")
+    })
+  })
+
   describe("hasQualifiedCreditCards", () => {
     const creditCardQuery = gql`
       query {

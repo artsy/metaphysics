@@ -166,6 +166,11 @@ export const meType = new GraphQLObjectType<any, ResolverContext>({
   interfaces: [NodeInterface],
   fields: () => ({
     ...IDFields,
+    acceptedResaleTermsAt: {
+      ...date,
+      description:
+        "When the user accepted the terms of the collector-to-collector resale program. Null if they have not.",
+    },
     alert: {
       type: AlertType,
       args: {
