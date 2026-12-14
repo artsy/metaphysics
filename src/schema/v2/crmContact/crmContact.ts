@@ -134,6 +134,11 @@ export const CRMContactType = new GraphQLObjectType<any, ResolverContext>({
       description: "ISO 4217 currency code of the budget, e.g. USD",
       resolve: ({ budget_currency }) => budget_currency,
     },
+    consentedAt: {
+      ...date(),
+      description:
+        "When the contact gave GDPR marketing consent. Null means no consent on record.",
+    },
     // Gravity embeds these in every contact response, so they cost no extra
     // loader calls on a list. Use the dedicated connections to page them.
     emails: {

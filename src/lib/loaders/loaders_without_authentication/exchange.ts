@@ -27,9 +27,7 @@ export const exchangeLoadersWithAppToken = (opts) => {
 
   return {
     appBuyerActivityLoader: appToken
-      ? exchangeLoader(
-          (buyerId: string) => `buyers/${encodeURIComponent(buyerId)}/activity`
-        )
+      ? exchangeLoader((buyerId: string) => `buyers/${buyerId}/activity`)
       : undefined,
   }
 }

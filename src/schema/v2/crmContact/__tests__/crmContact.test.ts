@@ -19,6 +19,7 @@ const gravityContact = {
   budget_min: "1000.0",
   budget_max: "5000.5",
   budget_currency: "USD",
+  consented_at: "2026-11-01T10:00:00+00:00",
   custom_fields: [
     { name: "Interests", value: "Painting, Sculpture" },
     { name: "Fair", value: "Frieze" },
@@ -59,6 +60,7 @@ describe("crmContact", () => {
         budgetMin
         budgetMax
         budgetCurrency
+        consentedAt
         customFields {
           name
           value
@@ -101,6 +103,7 @@ describe("crmContact", () => {
         budgetMin: 1000,
         budgetMax: 5000.5,
         budgetCurrency: "USD",
+        consentedAt: "2026-11-01T10:00:00+00:00",
         customFields: [
           { name: "Interests", value: "Painting, Sculpture" },
           { name: "Fair", value: "Frieze" },
