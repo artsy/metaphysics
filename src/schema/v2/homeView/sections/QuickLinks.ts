@@ -5,6 +5,7 @@ import type { NavigationPill } from "../sectionTypes/NavigationPills"
 import { ResolverContext } from "types/graphql"
 import { isFeatureFlagEnabled } from "lib/featureFlags"
 import { loadVortexForUser } from "lib/loadVortexForUser"
+import moment from "moment"
 import { getEigenVersionNumber, isAtLeastVersion } from "lib/semanticVersioning"
 import { priceBucketBasedOnPricePreference } from "../helpers/priceBucketBasedOnPricePreference"
 import { resolveFeaturedCityGuidePill } from "../helpers/resolveFeaturedCityGuidePill"
@@ -41,14 +42,33 @@ export const QuickLinks: HomeViewSection = {
 const FRAMED_YEAR = 2026
 
 /**
- * Users in the “Your 2026, Framed” audience (they have a row in Vortex's
- * framed_years) get a pill to their year in review, ahead of every other
- * link. Anyone else, or any Vortex failure, leaves the links as they are.
+ * When the Framed pill shows: ISO 8601, UTC. The end is exclusive, so
+ * 2027-01-08 midnight keeps all of 7 January.
+ */
+const FRAMED_PILL_DISPLAY_START_AT = "2026-12-17T00:00:00Z"
+const FRAMED_PILL_DISPLAY_END_AT = "2027-01-08T00:00:00Z"
+
+const isFramedPillWindowOpen = (): boolean => {
+  const now = moment.utc()
+
+  return (
+    now.isSameOrAfter(moment.utc(FRAMED_PILL_DISPLAY_START_AT)) &&
+    now.isBefore(moment.utc(FRAMED_PILL_DISPLAY_END_AT))
+  )
+}
+
+/**
+ * Inside the campaign window, users in the “Your 2026, Framed” audience (they
+ * have a row in Vortex's framed_years) get a pill to their year in review,
+ * ahead of every other link. Anyone else, any other time, or any Vortex
+ * failure leaves the links as they are.
  */
 async function maybeInsertFramedLink(
   links: NavigationPill[],
   context: ResolverContext
 ): Promise<NavigationPill[]> {
+  if (!isFramedPillWindowOpen()) return links
+
   try {
     const [row] = await loadVortexForUser(context, "vortexFramedYearsLoader", {
       user_id: context.userID,

@@ -410,6 +410,18 @@ describe("QuickLinks", () => {
   })
 
   describe("The Framed pill", () => {
+    const setNow = (iso: string) => {
+      jest.spyOn(Date, "now").mockReturnValue(new Date(iso).getTime())
+    }
+
+    beforeEach(() => {
+      setNow("2026-12-20T12:00:00Z")
+    })
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
     const FRAMED_PILL = {
       href: "/framed/2026",
       icon: null,
@@ -463,6 +475,37 @@ describe("QuickLinks", () => {
       expect(
         homeView.section.navigationPills.map((pill) => pill.href)
       ).not.toContain("/framed/2026")
+    })
+
+    describe("only between 17 December 2026 and 7 January 2027", () => {
+      const rows = [{ user_id: "user-42", year: 2026 }]
+
+      it.each([
+        ["the day before", "2026-12-16T23:59:59Z"],
+        ["the day after", "2027-01-08T00:00:00Z"],
+      ])("is not returned %s, and Vortex isn't asked", async (_, now) => {
+        setNow(now)
+        const { context, vortexFramedYearsLoader } = contextWithFramedRows(rows)
+
+        const { homeView } = await runAuthenticatedQuery(query, context)
+
+        expect(
+          homeView.section.navigationPills.map((pill) => pill.href)
+        ).not.toContain("/framed/2026")
+        expect(vortexFramedYearsLoader).not.toHaveBeenCalled()
+      })
+
+      it.each([
+        ["from the first moment", "2026-12-17T00:00:00Z"],
+        ["through the last day", "2027-01-07T23:59:59Z"],
+      ])("is first %s", async (_, now) => {
+        setNow(now)
+        const { context } = contextWithFramedRows(rows)
+
+        const { homeView } = await runAuthenticatedQuery(query, context)
+
+        expect(homeView.section.navigationPills[0]).toEqual(FRAMED_PILL)
+      })
     })
 
     it("leaves the other links in place when Vortex fails", async () => {
