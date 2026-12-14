@@ -272,6 +272,39 @@ describe("me.framed", () => {
     expect(framed.hasPersonalRecommendations).toBe(true)
   })
 
+  it("fills the rail with up to six works, in Vortex's order", async () => {
+    const { framed, vortexArtworkRecommendationsLoader } = await run({
+      personal: ["rec-1", "rec-2", "rec-3", "rec-4", "rec-5", "rec-6", "rec-7"],
+    })
+
+    expect(framed.recommendations).toEqual([
+      { title: "Title rec-1" },
+      { title: "Title rec-2" },
+      { title: "Title rec-3" },
+      { title: "Title rec-4" },
+      { title: "Title rec-5" },
+      { title: "Title rec-6" },
+    ])
+    expect(vortexArtworkRecommendationsLoader).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 12 })
+    )
+  })
+
+  it("back-fills up to six works from Most Loved", async () => {
+    const { framed, filterArtworksLoader } = await run({
+      personal: ["rec-1", "rec-2"],
+      mostLoved: ["a", "b", "c", "d", "e"].map((id) =>
+        mostLovedWork(`loved-${id}`)
+      ),
+    })
+
+    expect(framed.recommendations).toHaveLength(6)
+    expect(framed.recommendations[5]).toEqual({ title: "Title loved-d" })
+    expect(filterArtworksLoader).toHaveBeenCalledWith(
+      expect.objectContaining({ size: 12 })
+    )
+  })
+
   it("marks an all-Most-Loved rail as not personal", async () => {
     const { framed } = await run({
       mostLoved: [mostLovedWork("loved-1"), mostLovedWork("loved-2")],

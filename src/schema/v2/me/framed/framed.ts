@@ -25,9 +25,9 @@ import {
 } from "schema/v2/me/framed/formatFramedCount"
 
 const HERO_SIZE = 3
-const RAIL_SIZE = 3
+const RAIL_SIZE = 6
 /** Ask for a few more than needed: some may be unlisted or unpublished by now */
-const RAIL_CANDIDATES = 10
+const RAIL_CANDIDATES = 12
 const MOST_LOVED_SLUG = "most-loved"
 
 /**
@@ -122,7 +122,7 @@ interface FramedRail {
 const railsByRequest = new WeakMap<ResolverContext, Promise<FramedRail>>()
 
 /**
- * “On to <next year>”: up to three “We Think You’ll Love” works, back-filled
+ * “On to <next year>”: up to six “We Think You’ll Love” works, back-filled
  * from the Most Loved collection (the same for everyone).
  */
 const loadRail = (context: ResolverContext): Promise<FramedRail> => {
@@ -164,7 +164,7 @@ const loadPersonalRecommendations = async (
     const ids = uniqueIds(recommendations.map(({ artwork_id }) => artwork_id))
     if (!ids.length) return []
 
-    // `batched` keeps Vortex's ranking, so the top three are the best matches
+    // `batched` keeps Vortex's ranking, so the first six are the best matches
     const artworks = await artworksLoader({ ids, batched: true })
     return artworks.filter(isShowable).slice(0, RAIL_SIZE)
   } catch (error) {
@@ -362,7 +362,7 @@ export const FramedType = new GraphQLObjectType<FramedContent, ResolverContext>(
           new GraphQLList(new GraphQLNonNull(ArtworkType))
         ),
         description:
-          "Up to three works for the “On to <next year>” rail: the user’s “We Think You’ll Love” works, back-filled from the Most Loved collection. Empty means hide the rail.",
+          "Up to six works for the “On to <next year>” rail: the user’s “We Think You’ll Love” works, back-filled from the Most Loved collection. Empty means hide the rail.",
         resolve: async (_content, _args, context) => {
           const { artworks } = await loadRail(context)
           return artworks
