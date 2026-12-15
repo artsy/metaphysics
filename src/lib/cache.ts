@@ -4,7 +4,7 @@ import config from "config"
 import { error, verbose } from "./loggers"
 import Memcached from "memcached"
 import { createCacheTracer } from "./tracer"
-import { createStatsClient } from "./stats"
+import { getStatsClient } from "./stats"
 
 const {
   NODE_ENV,
@@ -83,7 +83,7 @@ const cacheTracer: ReturnType<typeof createCacheTracer> = isTest
   ? { get: (x) => x, set: (x) => x, delete: (x) => x }
   : createCacheTracer()
 
-const statsClient = isTest ? null : createStatsClient()
+const statsClient = isTest ? null : getStatsClient()
 
 function _get<T>(key) {
   return new Promise<T>((resolve, reject) => {

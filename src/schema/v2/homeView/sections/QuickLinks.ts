@@ -4,6 +4,8 @@ import { HomeViewSectionTypeNames } from "../sectionTypes/names"
 import type { NavigationPill } from "../sectionTypes/NavigationPills"
 import { ResolverContext } from "types/graphql"
 import { isFeatureFlagEnabled } from "lib/featureFlags"
+import { loadVortexForUser } from "lib/loadVortexForUser"
+import moment from "moment"
 import { getEigenVersionNumber, isAtLeastVersion } from "lib/semanticVersioning"
 import { priceBucketBasedOnPricePreference } from "../helpers/priceBucketBasedOnPricePreference"
 import { resolveFeaturedCityGuidePill } from "../helpers/resolveFeaturedCityGuidePill"
@@ -31,8 +33,71 @@ export const QuickLinks: HomeViewSection = {
       }
     }
 
+    links = await maybeInsertFramedLink(links, context)
+
     return links
   },
+}
+
+const FRAMED_YEAR = 2026
+
+/**
+ * Tags the pill’s link so visits from the app can be told apart from the
+ * year-in-review email’s, which share the same campaign
+ */
+const FRAMED_PILL_UTM = new URLSearchParams({
+  utm_source: "artsy-app",
+  utm_medium: "home-view-quick-link",
+  utm_campaign: `artsy-framed-${FRAMED_YEAR}`,
+}).toString()
+
+/**
+ * When the Framed pill shows: ISO 8601, UTC. The end is exclusive, so
+ * 2027-01-08 midnight keeps all of 7 January.
+ */
+const FRAMED_PILL_DISPLAY_START_AT = "2026-12-17T00:00:00Z"
+const FRAMED_PILL_DISPLAY_END_AT = "2027-01-08T00:00:00Z"
+
+const isFramedPillWindowOpen = (): boolean => {
+  const now = moment.utc()
+
+  return (
+    now.isSameOrAfter(moment.utc(FRAMED_PILL_DISPLAY_START_AT)) &&
+    now.isBefore(moment.utc(FRAMED_PILL_DISPLAY_END_AT))
+  )
+}
+
+/**
+ * Inside the campaign window, users in the “Your 2026, Framed” audience (they
+ * have a row in Vortex's framed_years) get a pill to their year in review,
+ * ahead of every other link. Anyone else, any other time, or any Vortex
+ * failure leaves the links as they are.
+ */
+async function maybeInsertFramedLink(
+  links: NavigationPill[],
+  context: ResolverContext
+): Promise<NavigationPill[]> {
+  if (!isFramedPillWindowOpen()) return links
+
+  try {
+    const [row] = await loadVortexForUser(context, "vortexFramedYearsLoader", {
+      user_id: context.userID,
+      year: FRAMED_YEAR,
+    })
+    if (!row) return links
+
+    const framedPill: NavigationPill = {
+      title: `Your ${FRAMED_YEAR}, Framed`,
+      href: `/framed/${FRAMED_YEAR}?${FRAMED_PILL_UTM}`,
+      // Cohesion has no Framed owner type yet
+      ownerType: OwnerType.quickLinks,
+      icon: undefined,
+    }
+
+    return [framedPill, ...links]
+  } catch {
+    return links
+  }
 }
 
 const ART_ASSISTANT_PILL_HREF = "/art-assistant"

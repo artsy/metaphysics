@@ -9,7 +9,7 @@ import {
 } from "graphql"
 import { warn } from "lib/loggers"
 import { ResolverContext } from "types/graphql"
-import { ArtworkType } from "../../artwork"
+import { ArtworkType, artworkResolver } from "../../artwork"
 import { ArtworkConditionType } from "../../artwork/artworkCondition"
 import { date } from "../../fields/date"
 import { ImageType, normalizeImageData } from "../../image"
@@ -130,6 +130,13 @@ export const ResaleSubmissionType = new GraphQLObjectType<any, ResolverContext>(
         resolve: ({ images }) => normalizeImageData(images ?? []),
       },
       createdAt: date(),
+      hasCertificateOfAuthenticity: {
+        type: GraphQLBoolean,
+        description:
+          "The seller’s answer to whether they have a certificate of authenticity for the work. Null until answered, unlike Artwork.hasCertificateOfAuthenticity, which is false until it is true.",
+        resolve: ({ certificate_of_authenticity }) =>
+          certificate_of_authenticity,
+      },
       // Both mirror Gravity's rules: `cancel` fires only from accepted, and listing details
       // can't change once the submission leaves accepted. Update these if those rules change.
       isCancelable: {
@@ -220,9 +227,15 @@ export const ResaleSubmissionType = new GraphQLObjectType<any, ResolverContext>(
       submittedArtwork: {
         type: ArtworkType,
         description: "The My Collection artwork being resold.",
-        resolve: async ({ submitted_artwork_id }, _args, { artworkLoader }) => {
+        // The root artwork resolver attaches marketPriceInsights, which Artwork can't resolve alone
+        resolve: async ({ submitted_artwork_id }, _args, context, info) => {
           try {
-            return await artworkLoader(submitted_artwork_id)
+            return await artworkResolver(
+              null,
+              { id: submitted_artwork_id },
+              context,
+              info
+            )
           } catch (error) {
             if (error.statusCode === 404) return null
             throw error

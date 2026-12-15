@@ -296,6 +296,49 @@ describe("UpdateMeMutation", () => {
     })
   })
 
+  describe("acceptedResaleTerms", () => {
+    const runMutation = async (input) => {
+      const mutation = gql`
+        mutation {
+          updateMyUserProfile(input: ${input}) {
+            me {
+              internalID
+            }
+          }
+        }
+      `
+
+      const mockUpdateMeLoader = jest.fn().mockReturnValue(
+        Promise.resolve({
+          id: "106",
+        })
+      )
+
+      const context = {
+        meLoader: () =>
+          Promise.resolve({
+            id: "106",
+          }),
+        updateMeLoader: mockUpdateMeLoader,
+        updateCollectorProfileIconLoader: jest.fn(),
+      }
+
+      await runAuthenticatedQuery(mutation, context)
+
+      return mockUpdateMeLoader
+    }
+
+    it("passes acceptedResaleTerms through to the loader as snake_case", async () => {
+      const mockUpdateMeLoader = await runMutation(
+        "{ acceptedResaleTerms: true }"
+      )
+
+      expect(mockUpdateMeLoader).toHaveBeenCalledWith({
+        accepted_resale_terms: true,
+      })
+    })
+  })
+
   it("updates phone number and returns correct region code", async () => {
     const mutation = gql`
       mutation {

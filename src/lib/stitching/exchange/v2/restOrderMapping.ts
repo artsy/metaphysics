@@ -14,8 +14,8 @@ import { date } from "schema/v2/fields/date"
  * REST-backed reads (restReads.ts) and mutations (restWrites.ts). Results are
  * plain objects resolved by graphql-js' default resolver, which calls
  * function-valued properties with the field args, so dates are functions and
- * `format`/`timezone` work. `REST_FIELDS` lists what the mappers set, and a
- * selection outside it is delegated to Exchange GraphQL.
+ * `format`/`timezone` work. `REST_FIELDS` lists what the mappers set; a
+ * selection outside it errors.
  */
 
 // Exchange GraphQL caps every connection at 20 nodes (`default_max_page_size`).
@@ -327,6 +327,7 @@ export const orderFromRest = (order: RestRecord) => {
     buyerTotalCents: order.buyer_total_cents,
     code: order.code,
     commissionFeeCents: order.commission_fee_cents,
+    commissionRate: order.commission_rate,
     conditionsOfSale: order.conditions_of_sale,
     createdAt: dateValue(order.created_at),
     creditCardId: order.credit_card_id,
@@ -405,7 +406,7 @@ export type RestProfile = {
   // `require_identity_verification`, only with `identity_verification=true`
   // (it costs a Gravity call per order)
   identityVerification?: boolean
-  // `my_last_offer`, only from single-order buyer routes (`me/orders/:id`, buyer actions)
+  // `my_last_offer`: buyer `me/orders/:id` and actions; null on seller reads
   myLastOffer?: boolean
   party: "buyer" | "seller"
 }
@@ -473,6 +474,7 @@ const SELLER_ORDER_FIELDS = [
   "artsyTotalCents",
   "commissionFee",
   "commissionFeeCents",
+  "commissionRate",
   "displayCommissionRate",
   "sellerTotal",
   "sellerTotalCents",

@@ -1,18 +1,6 @@
 import { graphql } from "graphql"
-import config from "config"
 import gql from "lib/gql"
 import { getExchangeMergedSchema } from "./testingUtils"
-
-const mockDelegateToExchange = jest.fn()
-jest.mock("lib/stitching/lib/delegateToSchema", () => {
-  const actual = jest.requireActual("lib/stitching/lib/delegateToSchema")
-  return {
-    delegateToSchema: (options) =>
-      options.fieldName === "commerceOrders" && !options.info?.mergeInfo
-        ? mockDelegateToExchange(options)
-        : actual.delegateToSchema(options),
-  }
-})
 
 const restOrder = {
   id: "order-id",
@@ -77,22 +65,6 @@ const restParams = (overrides = {}) => ({
 })
 
 describe("seller commerceOrders from Exchange REST", () => {
-  const originalFlag = config.EXCHANGE_REST_READS
-
-  beforeAll(() => {
-    // The cached schema only gets the REST resolver when built with the flag on
-    config.EXCHANGE_REST_READS = true
-  })
-
-  beforeEach(() => {
-    config.EXCHANGE_REST_READS = true
-    mockDelegateToExchange.mockReset().mockResolvedValue(null)
-  })
-
-  afterAll(() => {
-    config.EXCHANGE_REST_READS = originalFlag
-  })
-
   it("serves commerceOrders from partners/:id/orders", async () => {
     const context = buildContext()
 
@@ -124,7 +96,6 @@ describe("seller commerceOrders from Exchange REST", () => {
       "partner-id",
       restParams()
     )
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 
   it("pages with an after cursor on a page boundary", async () => {
@@ -246,7 +217,46 @@ describe("seller commerceOrders from Exchange REST", () => {
       size: 20,
       sort: "STATE_UPDATED_AT_DESC",
     })
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
+  })
+
+  it("serves commissionRate, a null myLastOffer and the updated-at sort", async () => {
+    const context = buildContext({
+      partnerOrdersLoader: jest.fn().mockResolvedValue({
+        body: [
+          {
+            ...restOrder,
+            mode: "offer",
+            commission_rate: 0.1,
+          },
+        ],
+        headers: { "x-total-count": "1" },
+      }),
+    })
+
+    const result = await runQuery(
+      ordersQuery(
+        `sellerId: "partner-id", first: 10, sort: UPDATED_AT_DESC`,
+        `commissionRate
+         ... on CommerceOfferOrder {
+           myLastOffer {
+             amountCents
+             fromParticipant
+             internalID
+           }
+         }`
+      ),
+      context
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(context.partnerOrdersLoader).toHaveBeenCalledWith(
+      "partner-id",
+      expect.objectContaining({ sort: "UPDATED_AT_DESC" })
+    )
+    expect((result.data!.commerceOrders as any).edges[0].node).toEqual({
+      commissionRate: 0.1,
+      myLastOffer: null,
+    })
   })
 
   it("serves counts with first: 0", async () => {
@@ -308,7 +318,7 @@ describe("seller commerceOrders from Exchange REST", () => {
     )
   })
 
-  describe("stays on Exchange GraphQL", () => {
+  describe("isn't served from REST", () => {
     it.each([
       [
         "for states partners can't see",
@@ -331,10 +341,6 @@ describe("seller commerceOrders from Exchange REST", () => {
         `sellerId: "partner-id", states: [SUBMITTED], mode: BUY, first: 10`,
       ],
       [
-        "for sorts REST lacks",
-        `sellerId: "partner-id", states: [SUBMITTED], sort: UPDATED_AT_DESC, first: 10`,
-      ],
-      [
         "for cursors off a page boundary",
         `sellerId: "partner-id", states: [SUBMITTED], first: 10, after: "${cursor(
           5
@@ -349,25 +355,29 @@ describe("seller commerceOrders from Exchange REST", () => {
     ])("%s", async (_name, args) => {
       const context = buildContext()
 
-      await runQuery(ordersQuery(args), context)
+      const result = await runQuery(ordersQuery(args), context)
 
       expect(context.partnerOrdersLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
+      )
     })
 
     it("for fields REST doesn't map", async () => {
       const context = buildContext()
 
-      await runQuery(
+      const result = await runQuery(
         ordersQuery(
           `sellerId: "partner-id", states: [SUBMITTED]`,
-          "commissionRate"
+          "orderUpdateState"
         ),
         context
       )
 
       expect(context.partnerOrdersLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
+      )
     })
 
     it("when REST 404s", async () => {
@@ -379,30 +389,15 @@ describe("seller commerceOrders from Exchange REST", () => {
           ),
       })
 
-      await runQuery(
+      const result = await runQuery(
         ordersQuery(`sellerId: "partner-id", states: [SUBMITTED]`),
         context
       )
 
       expect(context.partnerOrdersLoader).toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalledWith(
-        expect.objectContaining({
-          args: { sellerId: "partner-id", states: ["SUBMITTED"] },
-        })
+      expect(result.errors?.[0].message).toMatch(
+        "couldn't be served from Exchange REST"
       )
-    })
-
-    it("when the flag is off", async () => {
-      config.EXCHANGE_REST_READS = false
-      const context = buildContext()
-
-      await runQuery(
-        ordersQuery(`sellerId: "partner-id", states: [SUBMITTED]`),
-        context
-      )
-
-      expect(context.partnerOrdersLoader).not.toHaveBeenCalled()
-      expect(mockDelegateToExchange).toHaveBeenCalled()
     })
   })
 
@@ -421,6 +416,5 @@ describe("seller commerceOrders from Exchange REST", () => {
     )
 
     expect(result.errors?.[0].message).toEqual("Bad Gateway")
-    expect(mockDelegateToExchange).not.toHaveBeenCalled()
   })
 })

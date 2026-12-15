@@ -108,6 +108,12 @@ export default mutationWithClientMutationId<any, any, ResolverContext>({
   name: "UpdateMyProfile",
   description: "Update the current logged in user.",
   inputFields: {
+    acceptedResaleTerms: {
+      description:
+        "Whether the user accepts the terms of the collector-to-collector resale program. " +
+        "Sets accepted_resale_terms_at in Gravity (idempotent; never cleared).",
+      type: GraphQLBoolean,
+    },
     agreedToReceiveEmails: {
       description:
         "Whether the user consents to receiving marketing emails from Artsy. " +

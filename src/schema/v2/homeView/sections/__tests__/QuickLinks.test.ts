@@ -408,4 +408,127 @@ describe("QuickLinks", () => {
       })
     })
   })
+
+  describe("The Framed pill", () => {
+    const setNow = (iso: string) => {
+      jest.spyOn(Date, "now").mockReturnValue(new Date(iso).getTime())
+    }
+
+    beforeEach(() => {
+      setNow("2026-12-20T12:00:00Z")
+    })
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    const FRAMED_PILL = {
+      // Tagged so visits from the app can be told apart from the email’s
+      href:
+        "/framed/2026?utm_source=artsy-app&utm_medium=home-view-quick-link&utm_campaign=artsy-framed-2026",
+      icon: null,
+      ownerType: "quickLinks",
+      title: "Your 2026, Framed",
+    }
+
+    const contextWithFramedRows = (rows: unknown[]) => {
+      const vortexFramedYearsLoader = jest.fn(async () => ({ data: rows }))
+      return {
+        context: { authenticatedLoaders: { vortexFramedYearsLoader } },
+        vortexFramedYearsLoader,
+      }
+    }
+
+    it("comes first for a user with a 2026 Framed", async () => {
+      const { context, vortexFramedYearsLoader } = contextWithFramedRows([
+        { user_id: "user-42", year: 2026 },
+      ])
+
+      const { homeView } = await runAuthenticatedQuery(query, context)
+
+      expect(homeView.section.navigationPills[0]).toEqual(FRAMED_PILL)
+      expect(vortexFramedYearsLoader).toHaveBeenCalledWith(
+        expect.objectContaining({ year: 2026 })
+      )
+    })
+
+    it("stays first while a featured city guide is active", async () => {
+      const dayMs = 24 * 60 * 60 * 1000
+      Object.assign(mockFeaturedCityGuide, {
+        displayStartAt: new Date(Date.now() - dayMs).toISOString(),
+        displayEndAt: new Date(Date.now() + dayMs).toISOString(),
+      })
+      const { context } = contextWithFramedRows([
+        { user_id: "user-42", year: 2026 },
+      ])
+
+      const { homeView } = await runAuthenticatedQuery(query, context)
+      const [first, second] = homeView.section.navigationPills
+
+      expect(first).toEqual(FRAMED_PILL)
+      expect(second.title).toEqual("London City Guide")
+    })
+
+    it("is not returned for a user without a 2026 Framed", async () => {
+      const { context } = contextWithFramedRows([])
+
+      const { homeView } = await runAuthenticatedQuery(query, context)
+
+      expect(
+        homeView.section.navigationPills.some((pill) =>
+          pill.href.startsWith("/framed/2026")
+        )
+      ).toBe(false)
+    })
+
+    describe("only between 17 December 2026 and 7 January 2027", () => {
+      const rows = [{ user_id: "user-42", year: 2026 }]
+
+      it.each([
+        ["the day before", "2026-12-16T23:59:59Z"],
+        ["the day after", "2027-01-08T00:00:00Z"],
+      ])("is not returned %s, and Vortex isn't asked", async (_, now) => {
+        setNow(now)
+        const { context, vortexFramedYearsLoader } = contextWithFramedRows(rows)
+
+        const { homeView } = await runAuthenticatedQuery(query, context)
+
+        expect(
+          homeView.section.navigationPills.some((pill) =>
+            pill.href.startsWith("/framed/2026")
+          )
+        ).toBe(false)
+        expect(vortexFramedYearsLoader).not.toHaveBeenCalled()
+      })
+
+      it.each([
+        ["from the first moment", "2026-12-17T00:00:00Z"],
+        ["through the last day", "2027-01-07T23:59:59Z"],
+      ])("is first %s", async (_, now) => {
+        setNow(now)
+        const { context } = contextWithFramedRows(rows)
+
+        const { homeView } = await runAuthenticatedQuery(query, context)
+
+        expect(homeView.section.navigationPills[0]).toEqual(FRAMED_PILL)
+      })
+    })
+
+    it("leaves the other links in place when Vortex fails", async () => {
+      const vortexFramedYearsLoader = jest.fn(async () => {
+        throw new Error("Vortex is down")
+      })
+
+      const { homeView } = await runAuthenticatedQuery(query, {
+        authenticatedLoaders: { vortexFramedYearsLoader },
+      })
+
+      expect(homeView.section.navigationPills[0].title).toEqual("Art Assistant")
+      expect(
+        homeView.section.navigationPills.some((pill) =>
+          pill.href.startsWith("/framed/2026")
+        )
+      ).toBe(false)
+    })
+  })
 })
