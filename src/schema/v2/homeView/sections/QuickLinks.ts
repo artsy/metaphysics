@@ -52,10 +52,12 @@ const FRAMED_PILL_UTM = new URLSearchParams({
 }).toString()
 
 /**
- * When the Framed pill shows: ISO 8601, UTC. The end is exclusive, so
- * 2027-01-08 midnight keeps all of 7 January.
+ * When the Framed pill shows: ISO 8601, UTC. It starts at 10:00 London time
+ * (GMT in December, so 10:00Z), when the team is around to watch the launch.
+ * The end is exclusive, so 2027-01-08 midnight keeps all of 7 January.
+ * Force's homepage banner uses the same window (`isFramedPromoShowing`).
  */
-const FRAMED_PILL_DISPLAY_START_AT = "2026-12-17T00:00:00Z"
+const FRAMED_PILL_DISPLAY_START_AT = "2026-12-17T10:00:00Z"
 const FRAMED_PILL_DISPLAY_END_AT = "2027-01-08T00:00:00Z"
 
 const isFramedPillWindowOpen = (): boolean => {

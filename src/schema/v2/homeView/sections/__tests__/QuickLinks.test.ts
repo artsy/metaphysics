@@ -481,11 +481,14 @@ describe("QuickLinks", () => {
       ).toBe(false)
     })
 
-    describe("only between 17 December 2026 and 7 January 2027", () => {
+    describe("only from 10:00 London time on 17 December 2026 through 7 January 2027", () => {
       const rows = [{ user_id: "user-42", year: 2026 }]
 
       it.each([
-        ["the day before", "2026-12-16T23:59:59Z"],
+        [
+          "a second before 10:00 London time on 17 December",
+          "2026-12-17T09:59:59Z",
+        ],
         ["the day after", "2027-01-08T00:00:00Z"],
       ])("is not returned %s, and Vortex isn't asked", async (_, now) => {
         setNow(now)
@@ -502,7 +505,7 @@ describe("QuickLinks", () => {
       })
 
       it.each([
-        ["from the first moment", "2026-12-17T00:00:00Z"],
+        ["from 10:00 London time on 17 December", "2026-12-17T10:00:00Z"],
         ["through the last day", "2027-01-07T23:59:59Z"],
       ])("is first %s", async (_, now) => {
         setNow(now)
