@@ -30,6 +30,7 @@ export const CRMActivityKindEnum = new GraphQLEnumType({
     INTEREST: { value: "interest" },
     MEETING: { value: "meeting" },
     NOTE: { value: "note" },
+    PURCHASE: { value: "purchase" },
   },
 })
 

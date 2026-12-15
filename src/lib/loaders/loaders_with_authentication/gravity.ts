@@ -2363,6 +2363,23 @@ export default (accessToken, userID, opts) => {
       { method: "DELETE" }
     ),
 
+    crmPurchasesLoader: gravityLoader("crm_purchases", {}, { headers: true }),
+    crmPurchaseLoader: gravityLoader((id) => `crm_purchase/${id}`),
+    createCrmPurchaseLoader: gravityLoader(
+      "crm_purchase",
+      {},
+      { method: "POST" }
+    ),
+    updateCrmPurchaseLoader: gravityLoader(
+      (id) => `crm_purchase/${id}`,
+      {},
+      { method: "PUT" }
+    ),
+    deleteCrmPurchaseLoader: gravityLoader(
+      (id) => `crm_purchase/${id}`,
+      {},
+      { method: "DELETE" }
+    ),
     crmActivitiesLoader: gravityLoader("crm_activities", {}, { headers: true }),
     createCrmActivityLoader: gravityLoader(
       "crm_activity",
