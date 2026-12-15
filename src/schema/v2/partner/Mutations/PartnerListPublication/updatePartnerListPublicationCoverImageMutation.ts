@@ -53,11 +53,12 @@ export const updatePartnerListPublicationCoverImageMutation = mutationWithClient
 >({
   name: "UpdatePartnerListPublicationCoverImageMutation",
   description:
-    "Uploads or replaces a private viewing room's cover image. Doesn't publish the room.",
+    "Uploads or replaces a viewing room's cover image. Doesn't publish the room.",
   inputFields: {
     partnerListID: {
       type: new GraphQLNonNull(GraphQLString),
-      description: "The ID of the private viewing room's partner list.",
+      description:
+        "The ID of the viewing room's partner list (a collection, event or viewing room).",
     },
     publicationID: {
       type: GraphQLString,

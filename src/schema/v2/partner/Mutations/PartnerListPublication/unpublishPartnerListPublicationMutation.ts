@@ -51,7 +51,7 @@ export const unpublishPartnerListPublicationMutation = mutationWithClientMutatio
 >({
   name: "UnpublishPartnerListPublicationMutation",
   description:
-    "Unpublishes a partner list's private viewing room. Does not delete the publication.",
+    "Unpublishes one of a partner list's viewing rooms. Does not delete the publication.",
   inputFields: {
     partnerListID: {
       type: new GraphQLNonNull(GraphQLString),

@@ -186,21 +186,21 @@ export const PartnerListType = new GraphQLObjectType<any, ResolverContext>({
       published: {
         type: GraphQLBoolean,
         description:
-          "Whether this list's private viewing room publication is live. Null if no publication exists yet.",
+          "Whether this list's first viewing room is live. Null if no publication exists yet.",
         resolve: ({ partner_list_publication }) =>
           partner_list_publication?.published ?? null,
       },
       passcodeProtected: {
         type: GraphQLBoolean,
         description:
-          "Whether this list's private viewing room publication is gated by a passcode. Null if no publication exists yet.",
+          "Whether this list's first viewing room is gated by a passcode. Null if no publication exists yet.",
         resolve: ({ partner_list_publication }) =>
           partner_list_publication?.passcode_protected ?? null,
       },
       publicationHref: {
         type: GraphQLString,
         description:
-          "Public-facing path of this list's private viewing room, from the same inline key as published. Null if no publication exists yet.",
+          "Public-facing path of this list's first viewing room, from the same inline key as published. Null if no publication exists yet.",
         resolve: ({ partner_list_publication }) => {
           const slug = partner_list_publication?.slug
           return slug ? `/private-viewing-room/${slug}` : null
@@ -256,7 +256,7 @@ export const PartnerListType = new GraphQLObjectType<any, ResolverContext>({
       publication: {
         type: PartnerListPublicationType,
         description:
-          "The private viewing room publication for this list, if one exists (only applies to private_viewing_room lists). Not resolvable through partnerListsConnection.",
+          "The first viewing room of this list, if one exists. Use `publications` for all of them. Not resolvable through partnerListsConnection.",
         resolve: async (
           { id, _fromConnection },
           _args,

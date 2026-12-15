@@ -57,7 +57,7 @@ export const publishPartnerListPublicationMutation = mutationWithClientMutationI
 >({
   name: "PublishPartnerListPublicationMutation",
   description:
-    "Publishes (or updates and republishes) a private viewing room for a partner list.",
+    "Publishes (or updates and republishes) a viewing room for a partner list.",
   inputFields: {
     partnerListID: {
       type: new GraphQLNonNull(GraphQLString),

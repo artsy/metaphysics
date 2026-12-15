@@ -223,7 +223,7 @@ export const PartnerListPublicationType = new GraphQLObjectType<
     },
     href: {
       type: GraphQLString,
-      description: "Public-facing path for this private viewing room.",
+      description: "Public-facing path for this viewing room.",
       resolve: ({ slug }) => (slug ? `/private-viewing-room/${slug}` : null),
     },
     artworkFieldVisibility: {

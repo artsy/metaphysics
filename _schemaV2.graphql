@@ -17688,7 +17688,7 @@ input DeletePartnerListPublicationCoverImageMutationInput {
   clientMutationId: String
 
   """
-  The ID of the private viewing room's partner list.
+  The ID of the viewing room's partner list (a collection, event or viewing room).
   """
   partnerListID: String!
 
@@ -28333,7 +28333,7 @@ type Mutation {
   ): DeletePartnerListPublicationMutationPayload
 
   """
-  Removes a private viewing room's cover image.
+  Removes a viewing room's cover image.
   """
   deletePartnerListPublicationCoverImage(
     input: DeletePartnerListPublicationCoverImageMutationInput!
@@ -28647,7 +28647,7 @@ type Mutation {
   ): PublishNavigationDraftPayload
 
   """
-  Publishes (or updates and republishes) a private viewing room for a partner list.
+  Publishes (or updates and republishes) a viewing room for a partner list.
   """
   publishPartnerListPublication(
     input: PublishPartnerListPublicationMutationInput!
@@ -28959,7 +28959,7 @@ type Mutation {
   unpublishItinerary(input: unpublishItineraryInput!): unpublishItineraryPayload
 
   """
-  Unpublishes a partner list's private viewing room. Does not delete the publication.
+  Unpublishes one of a partner list's viewing rooms. Does not delete the publication.
   """
   unpublishPartnerListPublication(
     input: UnpublishPartnerListPublicationMutationInput!
@@ -29333,7 +29333,7 @@ type Mutation {
   ): UpdatePartnerListArtworkPositionMutationPayload
 
   """
-  Uploads or replaces a private viewing room's cover image. Doesn't publish the room.
+  Uploads or replaces a viewing room's cover image. Doesn't publish the room.
   """
   updatePartnerListPublicationCoverImage(
     input: UpdatePartnerListPublicationCoverImageMutationInput!
@@ -33044,17 +33044,17 @@ type PartnerList {
   partnerShowID: String
 
   """
-  Whether this list's private viewing room publication is gated by a passcode. Null if no publication exists yet.
+  Whether this list's first viewing room is gated by a passcode. Null if no publication exists yet.
   """
   passcodeProtected: Boolean
 
   """
-  The private viewing room publication for this list, if one exists (only applies to private_viewing_room lists). Not resolvable through partnerListsConnection.
+  The first viewing room of this list, if one exists. Use `publications` for all of them. Not resolvable through partnerListsConnection.
   """
   publication: PartnerListPublication
 
   """
-  Public-facing path of this list's private viewing room, from the same inline key as published. Null if no publication exists yet.
+  Public-facing path of this list's first viewing room, from the same inline key as published. Null if no publication exists yet.
   """
   publicationHref: String
 
@@ -33064,7 +33064,7 @@ type PartnerList {
   publications: [PartnerListPublication!]
 
   """
-  Whether this list's private viewing room publication is live. Null if no publication exists yet.
+  Whether this list's first viewing room is live. Null if no publication exists yet.
   """
   published: Boolean
   startAt(
@@ -33243,7 +33243,7 @@ type PartnerListPublication {
   heroStyle: ViewingRoomHeroStyle
 
   """
-  Public-facing path for this private viewing room.
+  Public-facing path for this viewing room.
   """
   href: String
 
@@ -44264,7 +44264,7 @@ input UpdatePartnerListPublicationCoverImageMutationInput {
   clientMutationId: String
 
   """
-  The ID of the private viewing room's partner list.
+  The ID of the viewing room's partner list (a collection, event or viewing room).
   """
   partnerListID: String!
 

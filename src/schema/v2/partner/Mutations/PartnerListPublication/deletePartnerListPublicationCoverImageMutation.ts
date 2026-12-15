@@ -50,11 +50,12 @@ export const deletePartnerListPublicationCoverImageMutation = mutationWithClient
   ResolverContext
 >({
   name: "DeletePartnerListPublicationCoverImageMutation",
-  description: "Removes a private viewing room's cover image.",
+  description: "Removes a viewing room's cover image.",
   inputFields: {
     partnerListID: {
       type: new GraphQLNonNull(GraphQLString),
-      description: "The ID of the private viewing room's partner list.",
+      description:
+        "The ID of the viewing room's partner list (a collection, event or viewing room).",
     },
     publicationID: {
       type: GraphQLString,
