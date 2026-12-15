@@ -428,7 +428,7 @@ describe("QuickLinks", () => {
         "/framed/2026?utm_source=artsy-app&utm_medium=home-view-quick-link&utm_campaign=artsy-framed-2026",
       icon: null,
       ownerType: "quickLinks",
-      title: "Your 2026, Framed",
+      title: "Your 2026 Framed",
     }
 
     const contextWithFramedRows = (rows: unknown[]) => {
@@ -450,6 +450,33 @@ describe("QuickLinks", () => {
       expect(vortexFramedYearsLoader).toHaveBeenCalledWith(
         expect.objectContaining({ year: 2026 })
       )
+    })
+
+    it("is featured", async () => {
+      const featuredQuery = gql`
+        {
+          homeView {
+            section(id: "home-view-section-quick-links") {
+              ... on HomeViewSectionNavigationPills {
+                navigationPills {
+                  href
+                  isFeatured
+                }
+              }
+            }
+          }
+        }
+      `
+      const { context } = contextWithFramedRows([
+        { user_id: "user-42", year: 2026 },
+      ])
+
+      const { homeView } = await runAuthenticatedQuery(featuredQuery, context)
+
+      expect(homeView.section.navigationPills[0]).toEqual({
+        href: FRAMED_PILL.href,
+        isFeatured: true,
+      })
     })
 
     it("stays first while a featured city guide is active", async () => {
@@ -481,11 +508,11 @@ describe("QuickLinks", () => {
       ).toBe(false)
     })
 
-    describe("only between 17 December 2026 and 7 January 2027", () => {
+    describe("only between 10 December 2026 and 7 January 2027", () => {
       const rows = [{ user_id: "user-42", year: 2026 }]
 
       it.each([
-        ["the day before", "2026-12-16T23:59:59Z"],
+        ["the day before", "2026-12-09T23:59:59Z"],
         ["the day after", "2027-01-08T00:00:00Z"],
       ])("is not returned %s, and Vortex isn't asked", async (_, now) => {
         setNow(now)
@@ -502,7 +529,7 @@ describe("QuickLinks", () => {
       })
 
       it.each([
-        ["from the first moment", "2026-12-17T00:00:00Z"],
+        ["from the first moment", "2026-12-10T00:00:00Z"],
         ["through the last day", "2027-01-07T23:59:59Z"],
       ])("is first %s", async (_, now) => {
         setNow(now)

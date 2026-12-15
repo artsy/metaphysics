@@ -55,7 +55,7 @@ const FRAMED_PILL_UTM = new URLSearchParams({
  * When the Framed pill shows: ISO 8601, UTC. The end is exclusive, so
  * 2027-01-08 midnight keeps all of 7 January.
  */
-const FRAMED_PILL_DISPLAY_START_AT = "2026-12-17T00:00:00Z"
+const FRAMED_PILL_DISPLAY_START_AT = "2026-12-10T00:00:00Z"
 const FRAMED_PILL_DISPLAY_END_AT = "2027-01-08T00:00:00Z"
 
 const isFramedPillWindowOpen = (): boolean => {
@@ -87,10 +87,11 @@ async function maybeInsertFramedLink(
     if (!row) return links
 
     const framedPill: NavigationPill = {
-      title: `Your ${FRAMED_YEAR}, Framed`,
+      title: `Your ${FRAMED_YEAR} Framed`,
       href: `/framed/${FRAMED_YEAR}?${FRAMED_PILL_UTM}`,
       // Cohesion has no Framed owner type yet
       ownerType: OwnerType.quickLinks,
+      isFeatured: true,
       icon: undefined,
     }
 
