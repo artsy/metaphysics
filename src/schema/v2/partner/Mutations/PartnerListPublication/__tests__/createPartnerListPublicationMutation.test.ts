@@ -63,6 +63,43 @@ describe("CreatePartnerListPublicationMutation", () => {
     })
   })
 
+  it("leaves out elementAlignments and artworkFieldVisibility when they are null", async () => {
+    const context = {
+      createPartnerListPublicationLoader: jest.fn().mockResolvedValue({
+        id: "pub-2",
+        partner_list_id: "list-abc",
+        heading: "For Ben",
+        slug: "gallery-frieze-2",
+      }),
+    }
+    const nullsMutation = gql`
+      mutation {
+        createPartnerListPublication(
+          input: {
+            partnerListID: "list-abc"
+            heading: "For Ben"
+            elementAlignments: null
+            artworkFieldVisibility: null
+          }
+        ) {
+          partnerListPublicationOrError {
+            __typename
+          }
+        }
+      }
+    `
+
+    const result = await runAuthenticatedQuery(nullsMutation, context)
+
+    expect(
+      context.createPartnerListPublicationLoader
+    ).toHaveBeenCalledWith("list-abc", { heading: "For Ben" })
+    expect(
+      result.createPartnerListPublication.partnerListPublicationOrError
+        .__typename
+    ).toBe("CreatePartnerListPublicationSuccess")
+  })
+
   it("returns a mutation error on failure", async () => {
     const context = {
       createPartnerListPublicationLoader: jest

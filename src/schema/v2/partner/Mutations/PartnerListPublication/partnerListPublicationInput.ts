@@ -159,7 +159,9 @@ export const buildPartnerListPublicationGravityArgs = ({
   if (showLogo !== undefined) gravityArgs.show_logo = showLogo
   if (heroStyle !== undefined) gravityArgs.hero_style = heroStyle
   if (textAlignment !== undefined) gravityArgs.text_alignment = textAlignment
-  if (elementAlignments !== undefined) {
+  // An explicit null is treated like an omitted field (left unchanged), not
+  // as a request to clear: indexing into it would throw.
+  if (elementAlignments != null) {
     // Keyed camelCase on the way in, like artworkFieldVisibility below.
     const alignments: Record<string, string> = {}
     VIEWING_ROOM_ALIGNED_ELEMENTS.forEach((element) => {
@@ -170,7 +172,7 @@ export const buildPartnerListPublicationGravityArgs = ({
   }
   if (artworkLayout !== undefined) gravityArgs.artwork_layout = artworkLayout
   if (artworkColumns !== undefined) gravityArgs.artwork_columns = artworkColumns
-  if (artworkFieldVisibility !== undefined) {
+  if (artworkFieldVisibility != null) {
     const visibility: Record<string, boolean> = {}
 
     // artworkFieldVisibility is keyed camelCase (it came through
