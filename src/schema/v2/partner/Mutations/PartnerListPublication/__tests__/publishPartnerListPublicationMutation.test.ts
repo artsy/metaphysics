@@ -656,4 +656,52 @@ describe("PublishPartnerListPublicationMutation", () => {
       price: null,
     })
   })
+
+  describe("with a publicationID", () => {
+    const updateMutation = gql`
+      mutation {
+        publishPartnerListPublication(
+          input: {
+            partnerListID: "list-abc"
+            publicationID: "pub-2"
+            heading: "For Ben, updated"
+          }
+        ) {
+          partnerListPublicationOrError {
+            __typename
+            ... on PublishPartnerListPublicationSuccess {
+              partnerListPublication {
+                internalID
+                heading
+              }
+            }
+          }
+        }
+      }
+    `
+
+    it("updates that room instead of the list's first one", async () => {
+      const context = {
+        publishPartnerListPublicationLoader: jest.fn(),
+        updatePartnerListPublicationByIDLoader: jest.fn().mockResolvedValue({
+          id: "pub-2",
+          heading: "For Ben, updated",
+        }),
+      }
+
+      const result = await runAuthenticatedQuery(updateMutation, context)
+
+      expect(
+        context.updatePartnerListPublicationByIDLoader
+      ).toHaveBeenCalledWith(
+        { partnerListID: "list-abc", publicationID: "pub-2" },
+        { heading: "For Ben, updated" }
+      )
+      expect(context.publishPartnerListPublicationLoader).not.toHaveBeenCalled()
+      expect(
+        result.publishPartnerListPublication.partnerListPublicationOrError
+          .partnerListPublication
+      ).toEqual({ internalID: "pub-2", heading: "For Ben, updated" })
+    })
+  })
 })

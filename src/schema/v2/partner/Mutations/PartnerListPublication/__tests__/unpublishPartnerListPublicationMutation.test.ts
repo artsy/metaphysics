@@ -79,4 +79,43 @@ describe("UnpublishPartnerListPublicationMutation", () => {
       })
     ).rejects.toThrow("You need to be signed in to perform this action")
   })
+
+  it("unpublishes only the given room when a publicationID is passed", async () => {
+    const byIDMutation = gql`
+      mutation {
+        unpublishPartnerListPublication(
+          input: { partnerListID: "list-abc", publicationID: "pub-2" }
+        ) {
+          partnerListPublicationOrError {
+            ... on UnpublishPartnerListPublicationSuccess {
+              partnerListPublication {
+                internalID
+                published
+              }
+            }
+          }
+        }
+      }
+    `
+    const context = {
+      unpublishPartnerListPublicationLoader: jest.fn(),
+      unpublishPartnerListPublicationByIDLoader: jest
+        .fn()
+        .mockResolvedValue({ id: "pub-2", published: false }),
+    }
+
+    const result = await runAuthenticatedQuery(byIDMutation, context)
+
+    expect(
+      context.unpublishPartnerListPublicationByIDLoader
+    ).toHaveBeenCalledWith({
+      partnerListID: "list-abc",
+      publicationID: "pub-2",
+    })
+    expect(context.unpublishPartnerListPublicationLoader).not.toHaveBeenCalled()
+    expect(
+      result.unpublishPartnerListPublication.partnerListPublicationOrError
+        .partnerListPublication
+    ).toEqual({ internalID: "pub-2", published: false })
+  })
 })

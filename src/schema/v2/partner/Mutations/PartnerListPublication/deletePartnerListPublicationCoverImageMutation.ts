@@ -14,6 +14,7 @@ import { PartnerListPublicationType } from "schema/v2/partnerListPublication"
 
 interface Input {
   partnerListID: string
+  publicationID?: string
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
@@ -49,11 +50,17 @@ export const deletePartnerListPublicationCoverImageMutation = mutationWithClient
   ResolverContext
 >({
   name: "DeletePartnerListPublicationCoverImageMutation",
-  description: "Removes a private viewing room's cover image.",
+  description: "Removes a viewing room's cover image.",
   inputFields: {
     partnerListID: {
       type: new GraphQLNonNull(GraphQLString),
-      description: "The ID of the private viewing room's partner list.",
+      description:
+        "The ID of the viewing room's partner list (a collection, event or viewing room).",
+    },
+    publicationID: {
+      type: GraphQLString,
+      description:
+        "The room to remove the cover from. Omit it to act on the list's first room.",
     },
   },
   outputFields: {
@@ -65,15 +72,30 @@ export const deletePartnerListPublicationCoverImageMutation = mutationWithClient
     },
   },
   mutateAndGetPayload: async (
-    { partnerListID },
-    { deletePartnerListPublicationCoverImageLoader }
+    { partnerListID, publicationID },
+    {
+      deletePartnerListPublicationCoverImageLoader,
+      deletePartnerListPublicationCoverImageByIDLoader,
+    }
   ) => {
-    if (!deletePartnerListPublicationCoverImageLoader) {
+    // With a publicationID this removes the cover of that room; without one, of
+    // the list's first room, as before lists could have several.
+    const remove = publicationID
+      ? deletePartnerListPublicationCoverImageByIDLoader &&
+        (() =>
+          deletePartnerListPublicationCoverImageByIDLoader({
+            partnerListID,
+            publicationID,
+          }))
+      : deletePartnerListPublicationCoverImageLoader &&
+        (() => deletePartnerListPublicationCoverImageLoader(partnerListID))
+
+    if (!remove) {
       return new Error("You need to be signed in to perform this action")
     }
 
     try {
-      return await deletePartnerListPublicationCoverImageLoader(partnerListID)
+      return await remove()
     } catch (error) {
       const formattedErr = formatGravityError(error)
       if (formattedErr) {
