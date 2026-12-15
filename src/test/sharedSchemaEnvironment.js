@@ -19,6 +19,11 @@ const stub = (request, exports) => {
 const acceptErrorsFromOtherRealms = () => {
   const toErrorModule = require("graphql/jsutils/toError")
   const { toError } = toErrorModule
+  if (typeof toError !== "function") {
+    throw new Error(
+      "graphql/jsutils/toError no longer exports toError; update acceptErrorsFromOtherRealms"
+    )
+  }
   toErrorModule.toError = (thrownValue) =>
     Object.prototype.toString.call(thrownValue) === "[object Error]"
       ? thrownValue
