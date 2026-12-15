@@ -87,7 +87,7 @@ import {
 import { ViewingRoomType } from "schema/v2/viewingRoom"
 import { ShippingPresetsConnection } from "schema/v2/shippingPreset"
 import { contactsConnection, ContactType } from "schema/v2/Contacts"
-import { ArtnetArtworkDriftsConnection } from "schema/v2/artnet/artnetArtworkDriftsConnection"
+import { ArtnetPushIssuesConnection } from "schema/v2/artnet/artnetPushIssuesConnection"
 import { ConversationMessageTemplatesConnection } from "schema/v2/conversationMessageTemplate/conversationMessageTemplatesConnection"
 import {
   ConversationMessageTemplateExampleType,
@@ -1026,7 +1026,7 @@ export const PartnerType = new GraphQLObjectType<any, ResolverContext>({
       },
       artworkDuplicatePairsConnection: ArtworkDuplicatePairsConnection,
       userNotesConnection: UserNotesConnection,
-      artnetArtworkDriftsConnection: ArtnetArtworkDriftsConnection,
+      artnetPushIssuesConnection: ArtnetPushIssuesConnection,
       conversationMessageTemplatesConnection: ConversationMessageTemplatesConnection,
       artworkTemplatesConnection: ArtworkTemplatesConnection,
       conversationMessageTemplateExamples: {

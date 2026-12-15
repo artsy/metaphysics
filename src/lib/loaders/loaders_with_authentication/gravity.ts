@@ -291,10 +291,20 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "PUT" }
     ),
-    artnetArtworkDriftsLoader: gravityLoader(
-      "artnet_artwork_drifts",
+    artnetPushIssuesLoader: gravityLoader(
+      "artnet_push_issues",
       {},
       { headers: true }
+    ),
+    dismissArtnetPushIssueLoader: gravityLoader(
+      (id) => `artnet_push_issue/${id}`,
+      {},
+      { method: "PUT" }
+    ),
+    retryArtnetPushIssueLoader: gravityLoader(
+      "artnet_push_issue_retry",
+      {},
+      { method: "POST" }
     ),
     artnetImportLoader: gravityLoader((id) => `artnet_import/${id}`),
     updateArtnetImportLoader: gravityLoader(

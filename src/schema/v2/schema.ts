@@ -176,6 +176,8 @@ import { CreateArtnetImportArtistAssignmentMutation } from "./artnet/createArtne
 import { createArtnetArtworkMutation } from "./artnet/createArtnetArtworkMutation"
 import { updateArtnetArtworkMutation } from "./artnet/updateArtnetArtworkMutation"
 import { deleteArtnetArtworkMutation } from "./artnet/deleteArtnetArtworkMutation"
+import { dismissArtnetPushIssueMutation } from "./artnet/dismissArtnetPushIssueMutation"
+import { retryArtnetPushIssueMutation } from "./artnet/retryArtnetPushIssueMutation"
 import { finalizeArtnetImportMutation } from "./artnet/finalizeArtnetImportMutation"
 import { updateArtnetEditionSetMutation } from "./artnet/updateArtnetEditionSetMutation"
 import { createArtworkMutation } from "./artwork/createArtworkMutation"
@@ -957,6 +959,7 @@ export default new GraphQLSchema({
       deleteArtworkTemplate: deleteArtworkTemplateMutation,
       deleteConversationMessageTemplate: deleteConversationMessageTemplateMutation,
       detectArtworkDuplicates: detectArtworkDuplicatesMutation,
+      dismissArtnetPushIssue: dismissArtnetPushIssueMutation,
       dismissArtworkDuplicatePair: dismissArtworkDuplicatePairMutation,
       duplicateCatalogArtwork: duplicateCatalogArtworkMutation,
       deleteArtworkImage: DeleteArtworkImageMutation,
@@ -1047,6 +1050,7 @@ export default new GraphQLSchema({
       requestCredentialsForAssetUpload: CreateAssetRequestLoader,
       requestConditionReport: requestConditionReportMutation,
       requestPriceEstimate: requestPriceEstimateMutation,
+      retryArtnetPushIssue: retryArtnetPushIssueMutation,
       saveArtwork: saveArtworkMutation,
       sendConfirmationEmail: sendConfirmationEmailMutation,
       sendConversationMessage: SendConversationMessageMutation,
