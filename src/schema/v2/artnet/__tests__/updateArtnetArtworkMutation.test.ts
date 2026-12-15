@@ -388,7 +388,7 @@ describe("updateArtnetArtwork mutation", () => {
 
     await expect(
       runAuthenticatedQuery(badQuery, { updateArtnetArtworkLoader })
-    ).rejects.toThrow(/priceToMinor/)
+    ).rejects.toThrow(/Long cannot represent/)
 
     expect(updateArtnetArtworkLoader).not.toHaveBeenCalled()
   })

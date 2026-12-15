@@ -16,6 +16,12 @@ import { PartnerArtworkGridType } from "./artwork/artworkContextGrids/PartnerArt
 import { RelatedArtworkGridType } from "./artwork/artworkContextGrids/RelatedArtworkGrid"
 import { ShowArtworkGridType } from "./artwork/artworkContextGrids/ShowArtworkGrid"
 import { ArtworkVersionType } from "./artwork_version"
+import { commerceTypes } from "./commerce"
+import {
+  commerceMutationFields,
+  commerceQueryFields,
+  ViewerCommerceOrders,
+} from "./commerce/rootFields"
 import ArtworkAttributionClasses from "./artworkAttributionClasses"
 import ArtworkMediums from "./artworkMediums"
 import Artworks from "./artworks"
@@ -771,7 +777,7 @@ const rootFields = {
 const ViewerType = new GraphQLObjectType<any, ResolverContext>({
   name: "Viewer",
   description: "A wildcard used to support complex root queries in Relay",
-  fields: rootFields,
+  fields: { ...rootFields, commerceOrders: ViewerCommerceOrders },
 })
 
 const Viewer = {
@@ -814,6 +820,7 @@ export default new GraphQLSchema({
       createImage: createImageMutation,
       commerceOptIn: commerceOptInMutation,
       commerceOptInReport: commerceOptInReportMutation,
+      ...commerceMutationFields,
       createAccountRequest: createAccountRequestMutation,
       createAIAgentFeedback: createAIAgentFeedbackMutation,
       createAlert: createAlertMutation,
@@ -1147,6 +1154,7 @@ export default new GraphQLSchema({
     fields: {
       ...rootFields,
       // Query only: these were never on Viewer.
+      ...commerceQueryFields,
       ...priceInsightsRootFields,
       viewer: Viewer,
     },
@@ -1179,6 +1187,7 @@ export default new GraphQLSchema({
     BackupSecondFactors,
     UserAddressType,
     UserAddressOrErrorsUnion,
+    ...commerceTypes,
   ],
   directives: specifiedDirectives.concat([
     PrincipalFieldDirective,

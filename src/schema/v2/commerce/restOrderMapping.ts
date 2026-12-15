@@ -10,7 +10,7 @@ import {
 import { date } from "schema/v2/fields/date"
 
 /**
- * Maps Exchange REST order JSON onto the stitched `Commerce*` types, for the
+ * Maps Exchange REST order JSON onto the `Commerce*` types, for the
  * REST-backed reads (restReads.ts) and mutations (restWrites.ts). Results are
  * plain objects resolved by graphql-js' default resolver, which calls
  * function-valued properties with the field args, so dates are functions and
@@ -25,7 +25,7 @@ export type RestRecord = Record<string, any>
 
 const upcase = (value?: string | null) => value?.toUpperCase()
 
-// Same resolver the stitched DateTime transform uses on the GraphQL path
+// MP's date field, which Exchange's DateTime fields were replaced with
 const rawDateField = date<string | null | undefined>((raw) => raw)
 
 // Exchange REST sends milliseconds ("…:45.222Z"); Exchange GraphQL sends whole
@@ -120,7 +120,7 @@ const offerFromRest = (
     currencyCode: offer.currency_code,
     definesTotal: offer.defines_total,
     from,
-    // Read by the `fromDetails` stitching resolver
+    // Read by the `fromDetails` resolver
     fromDetails: from,
     fromParticipant,
     hasDefiniteTotal: offer.has_definite_total,
@@ -320,7 +320,7 @@ export const orderFromRest = (order: RestRecord) => {
     bankAccountId: order.bank_account_id,
     buyer,
     buyerAction: order.buyer_action,
-    // Read by the `buyerDetails` stitching resolver
+    // Read by the `buyerDetails` resolver
     buyerDetails: buyer,
     buyerPhoneNumber: order.buyer_phone_number,
     buyerPhoneNumberCountryCode: order.buyer_phone_number_country_code,
@@ -375,7 +375,7 @@ export const orderFromRest = (order: RestRecord) => {
     requestedFulfillment: requestedFulfillmentFromRest(order),
     requireIdentityVerification: order.require_identity_verification,
     seller,
-    // Read by the `sellerDetails` stitching resolver
+    // Read by the `sellerDetails` resolver
     sellerDetails: seller,
     sellerTotalCents: order.seller_total_cents,
     shippingRadius: order.shipping_radius,
@@ -649,7 +649,7 @@ const toSets = (fields: Record<string, string[]>): RestFields =>
   )
 
 /**
- * Fields the mappers above set (or that stitching extension resolvers compute
+ * Fields the mappers above set (or that the fields.ts resolvers compute
  * from them), per `Commerce*` type, for a REST response. Keep in sync when
  * mapping a new field. Fields returning MP types (`creditCard`, `artwork`…)
  * are resolved by MP from the ids set here, so their selections aren't
