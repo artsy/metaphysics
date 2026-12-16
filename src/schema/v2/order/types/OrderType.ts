@@ -629,6 +629,7 @@ const resolveSource = ({ source }) => {
     case "inquiry":
       return "INQUIRY"
     case "private_sale":
+      // Private sales are retired. Keep this so historical orders still resolve.
       return "PRIVATE_SALE"
     case "partner_offer":
       return "PARTNER_OFFER"

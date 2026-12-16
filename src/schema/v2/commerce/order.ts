@@ -46,7 +46,11 @@ const commerceOrderFields = () => ({
   artsyRemitsTaxes: { type: GraphQLBoolean },
   artsyTotal: commerceAmount("artsyTotal"),
   artsyTotalCents: { type: GraphQLInt },
-  artworkDetails: { type: GraphQLString },
+  artworkDetails: {
+    type: GraphQLString,
+    description:
+      "Private sales are retired. Only present on historical private sale orders.",
+  },
   availablePaymentMethods: {
     type: new GraphQLNonNull(
       new GraphQLList(new GraphQLNonNull(CommercePaymentMethodEnumType))
@@ -64,7 +68,11 @@ const commerceOrderFields = () => ({
   commissionFee: commerceAmount("commissionFee"),
   commissionFeeCents: { type: GraphQLInt },
   commissionRate: { type: GraphQLFloat },
-  conditionsOfSale: { type: GraphQLString },
+  conditionsOfSale: {
+    type: GraphQLString,
+    description:
+      "Private sales are retired. Only present on historical private sale orders.",
+  },
   createdAt: date(undefined, true),
   creditCard: creditCardField,
   creditCardId: { type: GraphQLString },

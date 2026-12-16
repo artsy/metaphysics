@@ -131,6 +131,7 @@ export interface OrderJSON {
   shipping_postal_code?: string
   shipping_region?: string
   shipping_total_cents?: number
+  // "private_sale" is retired and only appears on historical orders.
   source: "artwork_page" | "inquiry" | "private_sale" | "partner_offer"
   tax_total_cents?: number
   total_list_price_cents?: number
