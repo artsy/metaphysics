@@ -52,6 +52,64 @@ describe("createArtnetArtwork mutation", () => {
     })
   })
 
+  it("sends the price display when it is given", async () => {
+    const priceDisplayQuery = `
+      mutation {
+        createArtnetArtwork(
+          input: { artworkID: "artwork-1", priceDisplay: "exact" }
+        ) {
+          artnetArtworkOrError {
+            ... on CreateArtnetArtworkSuccess {
+              artnetArtwork {
+                internalID
+                availability
+                priceDisplay
+              }
+            }
+          }
+        }
+      }
+    `
+
+    const createArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+      availability: "for sale",
+      price_display: "exact",
+    })
+
+    const data = await runAuthenticatedQuery(priceDisplayQuery, {
+      createArtnetArtworkLoader,
+    })
+
+    expect(createArtnetArtworkLoader).toHaveBeenCalledWith({
+      artwork_id: "artwork-1",
+      price_display: "exact",
+    })
+    expect(data).toEqual({
+      createArtnetArtwork: {
+        artnetArtworkOrError: {
+          artnetArtwork: {
+            internalID: "artnet-artwork-1",
+            availability: "for sale",
+            priceDisplay: "exact",
+          },
+        },
+      },
+    })
+  })
+
+  it("leaves the price display out of the request when it is not given", async () => {
+    const createArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+    })
+
+    await runAuthenticatedQuery(query, { createArtnetArtworkLoader })
+
+    expect(createArtnetArtworkLoader.mock.calls[0][0]).not.toHaveProperty(
+      "price_display"
+    )
+  })
+
   it("returns what the push could not send to Artnet", async () => {
     const skippedQuery = `
       mutation {

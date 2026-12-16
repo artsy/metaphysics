@@ -20,6 +20,8 @@ interface UpdateArtnetEditionSetMutationInputProps {
   id: string
   priceMinor?: number | null
   priceCurrency?: string | null
+  availability?: string
+  priceDisplay?: string
   saleStatus?: string
 }
 
@@ -72,7 +74,7 @@ export const updateArtnetEditionSetMutation = mutationWithClientMutationId<
 >({
   name: "UpdateArtnetEditionSetMutation",
   description:
-    "Sets an Artnet edition's own price or sale status and pushes the artwork's whole edition set to Artnet, since Artnet replaces the set rather than patching one edition of it. At least one of `priceMinor`, `priceCurrency` or `saleStatus` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
+    "Sets an Artnet edition's own price, availability or price display and pushes the artwork's whole edition set to Artnet, since Artnet replaces the set rather than patching one edition of it. At least one of `priceMinor`, `priceCurrency`, `availability`, `priceDisplay` or `saleStatus` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
   inputFields: {
     id: {
       type: new GraphQLNonNull(GraphQLString),
@@ -88,9 +90,21 @@ export const updateArtnetEditionSetMutation = mutationWithClientMutationId<
       description:
         "ISO currency for this edition's price, stored as Artnet's own code (CNY becomes RMB).",
     },
+    availability: {
+      type: GraphQLString,
+      description:
+        "Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status. Anything but for sale hides the price.",
+    },
+    priceDisplay: {
+      type: GraphQLString,
+      description:
+        "Whether Artnet shows this edition's price: `exact` or `hidden`. Hidden is sent as Price on Request, and only an edition for sale can show a price.",
+    },
+    // TODO: remove saleStatus, and the ArtnetSaleStatus enum, once Volt sends availability and priceDisplay.
     saleStatus: {
       type: ArtnetSaleStatusType,
       description: "Artnet's own sale status for this edition.",
+      deprecationReason: "Use `availability` and `priceDisplay`.",
     },
   },
   outputFields: {
@@ -102,7 +116,7 @@ export const updateArtnetEditionSetMutation = mutationWithClientMutationId<
     },
   },
   mutateAndGetPayload: async (
-    { id, priceMinor, priceCurrency, saleStatus },
+    { id, priceMinor, priceCurrency, availability, priceDisplay, saleStatus },
     { updateArtnetEditionSetLoader }
   ) => {
     if (!updateArtnetEditionSetLoader) {
@@ -111,7 +125,10 @@ export const updateArtnetEditionSetMutation = mutationWithClientMutationId<
 
     try {
       const gravityParams = snakeCaseKeys(
-        omitBy({ priceMinor, priceCurrency, saleStatus }, isUndefined)
+        omitBy(
+          { priceMinor, priceCurrency, availability, priceDisplay, saleStatus },
+          isUndefined
+        )
       )
 
       return await updateArtnetEditionSetLoader(id, gravityParams)

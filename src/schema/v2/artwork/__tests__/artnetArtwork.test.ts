@@ -325,6 +325,100 @@ describe("CatalogArtwork.artnetArtwork", () => {
     })
   })
 
+  it("returns the Inventory availability and price display on the artwork and its edition sets", async () => {
+    const query = gql`
+      {
+        artwork(id: "some-artwork") {
+          catalogArtwork {
+            artnetArtwork {
+              availability
+              priceDisplay
+              artnetEditionSets {
+                availability
+                priceDisplay
+              }
+            }
+          }
+        }
+      }
+    `
+
+    const data = await runQuery(query, {
+      artworkLoader: mockArtworkWithArtnetArtwork({
+        id: "artnet-artwork-id",
+        availability: "for sale",
+        price_display: "exact",
+        artnet_edition_sets: [
+          {
+            id: "artnet-edition-set-1",
+            availability: "sold",
+            price_display: "hidden",
+          },
+        ],
+      }),
+    })
+
+    expect(data).toEqual({
+      artwork: {
+        catalogArtwork: {
+          artnetArtwork: {
+            availability: "for sale",
+            priceDisplay: "exact",
+            artnetEditionSets: [
+              { availability: "sold", priceDisplay: "hidden" },
+            ],
+          },
+        },
+      },
+    })
+  })
+
+  it("returns null availability and price display for a work Artnet sent no status for", async () => {
+    const query = gql`
+      {
+        artwork(id: "some-artwork") {
+          catalogArtwork {
+            artnetArtwork {
+              availability
+              priceDisplay
+              artnetEditionSets {
+                availability
+                priceDisplay
+              }
+            }
+          }
+        }
+      }
+    `
+
+    const data = await runQuery(query, {
+      artworkLoader: mockArtworkWithArtnetArtwork({
+        id: "artnet-artwork-id",
+        availability: null,
+        price_display: null,
+        artnet_edition_sets: [
+          {
+            id: "artnet-edition-set-1",
+            availability: null,
+            price_display: null,
+          },
+        ],
+      }),
+    })
+
+    expect(data).toEqual({
+      artwork: {
+        catalogArtwork: {
+          artnetArtwork: {
+            availability: null,
+            priceDisplay: null,
+            artnetEditionSets: [{ availability: null, priceDisplay: null }],
+          },
+        },
+      },
+    })
+  })
+
   it("returns an empty list when artnet_edition_sets is not present", async () => {
     const query = gql`
       {

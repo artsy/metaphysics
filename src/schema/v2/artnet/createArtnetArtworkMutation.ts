@@ -20,6 +20,7 @@ interface CreateArtnetArtworkMutationInputProps {
   artworkID: string
   published?: boolean
   excludeFromAllArtworks?: boolean
+  priceDisplay?: string
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
@@ -72,6 +73,11 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
       description:
         "Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. Omit for the default (not excluded).",
     },
+    priceDisplay: {
+      type: GraphQLString,
+      description:
+        "Whether Artnet shows the price: `exact` or `hidden`. Applies to the artwork and all its editions, and only a work for sale can show a price. Omit for hidden, which Artnet receives as Price on Request.",
+    },
   },
   outputFields: {
     artnetArtworkOrError: {
@@ -82,7 +88,7 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
     },
   },
   mutateAndGetPayload: async (
-    { artworkID, published, excludeFromAllArtworks },
+    { artworkID, published, excludeFromAllArtworks, priceDisplay },
     { createArtnetArtworkLoader }
   ) => {
     if (!createArtnetArtworkLoader) {
@@ -92,7 +98,10 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
     try {
       return await createArtnetArtworkLoader(
         snakeCaseKeys(
-          omitBy({ artworkID, published, excludeFromAllArtworks }, isUndefined)
+          omitBy(
+            { artworkID, published, excludeFromAllArtworks, priceDisplay },
+            isUndefined
+          )
         )
       )
     } catch (error) {

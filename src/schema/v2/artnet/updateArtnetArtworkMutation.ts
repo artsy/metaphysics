@@ -48,6 +48,7 @@ interface UpdateArtnetArtworkMutationInputProps {
   id: string
   published?: boolean
   availability?: string
+  priceDisplay?: string
   primaryMedium?: string
   additionalMediums?: string[]
   materials?: string
@@ -101,7 +102,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
 >({
   name: "UpdateArtnetArtworkMutation",
   description:
-    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
+    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `priceDisplay`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
   inputFields: {
     id: {
       type: new GraphQLNonNull(GraphQLString),
@@ -114,7 +115,12 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
     availability: {
       type: GraphQLString,
       description:
-        "Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status.",
+        "Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status. Anything but for sale hides the price.",
+    },
+    priceDisplay: {
+      type: GraphQLString,
+      description:
+        "Whether Artnet shows the price: `exact` or `hidden`. Hidden is sent as Price on Request, and only a work for sale can show a price.",
     },
     primaryMedium: {
       type: GraphQLString,
@@ -210,6 +216,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       id,
       published,
       availability,
+      priceDisplay,
       primaryMedium,
       additionalMediums,
       materials,
@@ -245,6 +252,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
           {
             published,
             availability,
+            priceDisplay,
             primaryMedium,
             // qs drops an empty array from the request (ljharb/qs#362), so
             // "remove them all" goes to Gravity as null, which it reads the same.
