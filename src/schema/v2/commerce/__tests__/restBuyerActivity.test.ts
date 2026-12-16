@@ -1,11 +1,11 @@
 import { graphql } from "graphql"
 import gql from "lib/gql"
-import { getExchangeMergedSchema } from "./testingUtils"
+import { schema as v2Schema } from "schema/v2"
 
 const notFound = Object.assign(new Error("Not Found"), { statusCode: 404 })
 
 const runQuery = async (args: string, context) => {
-  const schema = await getExchangeMergedSchema()
+  const schema = v2Schema
   return graphql({
     schema,
     source: gql`

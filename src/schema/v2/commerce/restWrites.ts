@@ -12,7 +12,7 @@ import {
 } from "./restOrderMapping"
 
 /**
- * Serves stitched Exchange order mutations from Exchange REST, returning the
+ * Serves the Commerce order mutations from Exchange REST, returning the
  * same `orderOrError` union as Exchange GraphQL did. The selection is checked
  * before REST runs, so a mutation selecting a field REST doesn't map errors
  * without side effects.
@@ -231,7 +231,7 @@ const REST_MUTATIONS: Record<string, RestMutation> = {
     "submit",
     "CommerceSubmitPendingOfferPayload"
   ),
-  // MP extensions: the Impulse checks and link stay in stitching.ts
+  // MP's own mutations: the Impulse checks and link are in rootFields.ts
   createInquiryOfferOrder: createOrder(
     "offer",
     "CommerceCreateInquiryOfferOrderWithArtworkPayload"

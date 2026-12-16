@@ -6,7 +6,6 @@ import { PartnerType } from "schema/v2/partner/partner"
 import { ViewingRoomsConnection } from "schema/v2/viewingRoomConnection"
 import { ResolverContext } from "types/graphql"
 
-// Additionally, there is a `viewingRoomsConnection` field that is stitched in.
 export const ViewingRoomPublishedNotificationItemType = new GraphQLObjectType<
   any,
   ResolverContext
@@ -27,7 +26,7 @@ export const ViewingRoomPublishedNotificationItemType = new GraphQLObjectType<
 
       viewingRoomIDs: {
         type: new GraphQLList(GraphQLString),
-        description: "The IDs of the viewing rooms, for use in stitching",
+        description: "The IDs of the viewing rooms",
         resolve: ({ object_ids }) => {
           return object_ids
         },

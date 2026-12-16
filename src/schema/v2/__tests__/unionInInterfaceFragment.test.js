@@ -1,7 +1,7 @@
 import { runQuery } from "schema/v2/test/utils"
 import gql from "lib/gql"
 
-describe("stitched schema regressions", () => {
+describe("union in interface fragments", () => {
   it("union in interface fragment issue", async () => {
     const artworkResponse = {
       _id: "banksy-di-faced-tenner-21",

@@ -1,6 +1,6 @@
 import { graphql } from "graphql"
 import gql from "lib/gql"
-import { getExchangeMergedSchema } from "./testingUtils"
+import { schema as v2Schema } from "schema/v2"
 
 const restOrder = {
   id: "order-id",
@@ -33,7 +33,7 @@ const buildContext = (overrides = {}) => ({
 })
 
 const runQuery = async (source: string, context) => {
-  const schema = await getExchangeMergedSchema()
+  const schema = v2Schema
   return graphql({ schema, source, contextValue: context })
 }
 
@@ -287,7 +287,7 @@ describe("seller commerceOrders from Exchange REST", () => {
     const result = await runQuery(
       gql`
         {
-          _do_not_use_conversation(id: "conversation-id") {
+          conversation(id: "conversation-id") {
             orderConnection(
               sellerId: "partner-id"
               states: [APPROVED, FULFILLED]
@@ -306,9 +306,9 @@ describe("seller commerceOrders from Exchange REST", () => {
     )
 
     expect(result.errors).toBeUndefined()
-    expect(
-      (result.data!._do_not_use_conversation as any).orderConnection.edges
-    ).toEqual([{ node: { internalID: "order-id" } }])
+    expect((result.data!.conversation as any).orderConnection.edges).toEqual([
+      { node: { internalID: "order-id" } },
+    ])
     expect(context.partnerOrdersLoader).toHaveBeenCalledWith(
       "partner-id",
       restParams({

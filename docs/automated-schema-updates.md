@@ -21,7 +21,7 @@ After tests pass and the staging deployment completes, the schema update process
 
 ### 3. Schema Generation
 
-The automation runs `yarn dump:local` to generate the schema from the checked-out code. The schema is fully determined by the source (stitched service schemas live in `src/data/*.graphql`), so no environment access is needed.
+The automation runs `yarn dump:local` to generate the schema from the checked-out code. The schema is fully determined by the source, so no environment access is needed.
 
 **Key Files:**
 

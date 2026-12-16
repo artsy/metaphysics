@@ -1,19 +1,9 @@
-import { BankAccountConnection } from "schema/v2/bank_account"
+import { BankAccountConnection, BankAccountTypes } from "schema/v2/bank_account"
 import { pageable } from "relay-cursor-paging"
 import { connectionFromArraySlice } from "graphql-relay"
 import { convertConnectionArgsToGravityArgs } from "lib/helpers"
-import { GraphQLEnumType, GraphQLFieldConfig } from "graphql/type"
+import { GraphQLFieldConfig } from "graphql/type"
 import { ResolverContext } from "types/graphql"
-
-export const BankAccountTypes = {
-  type: new GraphQLEnumType({
-    name: "BankAccountTypes",
-    values: {
-      US_BANK_ACCOUNT: { value: "us_bank_account" },
-      SEPA_DEBIT: { value: "sepa_debit" },
-    },
-  }),
-}
 
 export const BankAccounts: GraphQLFieldConfig<void, ResolverContext> = {
   type: BankAccountConnection,

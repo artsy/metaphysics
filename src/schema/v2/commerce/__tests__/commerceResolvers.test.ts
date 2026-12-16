@@ -1,6 +1,6 @@
 import { graphql, GraphQLObjectType, GraphQLSchema } from "graphql"
 import gql from "lib/gql"
-import { orderFromRest } from "lib/stitching/exchange/v2/restOrderMapping"
+import { orderFromRest } from "../restOrderMapping"
 import { commerceTypes } from "../index"
 import { CommerceOrderType } from "../order"
 

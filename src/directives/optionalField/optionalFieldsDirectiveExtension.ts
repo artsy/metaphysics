@@ -1,6 +1,6 @@
 import { getOptionalFieldsDirectivePaths } from "directives/optionalField/getOptionalFieldsDirectivePaths"
 import { isEqual } from "lodash"
-import { flattenErrors, statusCodeForError } from "lib/graphqlErrorHandler"
+import { statusCodeForError } from "lib/graphqlErrorHandler"
 import { GraphQLDirective, DirectiveLocation } from "graphql"
 
 export const OptionalFieldDirective = new GraphQLDirective({
@@ -22,13 +22,11 @@ export const optionalFieldsDirectiveExtension = (documentAST, result) => {
 
     if (!optionalErrors) return extensions
 
-    optionalErrors.forEach((errors) => {
-      flattenErrors(errors).some((error) => {
-        // We always add the error even if it doesn't has a status code.
-        const httpStatusCode = statusCodeForError(error) || 500
+    optionalErrors.forEach((error) => {
+      // We always add the error even if it doesn't has a status code.
+      const httpStatusCode = statusCodeForError(error) || 500
 
-        optionalFields.push({ httpStatusCode, path: error.path })
-      })
+      optionalFields.push({ httpStatusCode, path: error.path })
     })
   }
 

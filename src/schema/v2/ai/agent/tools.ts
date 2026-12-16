@@ -27,7 +27,6 @@ import type { FieldFilter, RootFieldFilter } from "@graphql-tools/utils"
 import * as Sentry from "@sentry/node"
 import {
   deepestOriginalError,
-  flattenErrors,
   shouldReportError,
   statusCodeForError,
 } from "lib/graphqlErrorHandler"
@@ -397,9 +396,7 @@ function describeExecutionError(error: GraphQLError): string {
     return `Invalid arguments${path}: ${original.message}`
   }
 
-  const status = flattenErrors(error)
-    .map((flattened) => statusCodeForError(flattened))
-    .find((code) => typeof code === "number")
+  const status = statusCodeForError(error)
 
   if (status === 400) {
     return `Rejected as invalid${path} — check the arguments`
