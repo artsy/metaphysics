@@ -132,40 +132,6 @@ describe("graphqlErrorHandler", () => {
         ).toEqual({ httpStatusCodes: [404] })
       })
 
-      it("does include a HTTP status code for combined HTTP errors", () => {
-        expect(
-          formattedGraphQLError(
-            new GraphQLError(
-              "not found",
-              undefined,
-              undefined,
-              undefined,
-              undefined,
-              ({
-                errors: [
-                  new GraphQLError(
-                    "not found",
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    new HTTPError("not found", 404)
-                  ),
-                  new GraphQLError(
-                    "unauthorized",
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    new HTTPError("unauthorized", 403)
-                  ),
-                ],
-              } as any) as Error
-            )
-          ).extensions
-        ).toEqual({ httpStatusCodes: [404, 403] })
-      })
-
       it("doesn't propagate status codes when none match", () => {
         const originalError = new GraphQLError(
           "something is configured wrong (404)"

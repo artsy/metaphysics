@@ -5,12 +5,7 @@ import { createLoadersWithAuthentication } from "lib/loaders/loaders_with_authen
 export const runQueryOrThrow = (args: GraphQLArgs): Promise<any> => {
   return graphql(args).then((result) => {
     if (result.errors) {
-      const errors = result.errors.reduce((acc, gqlError) => {
-        const error = unpackGraphQLError(gqlError) as Error | CombinedError
-        return isCombinedError(error)
-          ? [...acc, ...error.errors.map(unpackGraphQLError)]
-          : [...acc, error]
-      }, [] as Error[])
+      const errors: Error[] = result.errors.map(unpackGraphQLError)
       if (errors.length === 1) {
         throw toLocalError(errors[0])
       } else {
@@ -78,16 +73,6 @@ export const runQuery = (
     variableValues,
   })
 }
-
-// An error that carries several GraphQL errors, e.g. an `AggregateError`
-declare class CombinedError extends Error {
-  public errors: ReadonlyArray<GraphQLError>
-}
-
-const isCombinedError = (
-  error: Error | CombinedError
-): error is CombinedError =>
-  Object.prototype.hasOwnProperty.call(error, "errors")
 
 const unpackGraphQLError = (error: GraphQLError) => error.originalError || error
 

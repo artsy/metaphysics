@@ -8,27 +8,6 @@ import * as Sentry from "@sentry/node"
 
 const allowlistHttpStatuses = [401, 403, 404]
 
-// An error that carries several GraphQL errors, e.g. an `AggregateError`
-declare class CombinedError extends Error {
-  public errors: ReadonlyArray<GraphQLError>
-}
-
-const isCombinedError = (
-  error?: Error | CombinedError | null
-): error is CombinedError =>
-  !!error && Object.prototype.hasOwnProperty.call(error, "errors")
-
-export const flattenErrors = (error: GraphQLError) => {
-  const originalTopLevelError = error.originalError as
-    | null
-    | undefined
-    | Error
-    | CombinedError
-  return isCombinedError(originalTopLevelError)
-    ? originalTopLevelError.errors
-    : [error]
-}
-
 // An error can be wrapped in several nested `GraphQLError`s before it reaches
 // us: `graphql-middleware` (e.g. our @timeout middleware) wraps every resolver,
 // and graphql 16 re-locates the error at each execution layer it crosses,
@@ -116,10 +95,7 @@ export type GraphQLErrorHandler = (
   topLevelError: GraphQLError
 ) => WriteablePartial<GraphQLFormattedError>
 
-export const formattedGraphQLError = (
-  topLevelError: GraphQLError,
-  flattenedErrors?: ReadonlyArray<GraphQLError>
-) => {
+export const formattedGraphQLError = (topLevelError: GraphQLError) => {
   const result: WriteablePartial<GraphQLFormattedError> = {
     message: topLevelError.message,
   }
@@ -138,15 +114,9 @@ export const formattedGraphQLError = (
     ;(result as any).stack = topLevelError.stack?.split("\n")
   }
 
-  const httpStatusCodes: number[] = []
-  ;(flattenedErrors || flattenErrors(topLevelError)).forEach((e) => {
-    const statusCode = statusCodeForError(e)
-    if (statusCode) {
-      httpStatusCodes.push(statusCode)
-    }
-  })
-  if (httpStatusCodes.length > 0) {
-    result.extensions = { httpStatusCodes }
+  const statusCode = statusCodeForError(topLevelError)
+  if (statusCode) {
+    result.extensions = { httpStatusCodes: [statusCode] }
   }
 
   return result
@@ -157,13 +127,10 @@ export const graphqlErrorHandler = (
   queryContext: QueryContext
 ): GraphQLErrorHandler => {
   return (topLevelError: GraphQLError) => {
-    const flattenedErrors = flattenErrors(topLevelError)
     if (enableSentry) {
-      flattenedErrors.forEach((e) => {
-        if (shouldReportError(e)) {
-          reportErrorToSentry(e, queryContext)
-        }
-      })
+      if (shouldReportError(topLevelError)) {
+        reportErrorToSentry(topLevelError, queryContext)
+      }
     } else {
       const path =
         topLevelError.path && topLevelError.path.length > 0
@@ -171,6 +138,6 @@ export const graphqlErrorHandler = (
           : ""
       log(`${topLevelError.message}${path}`)
     }
-    return formattedGraphQLError(topLevelError, flattenedErrors)
+    return formattedGraphQLError(topLevelError)
   }
 }
