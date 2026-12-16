@@ -58,6 +58,54 @@ describe("updateArtnetArtwork mutation", () => {
     })
   })
 
+  it("passes priceDisplay through as Gravity's price_display", async () => {
+    const query = `
+      mutation {
+        updateArtnetArtwork(
+          input: { id: "artnet-artwork-1", priceDisplay: "exact" }
+        ) {
+          artnetArtworkOrError {
+            ... on UpdateArtnetArtworkSuccess {
+              artnetArtwork {
+                internalID
+                availability
+                priceDisplay
+              }
+            }
+          }
+        }
+      }
+    `
+
+    const updateArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+      availability: "for sale",
+      price_display: "exact",
+    })
+
+    const data = await runAuthenticatedQuery(query, {
+      updateArtnetArtworkLoader,
+    })
+
+    expect(updateArtnetArtworkLoader).toHaveBeenCalledWith("artnet-artwork-1", {
+      price_display: "exact",
+    })
+    expect(updateArtnetArtworkLoader.mock.calls[0][1]).not.toHaveProperty(
+      "availability"
+    )
+    expect(data).toEqual({
+      updateArtnetArtwork: {
+        artnetArtworkOrError: {
+          artnetArtwork: {
+            internalID: "artnet-artwork-1",
+            availability: "for sale",
+            priceDisplay: "exact",
+          },
+        },
+      },
+    })
+  })
+
   it("passes priceFromMinor through as Gravity's price_from_minor", async () => {
     const query = `
       mutation {
