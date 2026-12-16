@@ -197,12 +197,6 @@ export const PartnerListType = new GraphQLObjectType<any, ResolverContext>({
         resolve: ({ partner_list_publication }) =>
           partner_list_publication?.passcode_protected ?? null,
       },
-      publicationsCount: {
-        type: GraphQLInt,
-        description:
-          "How many viewing rooms this list has. Unlike `publications`, it resolves per node inside partnerListsConnection, since Gravity inlines it on every PartnerList response. Null if Gravity doesn't send it.",
-        resolve: ({ publications_count }) => publications_count ?? null,
-      },
       publicationHref: {
         type: GraphQLString,
         description:
@@ -211,6 +205,11 @@ export const PartnerListType = new GraphQLObjectType<any, ResolverContext>({
           const slug = partner_list_publication?.slug
           return slug ? `/private-viewing-room/${slug}` : null
         },
+      },
+      publicationsCount: {
+        type: GraphQLInt,
+        description: "How many viewing rooms this list has. Null if unknown.",
+        resolve: ({ publications_count }) => publications_count ?? null,
       },
       artworksConnection: {
         type: PartnerListArtworkConnection.connectionType,

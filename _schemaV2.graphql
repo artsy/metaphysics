@@ -33227,7 +33227,7 @@ type PartnerList {
   publications: [PartnerListPublication!]
 
   """
-  How many viewing rooms this list has. Unlike `publications`, it resolves per node inside partnerListsConnection, since Gravity inlines it on every PartnerList response. Null if Gravity doesn't send it.
+  How many viewing rooms this list has. Null if unknown.
   """
   publicationsCount: Int
 
