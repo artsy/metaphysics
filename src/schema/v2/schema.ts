@@ -79,7 +79,6 @@ import Genes from "./genes"
 import { HighlightsField } from "./Highlights"
 import HomePage from "./home"
 import { HomeView } from "./homeView"
-import Image from "./image"
 import Me from "./me"
 import { BidderPositionMutation } from "./me/bidder_position_mutation"
 // import SaleArtwork from "./sale_artwork"
@@ -610,15 +609,6 @@ const rootFields = {
   // popularArtists: PopularArtists,
   // suggestedGenes: SuggestedGenes,
   // trendingArtists: TrendingArtists,
-  _do_not_use_conversation: {
-    ...Conversation,
-    description: "Do not use (only used internally for stitching)",
-  },
-  _do_not_use_image: {
-    type: Image.type,
-    resolve: Image.resolve,
-    description: "Do not use (only used internally for stitching)",
-  },
   agreement: Agreement,
   admin: AdminField,
   article: Article,

@@ -287,7 +287,7 @@ describe("seller commerceOrders from Exchange REST", () => {
     const result = await runQuery(
       gql`
         {
-          _do_not_use_conversation(id: "conversation-id") {
+          conversation(id: "conversation-id") {
             orderConnection(
               sellerId: "partner-id"
               states: [APPROVED, FULFILLED]
@@ -306,9 +306,9 @@ describe("seller commerceOrders from Exchange REST", () => {
     )
 
     expect(result.errors).toBeUndefined()
-    expect(
-      (result.data!._do_not_use_conversation as any).orderConnection.edges
-    ).toEqual([{ node: { internalID: "order-id" } }])
+    expect((result.data!.conversation as any).orderConnection.edges).toEqual([
+      { node: { internalID: "order-id" } },
+    ])
     expect(context.partnerOrdersLoader).toHaveBeenCalledWith(
       "partner-id",
       restParams({
