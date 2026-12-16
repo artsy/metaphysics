@@ -291,10 +291,20 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "PUT" }
     ),
-    artnetArtworkDriftsLoader: gravityLoader(
-      "artnet_artwork_drifts",
+    artnetPushIssuesLoader: gravityLoader(
+      "artnet_push_issues",
       {},
       { headers: true }
+    ),
+    dismissArtnetPushIssueLoader: gravityLoader(
+      (id) => `artnet_push_issue/${id}`,
+      {},
+      { method: "PUT" }
+    ),
+    retryArtnetPushIssueLoader: gravityLoader(
+      "artnet_push_issue_retry",
+      {},
+      { method: "POST" }
     ),
     artnetImportLoader: gravityLoader((id) => `artnet_import/${id}`),
     updateArtnetImportLoader: gravityLoader(
@@ -2538,6 +2548,61 @@ export default (accessToken, userID, opts) => {
       (id) => `partner_list/${id}/publication`,
       {},
       { method: "POST" }
+    ),
+    // A list can have several rooms. The singular loaders above act on the
+    // list's first room; these take a room id, or all rooms of a list.
+    partnerListPublicationsLoader: gravityLoader(
+      (id) => `partner_list/${id}/publications`
+    ),
+    createPartnerListPublicationLoader: gravityLoader(
+      (id) => `partner_list/${id}/publications`,
+      {},
+      { method: "POST" }
+    ),
+    updatePartnerListPublicationByIDLoader: gravityLoader<
+      any,
+      { partnerListID: string; publicationID: string }
+    >(
+      ({ partnerListID, publicationID }) =>
+        `partner_list/${partnerListID}/publications/${publicationID}`,
+      {},
+      { method: "POST" }
+    ),
+    unpublishPartnerListPublicationByIDLoader: gravityLoader<
+      any,
+      { partnerListID: string; publicationID: string }
+    >(
+      ({ partnerListID, publicationID }) =>
+        `partner_list/${partnerListID}/publications/${publicationID}/unpublish`,
+      {},
+      { method: "POST" }
+    ),
+    updatePartnerListPublicationCoverImageByIDLoader: gravityLoader<
+      any,
+      { partnerListID: string; publicationID: string }
+    >(
+      ({ partnerListID, publicationID }) =>
+        `partner_list/${partnerListID}/publications/${publicationID}/cover_image`,
+      {},
+      { method: "POST" }
+    ),
+    deletePartnerListPublicationCoverImageByIDLoader: gravityLoader<
+      any,
+      { partnerListID: string; publicationID: string }
+    >(
+      ({ partnerListID, publicationID }) =>
+        `partner_list/${partnerListID}/publications/${publicationID}/cover_image`,
+      {},
+      { method: "DELETE" }
+    ),
+    deletePartnerListPublicationLoader: gravityLoader<
+      any,
+      { partnerListID: string; publicationID: string }
+    >(
+      ({ partnerListID, publicationID }) =>
+        `partner_list/${partnerListID}/publications/${publicationID}`,
+      {},
+      { method: "DELETE" }
     ),
     unpublishPartnerListPublicationLoader: gravityLoader(
       (id) => `partner_list/${id}/publication/unpublish`,

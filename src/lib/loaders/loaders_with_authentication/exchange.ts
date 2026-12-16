@@ -178,7 +178,7 @@ export const exchangeLoaders = (accessToken, opts) => {
   )
 
   // Offer-keyed buyer actions (counter, submit, accept, reject), like the
-  // seller routes below: the stitched buyer mutations only get an offer id
+  // seller routes below: the Commerce buyer mutations only get an offer id
   const buyerOfferActionLoader = exchangeLoader<
     any,
     { offerId: string; action: string }

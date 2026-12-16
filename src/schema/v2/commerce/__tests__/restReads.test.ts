@@ -1,9 +1,11 @@
 import { graphql } from "graphql"
 import gql from "lib/gql"
+import { schema as v2Schema } from "schema/v2"
+import { buyerProfileField } from "../fields"
 import {
-  getExchangeMergedSchema,
-  getExchangeStitchedSchema,
-} from "./testingUtils"
+  CollectorResumeBuyerActivity,
+  ConversationOrderConnection,
+} from "../rootFields"
 
 const buyOrder = {
   id: "buy-order-id",
@@ -266,13 +268,12 @@ describe("Exchange REST reads", () => {
   })
 
   const runQuery = async (source: string, context) => {
-    const schema = await getExchangeMergedSchema()
+    const schema = v2Schema
     return graphql({ schema, source, contextValue: context })
   }
 
   describe("Conversation.orderConnection", () => {
     it("errors for seller requests REST can't serve", async () => {
-      const { resolvers } = await getExchangeStitchedSchema()
       const context = buildContext()
 
       for (const args of [
@@ -281,11 +282,11 @@ describe("Exchange REST reads", () => {
         { after: "MQ" },
       ]) {
         await expect(
-          resolvers.Conversation.orderConnection.resolve(
-            { internalID: "conversation-id" },
+          ConversationOrderConnection.resolve!(
+            { id: "conversation-id" },
             args,
-            context,
-            {}
+            context as any,
+            {} as any
           )
         ).rejects.toThrow("couldn't be served from Exchange REST")
       }
@@ -854,33 +855,32 @@ describe("Exchange REST reads", () => {
   })
 
   it("returns a null buyerProfile when the order has no buyer", async () => {
-    const { resolvers } = await getExchangeStitchedSchema()
-    const delegateToSchema = jest.fn()
+    const collectorProfileLoader = jest.fn()
 
-    const result = await resolvers.CommerceBuyOrder.buyerProfile.resolve(
+    const result = await buyerProfileField.resolve!(
       { buyer: null },
       {},
-      {},
-      { mergeInfo: { delegateToSchema } }
+      { collectorProfileLoader } as any,
+      {} as any
     )
 
     expect(result).toBeNull()
-    expect(delegateToSchema).not.toHaveBeenCalled()
+    expect(collectorProfileLoader).not.toHaveBeenCalled()
   })
 
   describe("CollectorResume.buyerActivity", () => {
     const parent = {
       partnerId: "partner-id",
       userId: "user-id",
-      purchases: { totalAuctionCount: 2, totalPrivateSaleCount: 1 },
+      purchases: { auction: 2, "private sale": 1 },
     }
 
     const resolveBuyerActivity = async (context) => {
-      const { resolvers } = await getExchangeStitchedSchema()
-      return resolvers.CollectorResume.buyerActivity.resolve(
+      return CollectorResumeBuyerActivity.resolve!(
         parent,
         {},
-        context
+        context,
+        {} as any
       )
     }
 

@@ -17,7 +17,10 @@ import {
   ArtnetArtworkImageGravityResponse,
   ArtnetArtworkImageType,
 } from "./artnetArtworkImage"
-import { ArtnetDriftGravityResponse, ArtnetDriftType } from "./artnetDrift"
+import {
+  ArtnetPushIssueGravityResponse,
+  ArtnetPushIssueType,
+} from "./artnetPushIssue"
 
 export interface ArtnetArtworkGravityResponse {
   id: string
@@ -41,7 +44,7 @@ export interface ArtnetArtworkGravityResponse {
   artnet_edition_sets: ArtnetEditionSetGravityResponse[]
   artnet_artwork_images: ArtnetArtworkImageGravityResponse[]
   separate_image_sets: boolean
-  drift?: ArtnetDriftGravityResponse | null
+  push_issues?: ArtnetPushIssueGravityResponse[]
   created_at: string
   updated_at: string
 }
@@ -148,11 +151,11 @@ export const ArtnetArtworkType = new GraphQLObjectType<
         "Artnet holds images the Artsy artwork does not. `syncImages` then does nothing, and Artnet's images change only through `addImageIDs`, `removeImageIDs` and `uploadImageS3Locations` on `updateArtnetArtwork`.",
       resolve: ({ separate_image_sets }) => !!separate_image_sets,
     },
-    drift: {
-      type: ArtnetDriftType,
+    pushIssues: {
+      type: new GraphQLList(ArtnetPushIssueType),
       description:
-        "Where Artnet probably does not hold what this record says it does, judged per field by the latest push that asserted it. Null once every field's latest push has come back cleanly.",
-      resolve: ({ drift }) => drift ?? null,
+        "What went wrong, or may have, with changes pushed to Artnet for this artwork and is still open, oldest first. Empty when every push landed.",
+      resolve: ({ push_issues }) => push_issues ?? [],
     },
     createdAt: date(),
     updatedAt: date(),

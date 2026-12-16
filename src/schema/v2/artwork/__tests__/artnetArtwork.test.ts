@@ -388,14 +388,14 @@ describe("CatalogArtwork.artnetArtwork", () => {
   })
 })
 
-describe("CatalogArtwork.artnetArtwork.drift", () => {
-  const mockArtworkWithDrift = (value) => () =>
+describe("CatalogArtwork.artnetArtwork.pushIssues", () => {
+  const mockArtworkWithIssues = (value) => () =>
     Promise.resolve({
       id: "some-artwork",
       _id: "artwork-internal-id",
       catalog_artwork: {
         id: "catalog-artwork-id",
-        artnet_artwork: { id: "artnet-artwork-id", drift: value },
+        artnet_artwork: { id: "artnet-artwork-id", push_issues: value },
       },
     })
 
@@ -404,15 +404,17 @@ describe("CatalogArtwork.artnetArtwork.drift", () => {
       artwork(id: "some-artwork") {
         catalogArtwork {
           artnetArtwork {
-            drift {
-              issues {
-                fields
-                actionType
-                pushTaskID
-                messages
-                gaveUp
-                unconfirmed
-              }
+            pushIssues {
+              internalID
+              field
+              code
+              severity
+              message
+              actionType
+              attemptedValue
+              artnetArtworkImageID
+              isRetryable
+              occurredAt
             }
           }
         }
@@ -420,83 +422,115 @@ describe("CatalogArtwork.artnetArtwork.drift", () => {
     }
   `
 
-  const drift = async (value) => {
+  const pushIssues = async (value) => {
     const data = await runQuery(query, {
-      artworkLoader: mockArtworkWithDrift(value),
+      artworkLoader: mockArtworkWithIssues(value),
     })
-    return data.artwork.catalogArtwork.artnetArtwork.drift
+    return data.artwork.catalogArtwork.artnetArtwork.pushIssues
   }
 
   const issue = (overrides = {}) => ({
-    fields: ["mediums"],
+    id: "issue-id",
+    artnet_artwork_id: "artnet-artwork-id",
+    artnet_push_task_id: "push-task-id",
+    artnet_artwork_image_id: null,
+    artwork_id: "artwork-internal-id",
     action_type: "Edit",
-    push_task_id: "push-task-id",
-    messages: ["Artnet could not take that medium"],
-    gave_up: false,
-    unconfirmed: false,
+    field: "year",
+    code: "invalid_year",
+    severity: "error",
+    message:
+      "A year range can't end before it starts: FromYear is after ToYear",
+    attempted_value: { workYear: { fromYear: 2020, toYear: 2010 } },
+    retryable: true,
     occurred_at: "2026-12-02T12:00:00Z",
     ...overrides,
   })
 
-  it("is null for an artwork whose pushes all landed", async () => {
-    expect(await drift(null)).toBeNull()
+  it("is empty for an artwork whose pushes all landed", async () => {
+    expect(await pushIssues([])).toEqual([])
   })
 
-  it("reports which fields are outstanding and what Artnet said", async () => {
-    expect(await drift({ issues: [issue()] })).toEqual({
-      issues: [
-        {
-          fields: ["mediums"],
-          actionType: "Edit",
-          pushTaskID: "push-task-id",
-          messages: ["Artnet could not take that medium"],
-          gaveUp: false,
-          unconfirmed: false,
-        },
-      ],
+  it("is empty when Gravity does not report issues", async () => {
+    expect(await pushIssues(undefined)).toEqual([])
+  })
+
+  it("reports what the issue is about, how bad it is and what Artnet said", async () => {
+    expect(await pushIssues([issue()])).toEqual([
+      {
+        internalID: "issue-id",
+        field: "YEAR",
+        code: "invalid_year",
+        severity: "ERROR",
+        message:
+          "A year range can't end before it starts: FromYear is after ToYear",
+        actionType: "Edit",
+        attemptedValue: { workYear: { fromYear: 2020, toYear: 2010 } },
+        artnetArtworkImageID: null,
+        isRetryable: true,
+        occurredAt: "2026-12-02T12:00:00Z",
+      },
+    ])
+  })
+
+  it("reports an issue about the whole record with no field", async () => {
+    const [result] = await pushIssues([
+      issue({
+        field: null,
+        code: "outcome_unknown",
+        severity: "unknown",
+        message: "Artnet did not report an outcome in time",
+        attempted_value: null,
+        retryable: false,
+      }),
+    ])
+
+    expect(result).toMatchObject({
+      field: null,
+      code: "outcome_unknown",
+      severity: "UNKNOWN",
+      attemptedValue: null,
+      isRetryable: false,
     })
   })
 
-  it("reads absent lists as empty", async () => {
-    const result = await drift({
-      issues: [issue({ fields: null, messages: null })],
-    })
+  it("names the image a warning is about", async () => {
+    const [result] = await pushIssues([
+      issue({
+        field: "images",
+        code: "image_too_small",
+        severity: "warning",
+        artnet_artwork_image_id: "image-row-id",
+        attempted_value: null,
+      }),
+    ])
 
-    expect(result.issues[0]).toMatchObject({ fields: [], messages: [] })
+    expect(result).toMatchObject({
+      field: "IMAGES",
+      severity: "WARNING",
+      artnetArtworkImageID: "image-row-id",
+    })
   })
 
-  // gaveUp and unconfirmed are the difference between a bad outcome and no outcome.
-  it("reports that the outcome is unknown when Gravity stopped asking", async () => {
-    const result = await drift({
-      issues: [
-        issue({
-          messages: ["Artnet did not report an outcome in time"],
-          gave_up: true,
-        }),
-      ],
-    })
+  it("reads an issue from a Gravity that does not say whether it can be retried as not retryable", async () => {
+    const [result] = await pushIssues([issue({ retryable: undefined })])
 
-    expect(result.issues[0].gaveUp).toBe(true)
+    expect(result.isRetryable).toBe(false)
   })
 
-  it("reports a push Artnet never answered for as unconfirmed", async () => {
-    const result = await drift({
-      issues: [issue({ messages: [], unconfirmed: true })],
-    })
+  it("keeps every open issue", async () => {
+    const result = await pushIssues([
+      issue(),
+      issue({
+        id: "issue-2",
+        field: "mediums",
+        code: "unknown_medium_skipped",
+      }),
+    ])
 
-    expect(result.issues[0]).toMatchObject({ unconfirmed: true, messages: [] })
-  })
-
-  it("keeps one entry per push, carrying every field that push sent", async () => {
-    const result = await drift({
-      issues: [issue({ fields: ["price", "title"] })],
-    })
-
-    expect(result.issues).toHaveLength(1)
-    expect(result.issues[0].fields).toEqual(["price", "title"])
-  })
-
-  it("reads an artwork with no issues as an empty list", async () => {
-    expect(await drift({ issues: null })).toEqual({ issues: [] })
+    expect(result.map(({ internalID }) => internalID)).toEqual([
+      "issue-id",
+      "issue-2",
+    ])
   })
 })

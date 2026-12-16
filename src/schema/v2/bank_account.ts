@@ -1,4 +1,5 @@
 import {
+  GraphQLEnumType,
   GraphQLObjectType,
   GraphQLString,
   GraphQLNonNull,
@@ -12,7 +13,16 @@ import {
 import { GravityMutationErrorType } from "lib/gravityErrorHandler"
 import { InternalIDFields } from "schema/v2/object_identification"
 import { ResolverContext } from "types/graphql"
-import { BankAccountTypes } from "./me/bank_accounts"
+
+export const BankAccountTypes = {
+  type: new GraphQLEnumType({
+    name: "BankAccountTypes",
+    values: {
+      US_BANK_ACCOUNT: { value: "us_bank_account" },
+      SEPA_DEBIT: { value: "sepa_debit" },
+    },
+  }),
+}
 
 // fields: https://github.com/artsy/gravity/blob/main/db/schema.rb
 export const BankAccountType = new GraphQLObjectType<any, ResolverContext>({

@@ -1,11 +1,8 @@
 /**
- * Native `Commerce*` types, replacing the ones Metaphysics builds today by
- * stitching Exchange's GraphQL schema (`lib/stitching/exchange`). They keep
- * the stitched names and shapes so clients don't change, and resolve the
- * plain objects `restOrderMapping.ts` builds from Exchange REST.
- *
- * Not mounted yet: a type can't share its name with the stitched one, so the
- * swap lands with the stitching removal.
+ * The `Commerce*` types. They keep the names and shapes Metaphysics used to
+ * stitch in from Exchange's GraphQL schema, so clients don't change, and
+ * resolve the plain objects `restOrderMapping.ts` builds from Exchange REST.
+ * Root fields are in `rootFields.ts`.
  */
 import { GraphQLNamedType, isNamedType } from "graphql"
 import * as enums from "./enums"

@@ -12,6 +12,9 @@ import { ResolverContext } from "types/graphql"
 export const CollectorResume = new GraphQLObjectType<any, ResolverContext>({
   name: "CollectorResume",
   fields: () => ({
+    // Required here to avoid a circular import
+    buyerActivity: require("../commerce/rootFields")
+      .CollectorResumeBuyerActivity,
     collectorProfile: {
       type: new GraphQLNonNull(CollectorProfileType),
       resolve: ({ collectorProfile }) => collectorProfile,

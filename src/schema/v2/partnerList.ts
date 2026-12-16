@@ -186,21 +186,21 @@ export const PartnerListType = new GraphQLObjectType<any, ResolverContext>({
       published: {
         type: GraphQLBoolean,
         description:
-          "Whether this list's private viewing room publication is live. Null if no publication exists yet.",
+          "Whether this list's first viewing room is live. Null if no publication exists yet.",
         resolve: ({ partner_list_publication }) =>
           partner_list_publication?.published ?? null,
       },
       passcodeProtected: {
         type: GraphQLBoolean,
         description:
-          "Whether this list's private viewing room publication is gated by a passcode. Null if no publication exists yet.",
+          "Whether this list's first viewing room is gated by a passcode. Null if no publication exists yet.",
         resolve: ({ partner_list_publication }) =>
           partner_list_publication?.passcode_protected ?? null,
       },
       publicationHref: {
         type: GraphQLString,
         description:
-          "Public-facing path of this list's private viewing room, from the same inline key as published. Null if no publication exists yet.",
+          "Public-facing path of this list's first viewing room, from the same inline key as published. Null if no publication exists yet.",
         resolve: ({ partner_list_publication }) => {
           const slug = partner_list_publication?.slug
           return slug ? `/private-viewing-room/${slug}` : null
@@ -235,10 +235,28 @@ export const PartnerListType = new GraphQLObjectType<any, ResolverContext>({
           })
         },
       },
+      publications: {
+        type: new GraphQLList(new GraphQLNonNull(PartnerListPublicationType)),
+        description:
+          "Every viewing room of this collection or event, oldest first. Not resolvable through partnerListsConnection.",
+        resolve: async (
+          { id, _fromConnection },
+          _args,
+          { partnerListPublicationsLoader }
+        ) => {
+          if (!partnerListPublicationsLoader) return null
+
+          // Same N+1 guard as `publication` below: Gravity has no endpoint that
+          // returns the rooms of many lists at once.
+          if (_fromConnection) return null
+
+          return await partnerListPublicationsLoader(id)
+        },
+      },
       publication: {
         type: PartnerListPublicationType,
         description:
-          "The private viewing room publication for this list, if one exists (only applies to private_viewing_room lists). Not resolvable through partnerListsConnection.",
+          "The first viewing room of this list, if one exists. Use `publications` for all of them. Not resolvable through partnerListsConnection.",
         resolve: async (
           { id, _fromConnection },
           _args,
@@ -246,8 +264,8 @@ export const PartnerListType = new GraphQLObjectType<any, ResolverContext>({
         ) => {
           if (!partnerListPublicationLoader) return null
 
-          // A PartnerList has at most one publication (Gravity enforces
-          // uniqueness on partner_list_id), and there's no Gravity endpoint to
+          // A PartnerList could have at most one publication when this was
+          // written (it now returns the first of its rooms), and there's no Gravity endpoint to
           // fetch publications for many lists at once — resolving this per
           // node in partnerListsConnection would be an N+1 (one Gravity call
           // per row on every page). There's no product need to list

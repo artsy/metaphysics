@@ -67,4 +67,44 @@ describe("DeletePartnerListPublicationCoverImageMutation", () => {
       },
     })
   })
+
+  it("removes the cover of the given room when a publicationID is passed", async () => {
+    const byIDMutation = gql`
+      mutation {
+        deletePartnerListPublicationCoverImage(
+          input: { partnerListID: "list-abc", publicationID: "pub-2" }
+        ) {
+          partnerListPublicationOrError {
+            ... on DeletePartnerListPublicationCoverImageSuccess {
+              partnerListPublication {
+                internalID
+              }
+            }
+          }
+        }
+      }
+    `
+    const context = {
+      deletePartnerListPublicationCoverImageLoader: jest.fn(),
+      deletePartnerListPublicationCoverImageByIDLoader: jest
+        .fn()
+        .mockResolvedValue({ id: "pub-2" }),
+    }
+
+    const result = await runAuthenticatedQuery(byIDMutation, context)
+
+    expect(
+      context.deletePartnerListPublicationCoverImageByIDLoader
+    ).toHaveBeenCalledWith({
+      partnerListID: "list-abc",
+      publicationID: "pub-2",
+    })
+    expect(
+      context.deletePartnerListPublicationCoverImageLoader
+    ).not.toHaveBeenCalled()
+    expect(
+      result.deletePartnerListPublicationCoverImage
+        .partnerListPublicationOrError.partnerListPublication
+    ).toEqual({ internalID: "pub-2" })
+  })
 })

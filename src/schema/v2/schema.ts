@@ -16,6 +16,12 @@ import { PartnerArtworkGridType } from "./artwork/artworkContextGrids/PartnerArt
 import { RelatedArtworkGridType } from "./artwork/artworkContextGrids/RelatedArtworkGrid"
 import { ShowArtworkGridType } from "./artwork/artworkContextGrids/ShowArtworkGrid"
 import { ArtworkVersionType } from "./artwork_version"
+import { commerceTypes } from "./commerce"
+import {
+  commerceMutationFields,
+  commerceQueryFields,
+  ViewerCommerceOrders,
+} from "./commerce/rootFields"
 import ArtworkAttributionClasses from "./artworkAttributionClasses"
 import ArtworkMediums from "./artworkMediums"
 import Artworks from "./artworks"
@@ -176,6 +182,8 @@ import { CreateArtnetImportArtistAssignmentMutation } from "./artnet/createArtne
 import { createArtnetArtworkMutation } from "./artnet/createArtnetArtworkMutation"
 import { updateArtnetArtworkMutation } from "./artnet/updateArtnetArtworkMutation"
 import { deleteArtnetArtworkMutation } from "./artnet/deleteArtnetArtworkMutation"
+import { dismissArtnetPushIssueMutation } from "./artnet/dismissArtnetPushIssueMutation"
+import { retryArtnetPushIssueMutation } from "./artnet/retryArtnetPushIssueMutation"
 import { finalizeArtnetImportMutation } from "./artnet/finalizeArtnetImportMutation"
 import { updateArtnetEditionSetMutation } from "./artnet/updateArtnetEditionSetMutation"
 import { createArtworkMutation } from "./artwork/createArtworkMutation"
@@ -446,6 +454,8 @@ import { bulkDeleteArtworksFromPartnerListMutation } from "./partner/Mutations/P
 import { moveArtworksBetweenPartnerListsMutation } from "./partner/Mutations/PartnerList/moveArtworksBetweenPartnerListsMutation"
 import { updatePartnerListArtworkPositionMutation } from "./partner/Mutations/PartnerList/updatePartnerListArtworkPositionMutation"
 import { repositionPartnerListArtworksMutation } from "./partner/Mutations/PartnerList/repositionPartnerListArtworksMutation"
+import { deletePartnerListPublicationMutation } from "./partner/Mutations/PartnerListPublication/deletePartnerListPublicationMutation"
+import { createPartnerListPublicationMutation } from "./partner/Mutations/PartnerListPublication/createPartnerListPublicationMutation"
 import { publishPartnerListPublicationMutation } from "./partner/Mutations/PartnerListPublication/publishPartnerListPublicationMutation"
 import { unpublishPartnerListPublicationMutation } from "./partner/Mutations/PartnerListPublication/unpublishPartnerListPublicationMutation"
 import { updatePartnerListPublicationCoverImageMutation } from "./partner/Mutations/PartnerListPublication/updatePartnerListPublicationCoverImageMutation"
@@ -771,7 +781,7 @@ const rootFields = {
 const ViewerType = new GraphQLObjectType<any, ResolverContext>({
   name: "Viewer",
   description: "A wildcard used to support complex root queries in Relay",
-  fields: rootFields,
+  fields: { ...rootFields, commerceOrders: ViewerCommerceOrders },
 })
 
 const Viewer = {
@@ -814,6 +824,7 @@ export default new GraphQLSchema({
       createImage: createImageMutation,
       commerceOptIn: commerceOptInMutation,
       commerceOptInReport: commerceOptInReportMutation,
+      ...commerceMutationFields,
       createAccountRequest: createAccountRequestMutation,
       createAIAgentFeedback: createAIAgentFeedbackMutation,
       createAlert: createAlertMutation,
@@ -919,6 +930,8 @@ export default new GraphQLSchema({
       deleteBrandKit: deleteBrandKitMutation,
       updateBrandKitLogo: updateBrandKitLogoMutation,
       deleteBrandKitLogo: deleteBrandKitLogoMutation,
+      createPartnerListPublication: createPartnerListPublicationMutation,
+      deletePartnerListPublication: deletePartnerListPublicationMutation,
       publishPartnerListPublication: publishPartnerListPublicationMutation,
       unpublishPartnerListPublication: unpublishPartnerListPublicationMutation,
       updatePartnerListPublicationCoverImage: updatePartnerListPublicationCoverImageMutation,
@@ -953,6 +966,7 @@ export default new GraphQLSchema({
       deleteArtworkTemplate: deleteArtworkTemplateMutation,
       deleteConversationMessageTemplate: deleteConversationMessageTemplateMutation,
       detectArtworkDuplicates: detectArtworkDuplicatesMutation,
+      dismissArtnetPushIssue: dismissArtnetPushIssueMutation,
       dismissArtworkDuplicatePair: dismissArtworkDuplicatePairMutation,
       duplicateCatalogArtwork: duplicateCatalogArtworkMutation,
       deleteArtworkImage: DeleteArtworkImageMutation,
@@ -1043,6 +1057,7 @@ export default new GraphQLSchema({
       requestCredentialsForAssetUpload: CreateAssetRequestLoader,
       requestConditionReport: requestConditionReportMutation,
       requestPriceEstimate: requestPriceEstimateMutation,
+      retryArtnetPushIssue: retryArtnetPushIssueMutation,
       saveArtwork: saveArtworkMutation,
       sendConfirmationEmail: sendConfirmationEmailMutation,
       sendConversationMessage: SendConversationMessageMutation,
@@ -1147,6 +1162,7 @@ export default new GraphQLSchema({
     fields: {
       ...rootFields,
       // Query only: these were never on Viewer.
+      ...commerceQueryFields,
       ...priceInsightsRootFields,
       viewer: Viewer,
     },
@@ -1179,6 +1195,7 @@ export default new GraphQLSchema({
     BackupSecondFactors,
     UserAddressType,
     UserAddressOrErrorsUnion,
+    ...commerceTypes,
   ],
   directives: specifiedDirectives.concat([
     PrincipalFieldDirective,
