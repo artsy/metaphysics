@@ -1,5 +1,4 @@
 import { createLoaders } from "../lib/loaders"
-import { ImageData } from "schema/v2/image/normalize"
 
 export interface ResolverContextValues {
   appToken?: string
@@ -18,11 +17,6 @@ export interface ResolverContextValues {
 
   /** The user-agent of the HTTP client */
   userAgent?: string | string[]
-
-  /** Used when stitching in image data from a backend, but resolving
-   * to the MP `Image` type
-   */
-  imageData?: ImageData
 
   ipAddress: string
   xImpersonateUserID?: string

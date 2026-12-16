@@ -393,7 +393,6 @@ const FilterArtworksInputType = new GraphQLInputObjectType({
   fields: pageableFilterArtworksArgs,
 })
 
-// exported for use in stitching SDL
 export const pageableFilterArtworksArgsWithInput = {
   ...pageableFilterArtworksArgs,
   input: { type: FilterArtworksInputType },

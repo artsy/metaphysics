@@ -1,8 +1,7 @@
 ## Adding a new Microservice to Metaphysics
 
-Ideal place we want to be: You don't need to do this because you're using
-GraphQL and Stitching your schema. However, if you need to add in a service
-manually follow this guide.
+Metaphysics talks to other services over REST through loaders; it doesn't
+stitch in their GraphQL schemas. Follow this guide to add one.
 
 Let's pretend we're mapping an API called `Three Body` which uses Gravity to
 generate a short-term JWT for your app.
