@@ -165,6 +165,11 @@ export const PartnerListPublicationType = new GraphQLObjectType<
       description:
         "Optional subtitle under the heading (viewing rooms rebuild). Null when the gallery didn't add one.",
     },
+    name: {
+      type: GraphQLString,
+      description:
+        "The gallery's own label for the room, to tell the rooms of a list apart. Internal: never shown to visitors, and not on PrivateViewingRoom. Null on a room made before it existed.",
+    },
     curatorialText: {
       type: GraphQLString,
       description:
