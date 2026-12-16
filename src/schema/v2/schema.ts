@@ -339,6 +339,12 @@ import {
   updateCRMContactListMutation,
 } from "./crmContact/crmContactListMutations"
 import { crmActivitiesConnection, emailMessage } from "./crmContact/crmActivity"
+import { crmPurchase, crmPurchasesConnection } from "./crmContact/crmPurchase"
+import {
+  createCRMPurchaseMutation,
+  deleteCRMPurchaseMutation,
+  updateCRMPurchaseMutation,
+} from "./crmContact/crmPurchaseMutations"
 import {
   emailSenderReview,
   emailSenderReviewsConnection,
@@ -721,6 +727,8 @@ const rootFields = {
   crmContactLocationsConnection,
   crmContactAddress,
   crmContactAddressesConnection,
+  crmPurchase,
+  crmPurchasesConnection,
   me: Me,
   modelChangesConnection,
   node: ObjectIdentification.NodeField,
@@ -925,6 +933,9 @@ export default new GraphQLSchema({
       saveCRMContactAddress: saveCRMContactAddressMutation,
       updateCRMContactAddress: updateCRMContactAddressMutation,
       deleteCRMContactAddress: deleteCRMContactAddressMutation,
+      createCRMPurchase: createCRMPurchaseMutation,
+      updateCRMPurchase: updateCRMPurchaseMutation,
+      deleteCRMPurchase: deleteCRMPurchaseMutation,
       createBrandKit: createBrandKitMutation,
       updateBrandKit: updateBrandKitMutation,
       deleteBrandKit: deleteBrandKitMutation,

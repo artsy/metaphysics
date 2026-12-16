@@ -160,6 +160,12 @@ export const CRMContactType = new GraphQLObjectType<any, ResolverContext>({
         "Lists the contact is in. Only internalID, name and color are set.",
       resolve: ({ lists }) => lists ?? [],
     },
+    purchasesCount: {
+      type: new GraphQLNonNull(GraphQLInt),
+      description:
+        "How many purchases the contact has, voided ones left out. Use `crmPurchasesConnection` to list them.",
+      resolve: ({ purchases_count }) => purchases_count ?? 0,
+    },
     createdAt: date(),
     updatedAt: date(),
   }),
