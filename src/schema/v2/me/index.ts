@@ -531,6 +531,8 @@ export const meType = new GraphQLObjectType<any, ResolverContext>({
     guidedTour: GuidedTourField,
     initials: initials("name"),
     order: MeOrder,
+    // Required here to avoid a circular import
+    orders: require("../commerce/rootFields").MeOrders,
     ordersConnection: MeOrdersConnection,
     paddleNumber: {
       type: GraphQLString,

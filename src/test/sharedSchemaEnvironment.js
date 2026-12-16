@@ -13,8 +13,26 @@ const stub = (request, exports) => {
   require.cache[filename] = { id: filename, filename, loaded: true, exports }
 }
 
+// The shared schema runs in this realm, but test files throw their own realm's
+// Errors, which fail graphql-js' `instanceof Error` and become “Unexpected
+// error value”. Check the brand instead, like it does for GraphQLErrors.
+const acceptErrorsFromOtherRealms = () => {
+  const toErrorModule = require("graphql/jsutils/toError")
+  const { toError } = toErrorModule
+  if (typeof toError !== "function") {
+    throw new Error(
+      "graphql/jsutils/toError no longer exports toError; update acceptErrorsFromOtherRealms"
+    )
+  }
+  toErrorModule.toError = (thrownValue) =>
+    Object.prototype.toString.call(thrownValue) === "[object Error]"
+      ? thrownValue
+      : toError(thrownValue)
+}
+
 const loadSharedSchema = () => {
   if (shared) return shared
+  acceptErrorsFromOtherRealms()
   if (fs.existsSync(".env.test")) {
     require("dotenv").config({ path: ".env.test" })
   }

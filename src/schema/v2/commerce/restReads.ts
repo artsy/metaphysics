@@ -10,7 +10,7 @@ import {
 } from "./restOrderMapping"
 
 /**
- * Serves stitched Exchange reads from Exchange REST. See restOrderMapping.ts
+ * Serves the Commerce reads from Exchange REST. See restOrderMapping.ts
  * for how orders are mapped. A query REST can't serve errors.
  */
 
@@ -358,7 +358,7 @@ export const orderByIdFromRest = async (
 
   if (triedRoute) {
     throw new GraphQLError(
-      `[metaphysics @ exchange/v2/stitching] commerceOrder ${args.id} not found`
+      `[metaphysics @ commerce] commerceOrder ${args.id} not found`
     )
   }
 

@@ -27,14 +27,17 @@ export const GraphQLLong = new GraphQLScalarType({
   description: "The `Long` scalar type represents 52-bit signed integers",
   serialize: serializeLong,
   parseValue: serializeLong,
+  // Throws rather than returning null, which graphql-js would take as a valid
+  // null (e.g. clearing a price)
   parseLiteral: (ast) => {
     if (ast.kind == Kind.INT) {
       const num = parseInt(ast.value, 10)
       if (num <= MAX_LONG && num >= MIN_LONG) {
         return num
       }
-      return null
     }
-    return null
+    throw new TypeError(
+      "Long cannot represent a value that isn't a 52-bit signed integer"
+    )
   },
 })

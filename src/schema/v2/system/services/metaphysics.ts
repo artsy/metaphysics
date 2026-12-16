@@ -16,10 +16,10 @@ import { ResolverContext } from "types/graphql"
 
 const mapEnvBooleans = {
   queryTracing: !!config.ENABLE_QUERY_TRACING,
-  stitching: !config.DISABLE_SCHEMA_STITCHING,
+  // Nothing is stitched anymore; kept so the public schema doesn't change.
+  stitching: false,
   stitchingConvection: false,
-  stitchingExchange: true,
-  // Vortex is no longer stitched; kept so the public schema doesn't change.
+  stitchingExchange: false,
   stitchingVortex: false,
 }
 

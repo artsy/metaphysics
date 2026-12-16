@@ -1,7 +1,7 @@
 import { graphql } from "graphql"
 import gql from "lib/gql"
 import { HTTPError } from "lib/HTTPError"
-import { getExchangeMergedSchema } from "./testingUtils"
+import { schema as v2Schema } from "schema/v2"
 
 const buyerOffer = {
   id: "offer-1",
@@ -459,7 +459,7 @@ describe("Exchange REST writes", () => {
   let schema
 
   beforeAll(async () => {
-    schema = await getExchangeMergedSchema()
+    schema = v2Schema
   })
 
   const buildContext = (overrides = {}) => ({

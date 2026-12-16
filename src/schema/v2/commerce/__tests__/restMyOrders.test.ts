@@ -1,6 +1,6 @@
 import { graphql } from "graphql"
 import gql from "lib/gql"
-import { getExchangeMergedSchema } from "./testingUtils"
+import { schema as v2Schema } from "schema/v2"
 
 const restOrder = {
   id: "order-id",
@@ -28,7 +28,7 @@ const buildContext = (overrides = {}) => ({
 })
 
 const runQuery = async (source: string, context) => {
-  const schema = await getExchangeMergedSchema()
+  const schema = v2Schema
   return graphql({ schema, source, contextValue: context })
 }
 

@@ -293,10 +293,12 @@ export const ConversationType = new GraphQLObjectType<any, ResolverContext>({
       OrderBuyerStateEnum,
       OrderSellerStateEnum,
     } = require("../order/types/sharedOrderTypes")
+    const { ConversationOrderConnection } = require("../commerce/rootFields")
 
     return {
       id: GlobalIDField,
       ...NullableIDField,
+      orderConnection: ConversationOrderConnection,
       inquiryID: {
         description: "Gravity inquiry id.",
         type: GraphQLString,

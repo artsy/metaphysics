@@ -21,17 +21,15 @@ import { PaymentMethodUnion } from "schema/v2/payment_method_union"
 import { ResolverContext } from "types/graphql"
 
 /**
- * Fields Metaphysics adds to the Exchange order types, ported from the
- * stitching extensions in `lib/stitching/exchange/v2/stitching.ts`. Each one
- * resolves locally from the ids on the order instead of delegating to MP's
- * own root fields.
+ * Fields Metaphysics adds to the Exchange order types. Each one resolves
+ * locally from the ids on the order.
  */
 
 type CommerceField = GraphQLFieldConfig<any, ResolverContext>
 
 /**
  * A formatted amount read from `<name>Cents` and `currencyCode`. The args
- * match the stitched `amountSDL`, so the schema stays the same.
+ * match MP's `amount` field.
  */
 export const commerceAmount = (name: string): CommerceField => ({
   type: GraphQLString,
