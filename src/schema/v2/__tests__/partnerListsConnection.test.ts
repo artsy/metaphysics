@@ -45,6 +45,40 @@ describe("Partner.partnerListsConnection", () => {
     expect(result.partner.partnerListsConnection.totalCount).toEqual(2)
   })
 
+  it("returns publicationsCount for every list in the connection", async () => {
+    const context = buildContext()
+    context.partnerListsLoader.mockResolvedValue({
+      body: [
+        { ...partnerLists[0], publications_count: 2 },
+        { ...partnerLists[1] },
+      ],
+      headers: { "x-total-count": "2" },
+    })
+
+    const result = await runAuthenticatedQuery(
+      gql`
+        {
+          partner(id: "gallery-1") {
+            partnerListsConnection(first: 10) {
+              edges {
+                node {
+                  publicationsCount
+                }
+              }
+            }
+          }
+        }
+      `,
+      context
+    )
+
+    expect(
+      result.partner.partnerListsConnection.edges.map(
+        (edge) => edge.node.publicationsCount
+      )
+    ).toEqual([2, null])
+  })
+
   it("forwards listType as list_type", async () => {
     const context = buildContext()
 

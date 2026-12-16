@@ -206,6 +206,11 @@ export const PartnerListType = new GraphQLObjectType<any, ResolverContext>({
           return slug ? `/private-viewing-room/${slug}` : null
         },
       },
+      publicationsCount: {
+        type: GraphQLInt,
+        description: "How many viewing rooms this list has. Null if unknown.",
+        resolve: ({ publications_count }) => publications_count ?? null,
+      },
       artworksConnection: {
         type: PartnerListArtworkConnection.connectionType,
         args: pageable({}),
