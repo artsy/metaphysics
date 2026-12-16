@@ -5,8 +5,8 @@ import gravity from "lib/apis/gravity"
 const { EXCHANGE_APP_ID } = config
 
 /**
- * Exchange loaders for backend apps calling with an xapp token (e.g. Impulse),
- * swapped for an Exchange-scoped token via Gravity like the GraphQL link does.
+ * Exchange loaders for apps calling with an xapp token (e.g. Impulse, partner
+ * integrations), swapped for an Exchange-scoped token via Gravity.
  */
 export const exchangeLoadersWithAppToken = (opts) => {
   const { appToken } = opts
@@ -28,6 +28,13 @@ export const exchangeLoadersWithAppToken = (opts) => {
   return {
     appBuyerActivityLoader: appToken
       ? exchangeLoader((buyerId: string) => `buyers/${buyerId}/activity`)
+      : undefined,
+    appPartnerOrdersLoader: appToken
+      ? exchangeLoader(
+          (partnerId: string) => `partners/${partnerId}/orders`,
+          {},
+          { headers: true }
+        )
       : undefined,
   }
 }

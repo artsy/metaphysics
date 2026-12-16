@@ -83,4 +83,12 @@ describe("Exchange loaders path encoding", () => {
 
     expect(requestedPath()).toBe("buyers/b%2F1%202/activity?")
   })
+
+  it("encodes path ids once in appPartnerOrdersLoader", async () => {
+    const loaders = buildAppTokenLoaders()
+
+    await loaders.appPartnerOrdersLoader("p/1 2")
+
+    expect(requestedPath()).toBe("partners/p%2F1%202/orders?")
+  })
 })

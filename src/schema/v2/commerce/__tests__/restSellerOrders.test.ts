@@ -318,6 +318,40 @@ describe("seller commerceOrders from Exchange REST", () => {
     )
   })
 
+  it("serves partner integrations calling with an xapp token", async () => {
+    const appPartnerOrdersLoader = jest.fn().mockResolvedValue({
+      body: [restOrder],
+      headers: { "x-total-count": "1" },
+    })
+
+    const result = await runQuery(
+      gql`
+        {
+          commerceOrders(sellerId: "partner-id", sellerType: "", first: 50) {
+            totalCount
+            edges {
+              node {
+                code
+                sellerTotalCents
+              }
+            }
+          }
+        }
+      `,
+      { appPartnerOrdersLoader }
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data!.commerceOrders).toEqual({
+      totalCount: 1,
+      edges: [{ node: { code: "B123", sellerTotalCents: 90000 } }],
+    })
+    expect(appPartnerOrdersLoader).toHaveBeenCalledWith(
+      "partner-id",
+      restParams({ size: 20, state: undefined })
+    )
+  })
+
   describe("isn't served from REST", () => {
     it.each([
       [

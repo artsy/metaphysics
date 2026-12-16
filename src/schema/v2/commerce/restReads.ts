@@ -23,8 +23,14 @@ type BuyerActivityLoader = (
   params?: Record<string, unknown>
 ) => Promise<{ total_purchases: number }>
 
+type PartnerOrdersLoader = (
+  partnerId: string,
+  params: Record<string, unknown>
+) => ReturnType<OrderListLoader>
+
 type RestContext = {
   appBuyerActivityLoader?: BuyerActivityLoader
+  appPartnerOrdersLoader?: PartnerOrdersLoader
   buyerActivityLoader?: BuyerActivityLoader
   meOrderLoader?: (
     id: string,
@@ -35,10 +41,7 @@ type RestContext = {
     buyerId: string
     partnerId: string
   }) => Promise<{ total_purchases: number }>
-  partnerOrdersLoader?: (
-    partnerId: string,
-    params: Record<string, unknown>
-  ) => ReturnType<OrderListLoader>
+  partnerOrdersLoader?: PartnerOrdersLoader
   sellerOrderLoader?: (id: string) => Promise<RestRecord>
 }
 
@@ -264,9 +267,11 @@ export const sellerOrdersFromRest = (
     args.first ?? EXCHANGE_MAX_PAGE_SIZE,
     EXCHANGE_MAX_PAGE_SIZE
   )
+  // Partner integrations call with an xapp token, so no user loader
+  const loader = context.partnerOrdersLoader ?? context.appPartnerOrdersLoader
 
   const canServe =
-    Boolean(context.partnerOrdersLoader) &&
+    Boolean(loader) &&
     Boolean(sellerId) &&
     !args.before &&
     !args.buyerId &&
@@ -289,7 +294,7 @@ export const sellerOrdersFromRest = (
     context,
     fields: SELLER_LIST_FIELDS,
     info,
-    load: (params) => context.partnerOrdersLoader!(sellerId!, params),
+    load: (params) => loader!(sellerId!, params),
     offset,
     params: args.impulseConversationId
       ? { impulse_conversation_id: args.impulseConversationId }
