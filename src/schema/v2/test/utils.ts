@@ -1,5 +1,3 @@
-// Please do not add schema imports here while stitching is an ENV flag
-//
 import { graphql, GraphQLError, GraphQLArgs } from "graphql"
 import { ResolverContext } from "types/graphql"
 import { createLoadersWithAuthentication } from "lib/loaders/loaders_with_authentication"
@@ -81,7 +79,7 @@ export const runQuery = (
   })
 }
 
-// This is an error class defined in https://github.com/apollographql/graphql-tools/blob/3f87d907af2ac97a32b5ab375bb97198ebfe9e2c/src/stitching/errors.ts#L87-L93
+// An error that carries several GraphQL errors, e.g. an `AggregateError`
 declare class CombinedError extends Error {
   public errors: ReadonlyArray<GraphQLError>
 }

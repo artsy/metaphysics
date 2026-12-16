@@ -14,14 +14,6 @@ jest.mock("@sentry/node", () => ({
   Handlers: { parseRequest: (event) => event },
 }))
 
-type ServerError = {
-  message: string
-  response: Response
-  name: string
-  result: any
-  statusCode: number
-}
-
 describe("graphqlErrorHandler", () => {
   it("sends the full upstream URL to Sentry", () => {
     const upstream = new HTTPError("http://upstream/api/v1/me - {}", 400)
@@ -125,27 +117,6 @@ describe("graphqlErrorHandler", () => {
         ).not.toContain("extensions")
       })
 
-      it("does include a HTTP status code when a response is present", () => {
-        const originalError: ServerError = {
-          message: "underlying",
-          response: { status: 404 } as Response,
-          name: "ServerError",
-          result: [],
-          statusCode: 200,
-        }
-        const error = new GraphQLError(
-          "not found",
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          originalError
-        )
-        expect(formattedGraphQLError(error).extensions).toEqual({
-          httpStatusCodes: [404],
-        })
-      })
-
       it("does include a HTTP status code for HTTP errors", () => {
         expect(
           formattedGraphQLError(
@@ -193,22 +164,6 @@ describe("graphqlErrorHandler", () => {
             )
           ).extensions
         ).toEqual({ httpStatusCodes: [404, 403] })
-      })
-
-      it("propagates HTTP status codes when sent from a stitched backend", () => {
-        const originalError = new GraphQLError("extensions: { code: 404")
-
-        const error = new GraphQLError(
-          "not found",
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          originalError
-        )
-        expect(formattedGraphQLError(error).extensions).toEqual({
-          httpStatusCodes: [404],
-        })
       })
 
       it("doesn't propagate status codes when none match", () => {

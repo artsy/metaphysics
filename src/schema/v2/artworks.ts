@@ -14,8 +14,7 @@ import { createPageCursors } from "schema/v2/fields/pagination"
 const Artworks: GraphQLFieldConfig<void, ResolverContext> = {
   type: artworkConnection.connectionType,
   description: "A list of Artworks",
-  deprecationReason:
-    "This is only for use in resolving stitched queries, not for first-class client use!",
+  deprecationReason: "Not for first-class client use.",
   args: pageable({
     ids: {
       type: new GraphQLList(GraphQLString),

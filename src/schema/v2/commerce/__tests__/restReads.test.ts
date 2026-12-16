@@ -131,7 +131,7 @@ const history = [
 
 const orderConnectionQuery = gql`
   {
-    _do_not_use_conversation(id: "conversation-id") {
+    conversation(id: "conversation-id") {
       orderConnection(first: 10, states: [SUBMITTED, APPROVED]) {
         totalCount
         pageInfo {
@@ -206,7 +206,7 @@ const orderConnectionQuery = gql`
 
 const historyQuery = gql`
   {
-    _do_not_use_conversation(id: "conversation-id") {
+    conversation(id: "conversation-id") {
       orderConnection(first: 10) {
         edges {
           node {
@@ -303,8 +303,7 @@ describe("Exchange REST reads", () => {
       expectRestCall(context, { state: "SUBMITTED,APPROVED" })
       expect(context.creditCardLoader).toHaveBeenCalledTimes(1)
 
-      const connection = (result.data as any)._do_not_use_conversation
-        .orderConnection
+      const connection = (result.data as any).conversation.orderConnection
 
       expect(connection.totalCount).toEqual(3)
       expect(connection.pageInfo).toEqual({ hasNextPage: true })
@@ -402,7 +401,7 @@ describe("Exchange REST reads", () => {
       const result = await runQuery(
         gql`
           {
-            _do_not_use_conversation(id: "conversation-id") {
+            conversation(id: "conversation-id") {
               orderConnection(last: 1, state: APPROVED) {
                 pageInfo {
                   hasNextPage
@@ -426,9 +425,7 @@ describe("Exchange REST reads", () => {
         sort: "STATE_UPDATED_AT_ASC",
         state: "APPROVED",
       })
-      expect(
-        (result.data as any)._do_not_use_conversation.orderConnection
-      ).toEqual({
+      expect((result.data as any).conversation.orderConnection).toEqual({
         pageInfo: { hasNextPage: false, hasPreviousPage: true },
         edges: [{ node: { internalID: "buy-order-id" } }],
       })
@@ -440,7 +437,7 @@ describe("Exchange REST reads", () => {
       const result = await runQuery(
         gql`
           {
-            _do_not_use_conversation(id: "conversation-id") {
+            conversation(id: "conversation-id") {
               orderConnection(first: 30) {
                 totalPages
               }
@@ -451,9 +448,9 @@ describe("Exchange REST reads", () => {
       )
 
       expectRestCall(context, { size: 20 })
-      expect(
-        (result.data as any)._do_not_use_conversation.orderConnection
-      ).toEqual({ totalPages: 1 })
+      expect((result.data as any).conversation.orderConnection).toEqual({
+        totalPages: 1,
+      })
     })
 
     it("embeds order history in the list call when selected", async () => {
@@ -469,8 +466,8 @@ describe("Exchange REST reads", () => {
       expect(result.errors).toBeUndefined()
       expectRestCall(context, { history: true })
       expect(
-        (result.data as any)._do_not_use_conversation.orderConnection.edges[0]
-          .node.orderHistory
+        (result.data as any).conversation.orderConnection.edges[0].node
+          .orderHistory
       ).toEqual([
         {
           __typename: "CommerceOfferSubmittedEvent",
@@ -519,7 +516,7 @@ describe("Exchange REST reads", () => {
       const [
         ,
         stateChanged,
-      ] = (result.data as any)._do_not_use_conversation.orderConnection.edges[0].node.orderHistory
+      ] = (result.data as any).conversation.orderConnection.edges[0].node.orderHistory
       expect(stateChanged.createdAt).toEqual("2026-11-01T10:00:01Z")
     })
 
@@ -529,7 +526,7 @@ describe("Exchange REST reads", () => {
       const result = await runQuery(historyQuery, context)
 
       expect(result.errors).toBeUndefined()
-      const nodes = (result.data as any)._do_not_use_conversation.orderConnection.edges.map(
+      const nodes = (result.data as any).conversation.orderConnection.edges.map(
         ({ node }) => node
       )
       expect(nodes).toEqual([
@@ -559,7 +556,7 @@ describe("Exchange REST reads", () => {
       const result = await runQuery(
         gql`
           {
-            _do_not_use_conversation(id: "conversation-id") {
+            conversation(id: "conversation-id") {
               orderConnection(first: 10) {
                 edges {
                   node {
@@ -638,7 +635,7 @@ describe("Exchange REST reads", () => {
       const result = await runQuery(
         gql`
           {
-            _do_not_use_conversation(id: "conversation-id") {
+            conversation(id: "conversation-id") {
               orderConnection(first: 10) {
                 edges {
                   node {
@@ -698,8 +695,8 @@ describe("Exchange REST reads", () => {
 
       const created = "2026-11-01T05:00:00-05:00"
       const updated = "2026-11-02T05:00:00-05:00"
-      const node = (result.data as any)._do_not_use_conversation.orderConnection
-        .edges[0].node
+      const node = (result.data as any).conversation.orderConnection.edges[0]
+        .node
 
       expect(node).toEqual({
         requireIdentityVerification: true,
@@ -752,7 +749,7 @@ describe("Exchange REST reads", () => {
         expect(
           await isRejected(gql`
             {
-              _do_not_use_conversation(id: "conversation-id") {
+              conversation(id: "conversation-id") {
                 orderConnection(first: 10) {
                   edges {
                     node {
@@ -771,7 +768,7 @@ describe("Exchange REST reads", () => {
         expect(
           await isRejected(gql`
             {
-              _do_not_use_conversation(id: "conversation-id") {
+              conversation(id: "conversation-id") {
                 orderConnection(first: 10) {
                   edges {
                     node {
@@ -796,7 +793,7 @@ describe("Exchange REST reads", () => {
         expect(
           await isRejected(gql`
             {
-              _do_not_use_conversation(id: "conversation-id") {
+              conversation(id: "conversation-id") {
                 orderConnection(first: 10) {
                   edges {
                     node {
@@ -821,7 +818,7 @@ describe("Exchange REST reads", () => {
         const result = await runQuery(
           gql`
             {
-              _do_not_use_conversation(id: "conversation-id") {
+              conversation(id: "conversation-id") {
                 orderConnection(first: 10) {
                   edges {
                     node {

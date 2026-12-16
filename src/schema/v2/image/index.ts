@@ -180,10 +180,7 @@ export const ImageType = new GraphQLObjectType<any, ResolverContext>({
 
 const Image: GraphQLFieldConfig<ImageData, ResolverContext> = {
   type: ImageType,
-  resolve: (parent, _args, { imageData }) => {
-    const resolvedData = imageData || parent
-    return normalize(resolvedData)
-  },
+  resolve: (parent) => normalize(parent),
 }
 
 export const ImageConnectionType = connectionWithCursorInfo({
