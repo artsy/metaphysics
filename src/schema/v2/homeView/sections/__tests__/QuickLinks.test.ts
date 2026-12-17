@@ -452,6 +452,33 @@ describe("QuickLinks", () => {
       )
     })
 
+    it("is featured, so the app highlights it", async () => {
+      const featuredQuery = gql`
+        {
+          homeView {
+            section(id: "home-view-section-quick-links") {
+              ... on HomeViewSectionNavigationPills {
+                navigationPills {
+                  title
+                  isFeatured
+                }
+              }
+            }
+          }
+        }
+      `
+      const { context } = contextWithFramedRows([
+        { user_id: "user-42", year: 2026 },
+      ])
+
+      const { homeView } = await runAuthenticatedQuery(featuredQuery, context)
+
+      expect(homeView.section.navigationPills[0]).toEqual({
+        title: "Your 2026, Framed",
+        isFeatured: true,
+      })
+    })
+
     it("stays first while a featured city guide is active", async () => {
       const dayMs = 24 * 60 * 60 * 1000
       Object.assign(mockFeaturedCityGuide, {

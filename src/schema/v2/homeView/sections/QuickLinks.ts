@@ -71,8 +71,8 @@ const isFramedPillWindowOpen = (): boolean => {
 
 /**
  * Inside the campaign window, users in the “Your 2026, Framed” audience (they
- * have a row in Vortex's framed_years) get a pill to their year in review,
- * ahead of every other link. Anyone else, any other time, or any Vortex
+ * have a row in Vortex's framed_years) get a featured pill to their year in
+ * review, ahead of every other link. Anyone else, any other time, or any Vortex
  * failure leaves the links as they are.
  */
 async function maybeInsertFramedLink(
@@ -94,6 +94,8 @@ async function maybeInsertFramedLink(
       // Cohesion has no Framed owner type yet
       ownerType: OwnerType.quickLinks,
       icon: undefined,
+      // The app draws its glow around featured pills
+      isFeatured: true,
     }
 
     return [framedPill, ...links]

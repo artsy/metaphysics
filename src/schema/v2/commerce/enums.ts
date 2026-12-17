@@ -223,7 +223,8 @@ export const CommerceOrderSourceEnumType = new GraphQLEnumType({
     },
     private_sale: {
       value: "private_sale",
-      description: "The order was originated from a private sale",
+      description:
+        "The order was originated from a private sale. Private sales are retired; kept for historical orders.",
     },
   },
 })

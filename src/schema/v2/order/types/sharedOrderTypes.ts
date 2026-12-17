@@ -34,6 +34,8 @@ export const OrderSourceEnum = new GraphQLEnumType({
     },
     PRIVATE_SALE: {
       value: "PRIVATE_SALE",
+      description:
+        "The order was originated from a private sale. Private sales are retired; kept for historical orders.",
     },
     PARTNER_OFFER: {
       value: "PARTNER_OFFER",

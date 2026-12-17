@@ -58,6 +58,62 @@ describe("updateArtnetEditionSet mutation", () => {
     })
   })
 
+  it("sends availability and price display, and reads the price display back", async () => {
+    const query = `
+      mutation {
+        updateArtnetEditionSet(
+          input: {
+            id: "artnet-edition-set-1"
+            availability: "for sale"
+            priceDisplay: "exact"
+          }
+        ) {
+          artnetEditionSetOrError {
+            ... on UpdateArtnetEditionSetSuccess {
+              artnetEditionSet {
+                internalID
+                availability
+                priceDisplay
+              }
+            }
+          }
+        }
+      }
+    `
+
+    const updateArtnetEditionSetLoader = jest.fn().mockResolvedValue({
+      id: "artnet-edition-set-1",
+      availability: "for sale",
+      price_display: "exact",
+    })
+
+    const data = await runAuthenticatedQuery(query, {
+      updateArtnetEditionSetLoader,
+    })
+
+    expect(updateArtnetEditionSetLoader).toHaveBeenCalledWith(
+      "artnet-edition-set-1",
+      {
+        availability: "for sale",
+        price_display: "exact",
+      }
+    )
+    expect(updateArtnetEditionSetLoader.mock.calls[0][1]).not.toHaveProperty(
+      "sale_status"
+    )
+    expect(data).toEqual({
+      updateArtnetEditionSet: {
+        artnetEditionSetOrError: {
+          artnetEditionSet: {
+            internalID: "artnet-edition-set-1",
+            availability: "for sale",
+            priceDisplay: "exact",
+          },
+        },
+      },
+    })
+  })
+
   it("sends price_minor and price_currency as null to hand the price back", async () => {
     const query = `
       mutation {

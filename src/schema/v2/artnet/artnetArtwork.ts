@@ -34,6 +34,7 @@ export interface ArtnetArtworkGravityResponse {
   exclude_from_all_artworks?: boolean
   description?: string | null
   availability: string | null
+  price_display: string | null
   price_currency: string | null
   price_from_minor: number | null
   price_to_minor: number | null
@@ -107,7 +108,13 @@ export const ArtnetArtworkType = new GraphQLObjectType<
     availability: {
       type: GraphQLString,
       description:
-        "Artnet availability vocabulary, e.g. For Sale or Price on Request.",
+        "Inventory availability (for sale, on hold, not for sale or sold), converted from Artnet's status. Null when Artnet sent none, or one Gravity does not recognize.",
+    },
+    priceDisplay: {
+      type: GraphQLString,
+      description:
+        "Whether Artnet shows the price: `exact` or `hidden`. Hidden is sent as Price on Request, and only a work for sale can show its price. Null when Artnet sent no status.",
+      resolve: ({ price_display }) => price_display,
     },
     priceCurrency: {
       type: GraphQLString,
