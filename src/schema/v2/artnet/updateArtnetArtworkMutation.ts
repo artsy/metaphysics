@@ -64,8 +64,8 @@ interface UpdateArtnetArtworkMutationInputProps {
   addImageIDs?: string[]
   removeImageIDs?: string[]
   uploadImageS3Locations?: { bucket: string; key: string }[]
-  artnetArtistID?: string
   copyImageIDs?: string[]
+  artnetArtistID?: string
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
