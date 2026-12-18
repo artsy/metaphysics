@@ -97,6 +97,125 @@ describe("Partner.artnetPushIssuesConnection", () => {
     })
   })
 
+  it("returns the creators a user can choose from on an unsure artist", async () => {
+    const candidatesQuery = `
+      {
+        partner(id: "partner-1") {
+          artnetPushIssuesConnection(first: 2) {
+            edges {
+              node {
+                issues {
+                  code
+                  candidates {
+                    artnetID
+                    name
+                    isCollaboration
+                    birthYear
+                    deathYear
+                    nationalities
+                    isExactMembership
+                    members {
+                      artnetID
+                      name
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    `
+    const artnetPushIssuesLoader = jest.fn().mockResolvedValue({
+      body: [
+        entry({
+          issues: [
+            {
+              id: "issue-1",
+              action_type: "Create",
+              field: "artist",
+              code: "creator_unconfirmed",
+              severity: "warning",
+              message:
+                "Artnet has no confident match for Andy Warhal; choose from its 2 candidates",
+              retryable: false,
+              occurred_at: "2026-12-01T00:00:00Z",
+              candidates: [
+                {
+                  id: "426249633",
+                  name: "Andy Warhol",
+                  isCollaboration: false,
+                  birthYear: 1928,
+                  deathYear: 1987,
+                  nationalities: ["American"],
+                  members: [],
+                },
+                {
+                  id: "423818471",
+                  name: "Ilya and Emilia Kabakov",
+                  isCollaboration: true,
+                  members: [
+                    { id: "1", name: "Ilya Kabakov" },
+                    { id: "2", name: "Emilia Kabakov" },
+                  ],
+                  isExactMembership: true,
+                },
+              ],
+            },
+            {
+              id: "issue-2",
+              action_type: "Edit",
+              field: "mediums",
+              code: "unknown_medium_skipped",
+              severity: "warning",
+              message: "Skipped unknown medium(s): Fresco",
+              retryable: true,
+              occurred_at: "2026-12-01T00:00:00Z",
+            },
+          ],
+        }),
+      ],
+      headers: { "x-total-count": "1" },
+    })
+
+    const data = await runAuthenticatedQuery(
+      candidatesQuery,
+      context(artnetPushIssuesLoader)
+    )
+
+    const [
+      unsure,
+      other,
+    ] = data.partner.artnetPushIssuesConnection.edges[0].node.issues
+    expect(unsure.code).toEqual("creator_unconfirmed")
+    expect(unsure.candidates).toEqual([
+      {
+        artnetID: "426249633",
+        name: "Andy Warhol",
+        isCollaboration: false,
+        birthYear: 1928,
+        deathYear: 1987,
+        nationalities: ["American"],
+        isExactMembership: null,
+        members: [],
+      },
+      {
+        artnetID: "423818471",
+        name: "Ilya and Emilia Kabakov",
+        isCollaboration: true,
+        birthYear: null,
+        deathYear: null,
+        nationalities: [],
+        isExactMembership: true,
+        members: [
+          { artnetID: "1", name: "Ilya Kabakov" },
+          { artnetID: "2", name: "Emilia Kabakov" },
+        ],
+      },
+    ])
+    expect(other.candidates).toBeNull()
+  })
+
   it("tolerates a record Artnet never linked and an artwork that is gone", async () => {
     const artnetPushIssuesLoader = jest.fn().mockResolvedValue({
       body: [entry({ artnet_id: null })],
