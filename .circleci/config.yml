@@ -8,7 +8,7 @@ orbs:
 executors:
   node-executor:
     docker:
-      - image: cimg/node:22.24.0
+      - image: cimg/node:26.15.1
 
 not_staging_or_release: &not_staging_or_release
   filters:
