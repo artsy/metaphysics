@@ -2494,6 +2494,11 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "DELETE" }
     ),
+    duplicatePartnerListLoader: gravityLoader(
+      (id) => `partner_list/${id}/duplicate`,
+      {},
+      { method: "POST" }
+    ),
     distributePartnerListLoader: gravityLoader(
       (id) => `partner_list/${id}/distribute`,
       {},

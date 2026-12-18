@@ -447,6 +447,7 @@ import { createCatalogArtworkDocumentMutation } from "./partner/Mutations/Catalo
 import { deleteCatalogArtworkDocumentMutation } from "./partner/Mutations/CatalogArtwork/deleteCatalogArtworkDocumentMutation"
 import { createPartnerListMutation } from "./partner/Mutations/PartnerList/createPartnerListMutation"
 import { createPartnerListFromShowMutation } from "./partner/Mutations/PartnerList/createPartnerListFromShowMutation"
+import { duplicatePartnerListMutation } from "./partner/Mutations/PartnerList/duplicatePartnerListMutation"
 import { updatePartnerListMutation } from "./partner/Mutations/PartnerList/updatePartnerListMutation"
 import { deletePartnerListMutation } from "./partner/Mutations/PartnerList/deletePartnerListMutation"
 import { distributePartnerListMutation } from "./partner/Mutations/PartnerList/distributePartnerListMutation"
@@ -872,6 +873,7 @@ export default new GraphQLSchema({
       createPartnerArtworksExport: createPartnerArtworksExportMutation,
       createPartnerList: createPartnerListMutation,
       createPartnerListFromShow: createPartnerListFromShowMutation,
+      duplicatePartnerList: duplicatePartnerListMutation,
       createPartnerShow: createPartnerShowMutation,
       createPartnerShowDocument: createPartnerShowDocumentMutation,
       createPartnerShowEvent: createPartnerShowEventMutation,
