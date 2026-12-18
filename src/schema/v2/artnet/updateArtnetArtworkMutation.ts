@@ -64,6 +64,7 @@ interface UpdateArtnetArtworkMutationInputProps {
   addImageIDs?: string[]
   removeImageIDs?: string[]
   uploadImageS3Locations?: { bucket: string; key: string }[]
+  artnetArtistID?: string
   copyImageIDs?: string[]
 }
 
@@ -102,7 +103,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
 >({
   name: "UpdateArtnetArtworkMutation",
   description:
-    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `priceDisplay`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
+    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `priceDisplay`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations`, `copyImageIDs` or `artnetArtistID` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
   inputFields: {
     id: {
       type: new GraphQLNonNull(GraphQLString),
@@ -202,6 +203,11 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       description:
         "IDs of `ArtnetArtworkImage`s to copy onto the Artsy artwork. Nothing is sent to Artnet. Once the artwork has every image Artnet holds, `hasSeparateImageSets` turns false and `syncImages` applies to it.",
     },
+    artnetArtistID: {
+      type: GraphQLString,
+      description:
+        "The Artnet creator a user chose from an unsure artist's `candidates`, by its `artnetID`. Pushed as the artwork's artist instead of Gravity resolving the artwork's artists. Always pushes the artist, and can be sent on its own.",
+    },
   },
   outputFields: {
     artnetArtworkOrError: {
@@ -233,6 +239,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       removeImageIDs,
       uploadImageS3Locations,
       copyImageIDs,
+      artnetArtistID,
     },
     { updateArtnetArtworkLoader }
   ) => {
@@ -272,6 +279,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
             removeImageIds: removeImageIDs,
             uploadLocations: uploadImageS3Locations,
             copyImageIds: copyImageIDs,
+            artnetArtistID,
           },
           isUndefined
         )

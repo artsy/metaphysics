@@ -685,4 +685,38 @@ describe("updateArtnetArtwork mutation", () => {
       ).toEqual({ excludeFromAllArtworks: false })
     })
   })
+
+  it("passes a chosen creator through on its own", async () => {
+    const query = `
+      mutation {
+        updateArtnetArtwork(
+          input: { id: "artnet-artwork-1", artnetArtistID: "426249633" }
+        ) {
+          artnetArtworkOrError {
+            ... on UpdateArtnetArtworkSuccess {
+              artnetArtwork {
+                artnetArtistId
+              }
+            }
+          }
+        }
+      }
+    `
+
+    const updateArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+      artnet_artist_id: 426249633,
+    })
+
+    const data = await runAuthenticatedQuery(query, {
+      updateArtnetArtworkLoader,
+    })
+
+    expect(updateArtnetArtworkLoader).toHaveBeenCalledWith("artnet-artwork-1", {
+      artnet_artist_id: "426249633",
+    })
+    expect(
+      data.updateArtnetArtwork.artnetArtworkOrError.artnetArtwork
+    ).toEqual({ artnetArtistId: "426249633" })
+  })
 })

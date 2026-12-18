@@ -212,4 +212,99 @@ describe("createArtnetArtwork mutation", () => {
       data.createArtnetArtwork.artnetArtworkOrError.artnetArtwork
     ).toEqual({ excludeFromAllArtworks: true })
   })
+
+  it("passes a chosen creator through as Gravity's artnet_artist_id", async () => {
+    const chosenQuery = `
+      mutation {
+        createArtnetArtwork(
+          input: { artworkID: "artwork-1", artnetArtistID: "426249633" }
+        ) {
+          artnetArtworkOrError {
+            ... on CreateArtnetArtworkSuccess {
+              artnetArtwork {
+                artnetArtistId
+              }
+            }
+          }
+        }
+      }
+    `
+    const createArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+      artnet_artist_id: 426249633,
+    })
+
+    const data = await runAuthenticatedQuery(chosenQuery, {
+      createArtnetArtworkLoader,
+    })
+
+    expect(createArtnetArtworkLoader).toHaveBeenCalledWith({
+      artwork_id: "artwork-1",
+      artnet_artist_id: "426249633",
+    })
+    expect(
+      data.createArtnetArtwork.artnetArtworkOrError.artnetArtwork
+    ).toEqual({ artnetArtistId: "426249633" })
+  })
+
+  it("returns the candidates for an artist Artnet isn't sure of", async () => {
+    const skippedQuery = `
+      mutation {
+        createArtnetArtwork(input: { artworkID: "artwork-1" }) {
+          artnetArtworkOrError {
+            ... on CreateArtnetArtworkSuccess {
+              skipped {
+                field
+                code
+                candidates {
+                  artnetID
+                  name
+                  isCollaboration
+                }
+              }
+            }
+          }
+        }
+      }
+    `
+    const createArtnetArtworkLoader = jest.fn().mockResolvedValue({
+      id: "artnet-artwork-1",
+      skipped: [
+        {
+          field: "artist",
+          reason:
+            "Artnet has no confident match for Andy Warhal; choose from its 1 candidates",
+          code: "creator_unconfirmed",
+          candidates: [
+            {
+              id: "426249633",
+              name: "Andy Warhol",
+              isCollaboration: false,
+              members: [],
+            },
+          ],
+        },
+        { field: "editions", reason: "Artnet accepts at most 100 editions" },
+      ],
+    })
+
+    const data = await runAuthenticatedQuery(skippedQuery, {
+      createArtnetArtworkLoader,
+    })
+
+    expect(data.createArtnetArtwork.artnetArtworkOrError.skipped).toEqual([
+      {
+        field: "artist",
+        code: "creator_unconfirmed",
+        candidates: [
+          {
+            artnetID: "426249633",
+            name: "Andy Warhol",
+            isCollaboration: false,
+          },
+        ],
+      },
+      { field: "editions", code: null, candidates: null },
+    ])
+  })
 })
