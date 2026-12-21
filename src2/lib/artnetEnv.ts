@@ -35,9 +35,11 @@ export const ARTNET_ENVS = {
     sessionCookieName: "dev1_gatewaySession",
   },
   local: {
-    apiBase: "http://localhost:5108/",
-    oidcIssuer: "https://login.artnet-dev.com",
-    clientIdSuffix: "",
+    apiBase: "http://localhost:5108/data-services/",
+    oidcIssuer: "https://qa2-login.artnet-dev.com",
+    clientIdSuffix: "-qa2",
+    // oidcIssuer: "https://login.artnet-dev.com",
+    // clientIdSuffix: "",
     // Name of the gateway's session cookie (its `defaultCookieName` setting)
     sessionCookieName: "gatewaySession",
   },

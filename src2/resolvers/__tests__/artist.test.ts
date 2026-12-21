@@ -206,41 +206,54 @@ describe("artistSeriesConnection without first/last", () => {
   })
 })
 
-describe("Query.publicArtworkListings", () => {
-  it("resolves top-level ArtListingSummary fields", async () => {
-    mockArtnet.mockResolvedValue({
-      body: {
-        count: 1,
-        warnings: [],
-        results: [
-          {
-            id: "l1",
-            artListingInternalId: "internal-1",
-            saleCountries: ["US"],
-            lot: {
-              title: "Untitled",
-              saleNumber: "42",
-              externalUri: "http://x",
-            },
-          },
-        ],
-      },
-    })
+describe("Artnet artwork listing queries", () => {
+  const artnetContext = {
+    artnetEnv: () => "production",
+    artnetUserHeaders: () => ({}),
+  }
+  const apiListing = {
+    id: "l1",
+    artListingInternalId: "internal-1",
+    saleCountries: ["US"],
+    lot: { title: "Untitled", saleNumber: "42", externalUri: "http://x" },
+  }
+  const expectedResults = [
+    {
+      id: "l1",
+      internalID: "internal-1",
+      title: "Untitled",
+      saleNumber: "42",
+      externalUrl: "http://x",
+      saleCountries: ["US"],
+    },
+  ]
+  const fields =
+    "id internalID title externalUrl saleCountries ... on artnet_LotSummary { saleNumber }"
 
+  beforeEach(() => {
+    mockArtnet.mockReset()
+    mockArtnet.mockResolvedValue({
+      body: { count: 1, warnings: [], results: [apiListing] },
+    })
+  })
+
+  it("resolves publicArtworkListings", async () => {
     const { data, errors } = await graphql({
       schema,
+      contextValue: artnetContext,
       source: `{
-        publicArtworkListings(page: 1, pageSize: 5, freeformTextQuery: "warhol") {
+        artnet_publicArtworkListings(page: 1, pageSize: 5, freeformTextQuery: "warhol") {
           count
-          results { id internalID title saleNumber externalUrl saleCountries }
+          results { ${fields} }
         }
       }`,
     })
 
     expect(errors).toBeUndefined()
     expect(mockArtnet).toHaveBeenCalledWith(
+      "production",
       "coredata/v2/artwork-listings/search",
-      {
+      expect.objectContaining({
         method: "POST",
         body: {
           freeformTextQuery: "warhol",
@@ -248,22 +261,55 @@ describe("Query.publicArtworkListings", () => {
           page: 1,
           pageSize: 5,
         },
-      }
+      })
     )
     expect(data).toEqual({
-      publicArtworkListings: {
-        count: 1,
-        results: [
-          {
-            id: "l1",
-            internalID: "internal-1",
-            title: "Untitled",
-            saleNumber: "42",
-            externalUrl: "http://x",
-            saleCountries: ["US"],
+      artnet_publicArtworkListings: { count: 1, results: expectedResults },
+    })
+  })
+
+  it("resolves artworkListings, mapping filter ids to keys", async () => {
+    const { data, errors } = await graphql({
+      schema,
+      contextValue: artnetContext,
+      source: `{
+        artnet_artworkListings(
+          subscriptionId: "123"
+          subscriptionScope: LEGACY_PDB
+          page: 1
+          pageSize: 5
+          filters: {
+            creator: { ids: ["Artist_1"], includeCollaborations: true }
+            listingDomain: { keys: ["Pdb"] }
+          }
+        ) {
+          count
+          results { ${fields} }
+        }
+      }`,
+    })
+
+    expect(errors).toBeUndefined()
+    expect(mockArtnet).toHaveBeenCalledWith(
+      "production",
+      "coredata/v2/artwork-listings/search",
+      expect.objectContaining({
+        method: "POST",
+        body: {
+          freeformTextQuery: undefined,
+          filters: {
+            creator: { keys: ["Artist_1"], includeCollaborations: true },
+            listingDomain: { keys: ["Pdb"] },
           },
-        ],
-      },
+          page: 1,
+          pageSize: 5,
+          subscriptionId: "123",
+          subscriptionScope: "LEGACY_PDB",
+        },
+      })
+    )
+    expect(data).toEqual({
+      artnet_artworkListings: { count: 1, results: expectedResults },
     })
   })
 })

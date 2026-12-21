@@ -9,15 +9,25 @@ type Query {
     page: Int!
     pageSize: Int!
   ): ArtworkListingResults!
+
+  artworkListings(
+    freeformTextQuery: String
+    filters: ArtListingFilters_Input
+    page: Int!
+    pageSize: Int!
+    # sortBy: [SortByClause_Input!]
+    subscriptionId: ID!
+    subscriptionScope: SubscriptionScope # preferences: ArtListingPreferences_Input
+  ): ArtworkListingResults!
 }
 
 type ArtworkListingResults {
-  results: [ArtListingSummary!]!
+  results: [ArtworkListingSummary!]!
   count: BigInt
   warnings: [Warning!]!
 }
 
-interface ArtListingSummary {
+interface ArtworkListingSummary {
   id: ID!
   listingDomain: ListingDomain!
   # artMarketInstitution: ArtMarketInstitution
@@ -43,6 +53,11 @@ interface ArtListingSummary {
   externalUrl: String
 }
 
+enum SubscriptionScope {
+  LEGACY_PDB
+  AI_SEARCH
+}
+
 enum ListingDomain {
   PDB
   PDB_TEASER
@@ -50,7 +65,7 @@ enum ListingDomain {
   ARTNET_AUCTION
 }
 
-type LotSummary implements ArtListingSummary {
+type LotSummary implements ArtworkListingSummary {
   timing: [Timing!]!
 
   # listingData:
@@ -81,7 +96,7 @@ type LotSummary implements ArtListingSummary {
   externalUrl: String
 }
 
-type GalleryListingSummary implements ArtListingSummary {
+type GalleryListingSummary implements ArtworkListingSummary {
   # inherited:
   id: ID!
   listingDomain: ListingDomain!
@@ -234,7 +249,7 @@ input ArtListingFilters_Input {
   # isStamped: BoolFilter_Input
   # isInscribed: BoolFilter_Input
   # listedDate: [DateTimeFilter_Input!]
-  # listingDomain: EnumFilter_Input
+  listingDomain: EnumFilter_Input
   # simplifiedTransactionStatus: EnumFilter_Input
 }
 
@@ -270,9 +285,16 @@ input EntityFilter_Input {
 
 input CreatorFilter_Input {
   ids: [ID!]
+  includeCollaborations: Boolean
 }
 
 type ArtworkSummaryArtist {
   id: ID!
   name: String
+}
+
+input EnumFilter_Input {
+  keys: [String!]
+  excludeKeys: [String!]
+  includeUnknown: Boolean
 }

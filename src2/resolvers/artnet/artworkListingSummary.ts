@@ -26,7 +26,7 @@ const sharedFields = {
 }
 
 export default {
-  ArtListingSummary: {
+  ArtworkListingSummary: {
     __resolveType: (listing) => {
       switch (listing.listingDomain) {
         case "PDB":

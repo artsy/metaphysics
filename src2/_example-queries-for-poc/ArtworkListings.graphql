@@ -1,0 +1,44 @@
+# Variables:
+# {
+#   "filters": {
+#     "classification": {
+#       "ids": [
+#         "450"
+#       ]
+#     },
+#     "creator": {
+#       "ids": ["Artist_424097190"],
+#       "includeCollaborations": true
+#     },
+#     "listingDomain": {
+#       "keys": [
+#         "Pdb"
+#       ]
+#     }
+#   }
+# }
+#
+# http://localhost:5001/v2?query=query+SearchArtListings%28%0A++%24filters%3A+artnet_ArtListingFilters_Input%0A++%24subscriptionScope%3A+artnet_SubscriptionScope+%3D+LEGACY_PDB%29+%7B%0A++artnet_artworkListings%28%0A++++subscriptionId%3A+%223133735%22%0A++++subscriptionScope%3A+%24subscriptionScope%0A++++page%3A+1%0A++++pageSize%3A+100%0A++++filters%3A+%24filters%0A++%29+%7B%0A++++count%0A++++results+%7B%0A++++++...ArtworkListingSummary%0A++++%7D%0A++%7D%0A%7D%0A%0Afragment+ArtworkListingSummary+on+artnet_ArtworkListingSummary+%7B%0A++id%0A++saleName%0A%7D%0A
+
+query SearchArtListings(
+  $filters: artnet_ArtListingFilters_Input
+  $subscriptionScope: artnet_SubscriptionScope = LEGACY_PDB
+) {
+  artnet_artworkListings(
+    subscriptionId: "3133735"
+    subscriptionScope: $subscriptionScope
+    page: 1
+    pageSize: 100
+    filters: $filters
+  ) {
+    count
+    results {
+      ...ArtworkListingSummary
+    }
+  }
+}
+
+fragment ArtworkListingSummary on artnet_ArtworkListingSummary {
+  id
+  saleName
+}

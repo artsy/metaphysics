@@ -36,6 +36,7 @@ export default async function artnetDataManagers(
     headers["cf-access-client-secret"] = config.CF_ACCESS_CLIENT_SECRET!
   }
 
+
   const url = urljoin(ARTNET_ENVS[env].apiBase, path)
   const response = await fetch(url, {
     method,
@@ -46,7 +47,13 @@ export default async function artnetDataManagers(
 
   const text = await response.text()
   if (!response.ok) {
-    throw new HTTPError(`${url} - ${text}`, response.status, text)
+    throw new HTTPError(
+      `${method} ${url} - ${response.status} ${response.statusText}${
+        text ? ` - ${text}` : " (empty response body)"
+      }`,
+      response.status,
+      text
+    )
   }
 
   return {
