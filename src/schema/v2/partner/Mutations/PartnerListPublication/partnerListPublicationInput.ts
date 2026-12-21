@@ -43,6 +43,7 @@ export interface PartnerListPublicationInputProps {
   description?: string
   heading?: string
   subtitle?: string
+  name?: string
   curatorialText?: string
   applyBrand?: boolean
   showGalleryName?: boolean
@@ -75,6 +76,11 @@ export const partnerListPublicationInputFields = {
     type: GraphQLString,
     description:
       "Optional subtitle under the heading (viewing rooms rebuild). Blank hides it.",
+  },
+  name: {
+    type: GraphQLString,
+    description:
+      "The gallery's own label for the room (up to 100 characters). Internal, never shown to visitors. Blank clears it.",
   },
   curatorialText: {
     type: GraphQLString,
@@ -129,6 +135,7 @@ export const buildPartnerListPublicationGravityArgs = ({
   description,
   heading,
   subtitle,
+  name,
   curatorialText,
   applyBrand,
   showGalleryName,
@@ -152,6 +159,7 @@ export const buildPartnerListPublicationGravityArgs = ({
   if (description !== undefined) gravityArgs.description = description
   if (heading !== undefined) gravityArgs.heading = heading
   if (subtitle !== undefined) gravityArgs.subtitle = subtitle
+  if (name !== undefined) gravityArgs.name = name
   if (curatorialText !== undefined) gravityArgs.curatorial_text = curatorialText
   if (applyBrand !== undefined) gravityArgs.apply_brand = applyBrand
   if (showGalleryName !== undefined)
