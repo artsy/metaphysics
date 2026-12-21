@@ -358,6 +358,39 @@ describe("PublishPartnerListPublicationMutation", () => {
     ).toEqual({ subtitle: "Recent paintings" })
   })
 
+  it("sends the room's internal name to Gravity and returns it", async () => {
+    const withName = gql`
+      mutation {
+        publishPartnerListPublication(
+          input: { partnerListID: "list-abc", name: "Opening night" }
+        ) {
+          partnerListPublicationOrError {
+            ... on PublishPartnerListPublicationSuccess {
+              partnerListPublication {
+                name
+              }
+            }
+          }
+        }
+      }
+    `
+    const context = {
+      publishPartnerListPublicationLoader: jest
+        .fn()
+        .mockResolvedValue({ id: "pub-1", name: "Opening night" }),
+    }
+
+    const result = await runAuthenticatedQuery(withName, context)
+
+    expect(
+      context.publishPartnerListPublicationLoader
+    ).toHaveBeenCalledWith("list-abc", { name: "Opening night" })
+    expect(
+      result.publishPartnerListPublication.partnerListPublicationOrError
+        .partnerListPublication
+    ).toEqual({ name: "Opening night" })
+  })
+
   it("sends each element's alignment to Gravity and returns them", async () => {
     const withAlignments = gql`
       mutation {
