@@ -4004,7 +4004,7 @@ type ArtnetArtwork {
   artnetId: String
 
   """
-  Artnet availability vocabulary, e.g. For Sale or Price on Request.
+  Inventory availability (for sale, on hold, not for sale or sold), converted from Artnet's status. Null when Artnet sent none, or one Gravity does not recognize.
   """
   availability: String
   createdAt(
@@ -4067,6 +4067,11 @@ type ArtnetArtwork {
   mediums: [String]
     @deprecated(reason: "Use primaryMedium and additionalMediums")
   priceCurrency: String
+
+  """
+  Whether Artnet shows the price: `exact` or `hidden`. Hidden is sent as Price on Request, and only a work for sale can show its price. Null when Artnet sent no status.
+  """
+  priceDisplay: String
   priceFrom: Money
   priceTo: Money
 
@@ -4208,13 +4213,49 @@ type ArtnetArtworkPushIssuesEdge {
 }
 
 """
+An Artnet artist or collaboration a user can choose as an artwork's creator when Artnet isn't confident of one.
+"""
+type ArtnetCreatorCandidate {
+  """
+  Artnet's ID for the creator: what Gravity pushes as the artwork's artist when a user chooses this candidate.
+  """
+  artnetID: String!
+  birthYear: Int
+  deathYear: Int
+  isCollaboration: Boolean!
+
+  """
+  For a collaboration found through its members: false when it has members beyond the artwork's artists. Null for a candidate found by its own name.
+  """
+  isExactMembership: Boolean
+
+  """
+  A collaboration's members, when it was found through them. Otherwise empty.
+  """
+  members: [ArtnetCreatorCandidateMember!]!
+  name: String!
+  nationalities: [String!]!
+}
+
+"""
+A member of an Artnet collaboration.
+"""
+type ArtnetCreatorCandidateMember {
+  """
+  The member's Artnet artist ID.
+  """
+  artnetID: String!
+  name: String!
+}
+
+"""
 An Artnet edition set.
 """
 type ArtnetEditionSet {
   artnetId: String
 
   """
-  Artnet availability vocabulary, e.g. For Sale or Price on Request.
+  Inventory availability (for sale, on hold, not for sale or sold), converted from Artnet's status. Null when Artnet sent none, or one Gravity does not recognize.
   """
   availability: String
 
@@ -4242,6 +4283,11 @@ type ArtnetEditionSet {
   internalID: ID!
   label: String
   priceCurrency: String
+
+  """
+  Whether Artnet shows this edition's price: `exact` or `hidden`. Hidden is sent as Price on Request, and only an edition for sale can show its price. Null when Artnet sent no status.
+  """
+  priceDisplay: String
   priceFrom: Money
   priceTo: Money
   updatedAt(
@@ -4442,7 +4488,12 @@ type ArtnetPushIssue {
   attemptedValue: JSON
 
   """
-  Gravity's classification of what Artnet said, such as `image_too_small`, `invalid_year`, `publish_requires_image`, `create_failed` or `outcome_unknown`. `unrecognized` when Artnet said something Gravity has no classification for.
+  The creators a user can choose from, best first, as Artnet ranked them when the issue was raised. Set on a `creator_unconfirmed` issue; null otherwise.
+  """
+  candidates: [ArtnetCreatorCandidate!]
+
+  """
+  Gravity's classification of what Artnet said, such as `image_too_small`, `invalid_year`, `publish_requires_image`, `create_failed` or `outcome_unknown`. `unrecognized` when Artnet said something Gravity has no classification for. An artist Gravity could not send is `creator_unconfirmed` (choose from `candidates`), `creator_not_found` or `creator_lookup_failed`.
   """
   code: String!
 
@@ -4519,6 +4570,16 @@ enum ArtnetPushIssueSeverity {
 A field the push could not send but did not refuse to push over, because Artnet's own limits leave it no form to send it in.
 """
 type ArtnetPushSkip {
+  """
+  The creators a user can choose from, best first, when Artnet isn't confident of the artist. Null otherwise.
+  """
+  candidates: [ArtnetCreatorCandidate!]
+
+  """
+  The push issue the skip raised, when it raised one: `creator_unconfirmed`, `creator_not_found` or `creator_lookup_failed` for the artist. Null otherwise.
+  """
+  code: String
+
   """
   The field left out of the push, e.g. "price" or "editions".
   """
@@ -8490,6 +8551,11 @@ input BulkUpdateArtworksMetadataInput {
   published: Boolean
 
   """
+  Clears the first-published timestamp so the next publish stamps a fresh one. Only applies to unpublished artworks (including ones unpublished in the same operation); published artworks are skipped. Restricted to partner support users.
+  """
+  resetPublishedAt: Boolean
+
+  """
   Details about the signature
   """
   signature: String
@@ -10583,6 +10649,10 @@ type CommerceBuyOrder implements CommerceOrder {
     thousand: String = ","
   ): String
   artsyTotalCents: Int
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   artworkDetails: String
   availablePaymentMethods: [CommercePaymentMethodEnum!]!
   bankAccountId: String
@@ -10609,6 +10679,10 @@ type CommerceBuyOrder implements CommerceOrder {
   ): String
   commissionFeeCents: Int
   commissionRate: Float
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   conditionsOfSale: String
   conversation: Conversation
   createdAt(
@@ -11648,6 +11722,10 @@ type CommerceOfferOrder implements CommerceOrder {
     thousand: String = ","
   ): String
   artsyTotalCents: Int
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   artworkDetails: String
   availablePaymentMethods: [CommercePaymentMethodEnum!]!
   awaitingResponseFrom: CommerceOrderParticipantEnum
@@ -11680,6 +11758,10 @@ type CommerceOfferOrder implements CommerceOrder {
   ): String
   commissionFeeCents: Int
   commissionRate: Float
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   conditionsOfSale: String
   conversation: Conversation
   createdAt(
@@ -12109,6 +12191,10 @@ interface CommerceOrder {
     thousand: String = ","
   ): String
   artsyTotalCents: Int
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   artworkDetails: String
   availablePaymentMethods: [CommercePaymentMethodEnum!]!
   bankAccountId: String
@@ -12135,6 +12221,10 @@ interface CommerceOrder {
   ): String
   commissionFeeCents: Int
   commissionRate: Float
+
+  """
+  Private sales are retired. Only present on historical private sale orders.
+  """
   conditionsOfSale: String
   createdAt(
     format: String
@@ -12505,7 +12595,7 @@ enum CommerceOrderSourceEnum {
   partner_offer
 
   """
-  The order was originated from a private sale
+  The order was originated from a private sale. Private sales are retired; kept for historical orders.
   """
   private_sale
 }
@@ -13911,6 +14001,11 @@ type CreateArtnetArtworkFailure {
 
 input CreateArtnetArtworkMutationInput {
   """
+  The Artnet creator a user chose from an unsure artist's `candidates`, by its `artnetID`. Pushed as the artwork's artist instead of Gravity resolving the artwork's artists.
+  """
+  artnetArtistID: String
+
+  """
   The ID of the artwork to distribute to Artnet.
   """
   artworkID: String!
@@ -13920,6 +14015,11 @@ input CreateArtnetArtworkMutationInput {
   Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. Omit for the default (not excluded).
   """
   excludeFromAllArtworks: Boolean
+
+  """
+  Whether Artnet shows the price: `exact` or `hidden`. Applies to the artwork and all its editions, and only a work for sale can show a price. Omit for hidden, which Artnet receives as Price on Request.
+  """
+  priceDisplay: String
 
   """
   Whether Artnet should publish the artwork once created.
@@ -18837,6 +18937,61 @@ union DuplicateCatalogArtworkResponseOrError =
 
 type DuplicateCatalogArtworkSuccess {
   artwork: Artwork
+}
+
+type DuplicatePartnerListFailure {
+  mutationError: GravityMutationError
+}
+
+input DuplicatePartnerListMutationInput {
+  clientMutationId: String
+
+  """
+  End date for the copy.
+  """
+  endAt: String
+
+  """
+  The ID of the fair, when the copy is a fair.
+  """
+  fairID: String
+
+  """
+  The ID of the partner list to duplicate.
+  """
+  id: String!
+
+  """
+  The type of the copy: SHOW or FAIR.
+  """
+  listType: PartnerListTypeEnum!
+
+  """
+  The name of the copy.
+  """
+  name: String!
+
+  """
+  Start date for the copy.
+  """
+  startAt: String
+}
+
+type DuplicatePartnerListMutationPayload {
+  clientMutationId: String
+
+  """
+  On success: the new partner list. On error: the error that occurred.
+  """
+  partnerListOrError: DuplicatePartnerListResponseOrError
+}
+
+union DuplicatePartnerListResponseOrError =
+    DuplicatePartnerListFailure
+  | DuplicatePartnerListSuccess
+
+type DuplicatePartnerListSuccess {
+  partnerList: PartnerList
 }
 
 input EditableLocation {
@@ -27727,7 +27882,7 @@ type Mutation {
   ): createArtistStoryVideoPayload
 
   """
-  Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet creator itself: the artist, or the collaboration when the artwork has several artists or a duo or group artist. When Artnet has no match, such as a collaboration it doesn't hold, the artwork is created unattributed and unpublished, and the reason is reported in `skipped`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet creator itself: the artist, or the collaboration when the artwork has several artists or a duo or group artist. When Artnet isn't confident of one, the artwork is created unattributed and unpublished, and the `artist` entry in `skipped` carries the candidates to choose from; send the choice as `artnetArtistID`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   createArtnetArtwork(
     input: CreateArtnetArtworkMutationInput!
@@ -28662,6 +28817,13 @@ type Mutation {
   ): DuplicateCatalogArtworkMutationPayload
 
   """
+  Duplicates a partner list as a show or fair, leaving the original as it was. The copy gets the viewing rooms of the original as unpublished drafts with new links, and its artworks follow shortly, copied in the background. To turn a collection into an event without keeping it, update the list instead.
+  """
+  duplicatePartnerList(
+    input: DuplicatePartnerListMutationInput!
+  ): DuplicatePartnerListMutationPayload
+
+  """
   Give every user with CMS access to a partner the editor preset in ArtOS. Requires the artos_support role.
   """
   enableArtOSForPartner(
@@ -29174,14 +29336,14 @@ type Mutation {
   ): updateArtistStoryVideoPayload
 
   """
-  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `priceDisplay`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations`, `copyImageIDs` or `artnetArtistID` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   updateArtnetArtwork(
     input: UpdateArtnetArtworkMutationInput!
   ): UpdateArtnetArtworkMutationPayload
 
   """
-  Sets an Artnet edition's own price or sale status and pushes the artwork's whole edition set to Artnet, since Artnet replaces the set rather than patching one edition of it. At least one of `priceMinor`, `priceCurrency` or `saleStatus` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
+  Sets an Artnet edition's own price, availability or price display and pushes the artwork's whole edition set to Artnet, since Artnet replaces the set rather than patching one edition of it. At least one of `priceMinor`, `priceCurrency`, `availability`, `priceDisplay` or `saleStatus` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.
   """
   updateArtnetEditionSet(
     input: UpdateArtnetEditionSetMutationInput!
@@ -30822,6 +30984,10 @@ enum OrderSourceEnum {
   ARTWORK_PAGE
   INQUIRY
   PARTNER_OFFER
+
+  """
+  The order was originated from a private sale. Private sales are retired; kept for historical orders.
+  """
   PRIVATE_SALE
 }
 
@@ -42278,7 +42444,12 @@ input UpdateArtnetArtworkMutationInput {
   additionalMediums: [String!]
 
   """
-  Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status.
+  The Artnet creator a user chose from an unsure artist's `candidates`, by its `artnetID`. Pushed as the artwork's artist instead of Gravity resolving the artwork's artists. Always pushes the artist, and can be sent on its own.
+  """
+  artnetArtistID: String
+
+  """
+  Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status. Anything but for sale hides the price.
   """
   availability: String
   clientMutationId: String
@@ -42312,6 +42483,11 @@ input UpdateArtnetArtworkMutationInput {
   Free-text materials ("oil on canvas"). Omit to leave it unchanged; cannot be cleared, since Gravity clears on an empty string, which is indistinguishable from null by the time a request reaches it from here.
   """
   materials: String
+
+  """
+  Whether Artnet shows the price: `exact` or `hidden`. Hidden is sent as Price on Request, and only a work for sale can show a price.
+  """
+  priceDisplay: String
 
   """
   Artnet's own price, in minor units and the artwork's currency, replacing the catalog price there until the next sync. A single price: any ceiling is cleared. Can't be combined with priceToMinor.
@@ -42390,6 +42566,10 @@ type UpdateArtnetEditionSetFailure {
 }
 
 input UpdateArtnetEditionSetMutationInput {
+  """
+  Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status. Anything but for sale hides the price.
+  """
+  availability: String
   clientMutationId: String
 
   """
@@ -42403,6 +42583,11 @@ input UpdateArtnetEditionSetMutationInput {
   priceCurrency: String
 
   """
+  Whether Artnet shows this edition's price: `exact` or `hidden`. Hidden is sent as Price on Request, and only an edition for sale can show a price.
+  """
+  priceDisplay: String
+
+  """
   Floor of this edition's price on Artnet, in minor units. A price and its currency travel together: pass both to set one, and both as null to hand the field back, after which the edition takes the inventory row's price again. Omit to leave it unchanged.
   """
   priceMinor: Long
@@ -42411,6 +42596,7 @@ input UpdateArtnetEditionSetMutationInput {
   Artnet's own sale status for this edition.
   """
   saleStatus: ArtnetSaleStatus
+    @deprecated(reason: "Use `availability` and `priceDisplay`.")
 }
 
 type UpdateArtnetEditionSetMutationPayload {

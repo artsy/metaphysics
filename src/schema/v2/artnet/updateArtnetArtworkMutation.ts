@@ -48,6 +48,7 @@ interface UpdateArtnetArtworkMutationInputProps {
   id: string
   published?: boolean
   availability?: string
+  priceDisplay?: string
   primaryMedium?: string
   additionalMediums?: string[]
   materials?: string
@@ -64,6 +65,7 @@ interface UpdateArtnetArtworkMutationInputProps {
   removeImageIDs?: string[]
   uploadImageS3Locations?: { bucket: string; key: string }[]
   copyImageIDs?: string[]
+  artnetArtistID?: string
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
@@ -101,7 +103,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
 >({
   name: "UpdateArtnetArtworkMutation",
   description:
-    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations` or `copyImageIDs` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
+    "Updates an ArtnetArtwork and pushes the supported changes to Artnet. At least one of `published`, `availability`, `priceDisplay`, `primaryMedium`, `additionalMediums`, `materials`, `description`, `excludeFromAllArtworks`, `priceFromMinor`, `priceToMinor`, `syncFields`, `syncOn`, `syncCore`, `syncImages`, `addImageIDs`, `removeImageIDs`, `uploadImageS3Locations`, `copyImageIDs` or `artnetArtistID` is required. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
   inputFields: {
     id: {
       type: new GraphQLNonNull(GraphQLString),
@@ -114,7 +116,12 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
     availability: {
       type: GraphQLString,
       description:
-        "Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status.",
+        "Gravity availability (e.g. `for sale`, `sold`), normalized to an Artnet sale status. Anything but for sale hides the price.",
+    },
+    priceDisplay: {
+      type: GraphQLString,
+      description:
+        "Whether Artnet shows the price: `exact` or `hidden`. Hidden is sent as Price on Request, and only a work for sale can show a price.",
     },
     primaryMedium: {
       type: GraphQLString,
@@ -196,6 +203,11 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       description:
         "IDs of `ArtnetArtworkImage`s to copy onto the Artsy artwork. Nothing is sent to Artnet. Once the artwork has every image Artnet holds, `hasSeparateImageSets` turns false and `syncImages` applies to it.",
     },
+    artnetArtistID: {
+      type: GraphQLString,
+      description:
+        "The Artnet creator a user chose from an unsure artist's `candidates`, by its `artnetID`. Pushed as the artwork's artist instead of Gravity resolving the artwork's artists. Always pushes the artist, and can be sent on its own.",
+    },
   },
   outputFields: {
     artnetArtworkOrError: {
@@ -210,6 +222,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       id,
       published,
       availability,
+      priceDisplay,
       primaryMedium,
       additionalMediums,
       materials,
@@ -226,6 +239,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
       removeImageIDs,
       uploadImageS3Locations,
       copyImageIDs,
+      artnetArtistID,
     },
     { updateArtnetArtworkLoader }
   ) => {
@@ -245,6 +259,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
           {
             published,
             availability,
+            priceDisplay,
             primaryMedium,
             // qs drops an empty array from the request (ljharb/qs#362), so
             // "remove them all" goes to Gravity as null, which it reads the same.
@@ -264,6 +279,7 @@ export const updateArtnetArtworkMutation = mutationWithClientMutationId<
             removeImageIds: removeImageIDs,
             uploadLocations: uploadImageS3Locations,
             copyImageIds: copyImageIDs,
+            artnetArtistID,
           },
           isUndefined
         )

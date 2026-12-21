@@ -68,6 +68,7 @@ interface Input {
     privateNotes?: string
     provenance?: string
     published?: boolean
+    resetPublishedAt?: boolean
     signature?: string
     signatureTypes?: string[]
     title?: string
@@ -265,6 +266,11 @@ const BulkUpdateArtworksMetadataInput = new GraphQLInputObjectType({
       type: GraphQLBoolean,
       description: "Publish or unpublish artworks",
     },
+    resetPublishedAt: {
+      type: GraphQLBoolean,
+      description:
+        "Clears the first-published timestamp so the next publish stamps a fresh one. Only applies to unpublished artworks (including ones unpublished in the same operation); published artworks are skipped. Restricted to partner support users.",
+    },
     signature: {
       type: GraphQLString,
       description: "Details about the signature",
@@ -440,6 +446,7 @@ export const bulkUpdateArtworksMetadataMutation = mutationWithClientMutationId<
         private_notes: metadata.privateNotes,
         provenance: metadata.provenance,
         published: metadata.published,
+        reset_published_at: metadata.resetPublishedAt,
         signature: metadata.signature,
         ...transformSignatureFieldsToGravityFields(metadata.signatureTypes),
         title: metadata.title,

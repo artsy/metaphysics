@@ -848,4 +848,39 @@ describe("BulkUpdateArtworksMetadataMutation", () => {
       })
     )
   })
+
+  it("passes resetPublishedAt to Gravity as reset_published_at", async () => {
+    const context = {
+      updatePartnerArtworksMetadataLoader: jest.fn().mockResolvedValue({
+        success: 1,
+        errors: { count: 0, ids: [] },
+      }),
+    }
+
+    await runAuthenticatedQuery(
+      `
+        mutation {
+          bulkUpdateArtworksMetadata(
+            input: {
+              id: "partner123"
+              source: ARTWORKS_LIST
+              metadata: { resetPublishedAt: true }
+              filters: { artworkIds: ["artwork1"] }
+            }
+          ) {
+            bulkUpdateArtworksMetadataOrError {
+              __typename
+            }
+          }
+        }
+      `,
+      context
+    )
+
+    const [
+      ,
+      options,
+    ] = context.updatePartnerArtworksMetadataLoader.mock.calls[0]
+    expect(options.metadata.reset_published_at).toBe(true)
+  })
 })

@@ -20,6 +20,8 @@ interface CreateArtnetArtworkMutationInputProps {
   artworkID: string
   published?: boolean
   excludeFromAllArtworks?: boolean
+  priceDisplay?: string
+  artnetArtistID?: string
 }
 
 const SuccessType = new GraphQLObjectType<any, ResolverContext>({
@@ -57,7 +59,7 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
 >({
   name: "CreateArtnetArtworkMutation",
   description:
-    "Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet creator itself: the artist, or the collaboration when the artwork has several artists or a duo or group artist. When Artnet has no match, such as a collaboration it doesn't hold, the artwork is created unattributed and unpublished, and the reason is reported in `skipped`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
+    "Creates an ArtnetArtwork from an existing artwork and its catalog artwork, and pushes the create to Artnet. Gravity resolves the Artnet creator itself: the artist, or the collaboration when the artwork has several artists or a duo or group artist. When Artnet isn't confident of one, the artwork is created unattributed and unpublished, and the `artist` entry in `skipped` carries the candidates to choose from; send the choice as `artnetArtistID`. Requires the `X-Artnet-Token` and `X-Artnet-User-Id` headers.",
   inputFields: {
     artworkID: {
       type: new GraphQLNonNull(GraphQLString),
@@ -72,6 +74,16 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
       description:
         "Artnet's Exclude Artwork? setting: true keeps the artwork off the artists and artworks tabs of the member site. Omit for the default (not excluded).",
     },
+    priceDisplay: {
+      type: GraphQLString,
+      description:
+        "Whether Artnet shows the price: `exact` or `hidden`. Applies to the artwork and all its editions, and only a work for sale can show a price. Omit for hidden, which Artnet receives as Price on Request.",
+    },
+    artnetArtistID: {
+      type: GraphQLString,
+      description:
+        "The Artnet creator a user chose from an unsure artist's `candidates`, by its `artnetID`. Pushed as the artwork's artist instead of Gravity resolving the artwork's artists.",
+    },
   },
   outputFields: {
     artnetArtworkOrError: {
@@ -82,7 +94,13 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
     },
   },
   mutateAndGetPayload: async (
-    { artworkID, published, excludeFromAllArtworks },
+    {
+      artworkID,
+      published,
+      excludeFromAllArtworks,
+      priceDisplay,
+      artnetArtistID,
+    },
     { createArtnetArtworkLoader }
   ) => {
     if (!createArtnetArtworkLoader) {
@@ -92,7 +110,16 @@ export const createArtnetArtworkMutation = mutationWithClientMutationId<
     try {
       return await createArtnetArtworkLoader(
         snakeCaseKeys(
-          omitBy({ artworkID, published, excludeFromAllArtworks }, isUndefined)
+          omitBy(
+            {
+              artworkID,
+              published,
+              excludeFromAllArtworks,
+              priceDisplay,
+              artnetArtistID,
+            },
+            isUndefined
+          )
         )
       )
     } catch (error) {

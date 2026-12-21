@@ -1,6 +1,7 @@
 import {
   GraphQLBoolean,
   GraphQLEnumType,
+  GraphQLList,
   GraphQLNonNull,
   GraphQLObjectType,
   GraphQLString,
@@ -9,6 +10,10 @@ import GraphQLJSON from "graphql-type-json"
 import { ResolverContext } from "types/graphql"
 import { InternalIDFields } from "../object_identification"
 import { date } from "../fields/date"
+import {
+  ArtnetCreatorCandidateGravityResponse,
+  ArtnetCreatorCandidateType,
+} from "./artnetCreatorCandidate"
 
 export interface ArtnetPushIssueGravityResponse {
   id: string
@@ -22,6 +27,7 @@ export interface ArtnetPushIssueGravityResponse {
   severity: "error" | "warning" | "unknown"
   message: string
   attempted_value: Record<string, unknown> | null
+  candidates?: ArtnetCreatorCandidateGravityResponse[] | null
   retryable?: boolean
   occurred_at: string
 }
@@ -95,10 +101,16 @@ export const ArtnetPushIssueType = new GraphQLObjectType<
         "What the push sent to Artnet for this field, in Artnet's own shape. Null for an issue about images or the whole record.",
       resolve: ({ attempted_value }) => attempted_value ?? null,
     },
+    candidates: {
+      type: new GraphQLList(new GraphQLNonNull(ArtnetCreatorCandidateType)),
+      description:
+        "The creators a user can choose from, best first, as Artnet ranked them when the issue was raised. Set on a `creator_unconfirmed` issue; null otherwise.",
+      resolve: ({ candidates }) => candidates ?? null,
+    },
     code: {
       type: new GraphQLNonNull(GraphQLString),
       description:
-        "Gravity's classification of what Artnet said, such as `image_too_small`, `invalid_year`, `publish_requires_image`, `create_failed` or `outcome_unknown`. `unrecognized` when Artnet said something Gravity has no classification for.",
+        "Gravity's classification of what Artnet said, such as `image_too_small`, `invalid_year`, `publish_requires_image`, `create_failed` or `outcome_unknown`. `unrecognized` when Artnet said something Gravity has no classification for. An artist Gravity could not send is `creator_unconfirmed` (choose from `candidates`), `creator_not_found` or `creator_lookup_failed`.",
     },
     field: {
       type: ArtnetPushIssueFieldType,
