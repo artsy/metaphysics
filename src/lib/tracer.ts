@@ -29,6 +29,10 @@ export function init() {
   tracer.use("http", {
     service: `${DD_TRACER_SERVICE_NAME}.http-client`,
   })
+  // Upstream calls go through undici, which the `http` plugin does not see.
+  tracer.use("undici", {
+    service: `${DD_TRACER_SERVICE_NAME}.http-client`,
+  })
   tracer.use("graphql", {
     service: `${DD_TRACER_SERVICE_NAME}.graphql`,
   })

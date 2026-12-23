@@ -1,5 +1,7 @@
-import { assign, clone, get, defaults, compact } from "lodash"
-import request from "request"
+import { AsyncResource } from "async_hooks"
+import { assign, compact, omitBy } from "lodash"
+import { Agent, interceptors } from "undici"
+import { parse as parseURL } from "url"
 import config from "config"
 import { HTTPError } from "lib/HTTPError"
 import { parse, stringify } from "qs"
@@ -68,70 +70,125 @@ export const constructUrlAndParams = (
   }
 }
 
+interface FetchOptions {
+  /** Sent URL-encoded as the body, instead of the URL’s query params. */
+  form?: Record<string, unknown>
+  headers?: Record<string, any>
+  method?: string
+  timeout?: number
+  userAgent?: string
+  // Loaders also pass options that are meant for themselves.
+  [key: string]: unknown
+}
+
+// HTTP/1.1 only and no limit on connections per host, as before undici.
+const agent = new Agent({
+  allowH2: false,
+  connect: { timeout: config.REQUEST_TIMEOUT_MS },
+})
+
+const redirectingAgent = agent.compose(
+  interceptors.redirect({ maxRedirections: 10 })
+)
+
+const parseJSONOrKeep = (text: string) => {
+  if (text === "") return undefined
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
+  }
+}
+
+const buildBody = ({ body, form, headers, json }) => {
+  if (form) {
+    return {
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: stringify(form, { format: "RFC3986" }),
+    }
+  }
+
+  if (json) {
+    const names = Object.keys(headers).map((name) => name.toLowerCase())
+    return {
+      headers: {
+        ...(!names.includes("accept") && { accept: "application/json" }),
+        ...(!names.includes("content-type") && {
+          "content-type": "application/json",
+        }),
+      },
+      body: JSON.stringify(body),
+    }
+  }
+
+  return { headers: {}, body: undefined }
+}
+
 // TODO: This `any` is a shame, but
 // the type seems to be a bit of a mix of the original
 // response and some faffing
-export default (url: string, options = {}) => {
-  return new Promise<any>((resolve, reject) => {
-    const opts: any = clone(
-      defaults(options, {
-        method: "GET",
-        timeout: config.REQUEST_TIMEOUT_MS,
-      })
-    )
+export default async (
+  url: string,
+  options: FetchOptions = {}
+): Promise<any> => {
+  const {
+    form,
+    method = "GET",
+    timeout = config.REQUEST_TIMEOUT_MS,
+    userAgent,
+  } = options
 
-    // Wrap user agent
-    const userAgent = opts.userAgent
-      ? opts.userAgent + "; Metaphysics"
-      : "Metaphysics"
-    delete opts.userAgent
-    opts.headers = assign({}, { "User-Agent": userAgent }, opts.headers)
+  const { url: cleanedUrl, body, json } = constructUrlAndParams(method, url)
 
-    const { method } = opts
-    const { url: cleanedUrl, body, json } = constructUrlAndParams(method, url)
+  // The WHATWG `URL` (and so `undici.request`) resolves `..` segments, which
+  // would let an ID of `..` reach another endpoint. This parser keeps them.
+  const uri = parseURL(cleanedUrl)
 
-    request(cleanedUrl, { ...opts, body, json }, (err, response) => {
-      if (err) return reject(err)
-      // If there is a non-200 status code, reject.
-      if (
-        response.statusCode &&
-        (response.statusCode < 200 || response.statusCode >= 300)
-      ) {
-        // If `request.body` is a string, we can include it in the message.
-        const body =
-          typeof response.body === "string"
-            ? response.body
-            : response.statusMessage
+  const headers = omitBy(
+    assign(
+      {},
+      { "User-Agent": userAgent ? `${userAgent}; Metaphysics` : "Metaphysics" },
+      options.headers
+    ),
+    (value) => value === undefined
+  )
+  const requestBody = buildBody({ body, form, headers, json })
 
-        // Clients see this message, so swap the (cluster-internal) host for a
-        // fixed one. Keep the `http...` prefix: Eigen parses the body out with
-        // /http.* (\{.*)$/ and old app builds can't be updated.
-        const uri = get(response, "request.uri")
-        const message = compact([
-          uri?.path && `http://upstream${uri.path}`,
-          body,
-        ]).join(" - ")
-        const httpError = new HTTPError(
-          message,
-          response.statusCode || 500,
-          response.body
-        )
-        httpError.url = uri?.href
-        return reject(httpError)
-      }
-
-      try {
-        const shouldParse =
-          typeof response.body === "string" && response.body !== ""
-        const parsed = shouldParse ? JSON.parse(response.body) : response.body
-
-        resolve({
-          body: parsed,
-          headers: response.headers,
-        })
-      } catch (error) {
-        reject(error)
-      }
+  // dd-trace leaves the undici span active in the calling context, which would
+  // nest every later span under it. Contain it in a scope of its own.
+  const response = await new AsyncResource("fetch").runInAsyncScope(() =>
+    (method === "GET" ? redirectingAgent : agent).request({
+      origin: `${uri.protocol}//${uri.host}`,
+      path: uri.path || "/",
+      method: method as any,
+      headers: { ...headers, ...requestBody.headers },
+      body: requestBody.body,
+      headersTimeout: timeout,
+      bodyTimeout: timeout,
     })
-  })
+  )
+
+  const text = await response.body.text()
+
+  // If there is a non-200 status code, reject.
+  if (response.statusCode < 200 || response.statusCode >= 300) {
+    const errorBody = json ? parseJSONOrKeep(text) : text
+
+    // Clients see this message, so swap the (cluster-internal) host for a
+    // fixed one. Keep the `http...` prefix: Eigen parses the body out with
+    // /http.* (\{.*)$/ and old app builds can't be updated.
+    const message = compact([
+      uri.path && `http://upstream${uri.path}`,
+      // If the body is a string, we can include it in the message.
+      typeof errorBody === "string" ? errorBody : response.statusText,
+    ]).join(" - ")
+    const httpError = new HTTPError(message, response.statusCode, errorBody)
+    httpError.url = uri.href
+    throw httpError
+  }
+
+  return {
+    body: text === "" ? text : JSON.parse(text),
+    headers: response.headers,
+  }
 }
