@@ -10043,6 +10043,28 @@ type CityVideoMutationSuccess {
   videos: [CityVideo!]!
 }
 
+type CleanupArtnetPartnerFailure {
+  mutationError: GravityMutationError
+}
+
+input CleanupArtnetPartnerInput {
+  clientMutationId: String
+  partnerID: String!
+}
+
+type CleanupArtnetPartnerPayload {
+  cleanupArtnetPartnerOrError: CleanupArtnetPartnerResponseOrError
+  clientMutationId: String
+}
+
+union CleanupArtnetPartnerResponseOrError =
+    CleanupArtnetPartnerFailure
+  | CleanupArtnetPartnerSuccess
+
+type CleanupArtnetPartnerSuccess {
+  isQueued: Boolean!
+}
+
 """
 An client-facing feature flag, used for tracking releases, experiments, etc.
 """
@@ -27644,6 +27666,13 @@ type Mutation {
   cancelResaleSubmission(
     input: CancelResaleSubmissionInput!
   ): CancelResaleSubmissionPayload
+
+  """
+  Partner support and ArtOS support only. Queue a job that undoes every Artnet import for a partner so it can be run again from scratch. Hard-deletes imported artworks, so Gravity only allows it where the cleanup flag is on (staging).
+  """
+  cleanupArtnetPartner(
+    input: CleanupArtnetPartnerInput!
+  ): CleanupArtnetPartnerPayload
 
   """
   Approves an order. Different procedures will be done depending on the payment method.

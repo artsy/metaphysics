@@ -176,6 +176,7 @@ import { createArtistMutation } from "./artist/createArtistMutation"
 import { createCanonicalArtistMutation } from "./artist/createCanonicalArtistMutation"
 import { deleteArtistMutation } from "./artist/deleteArtistMutation"
 import { createArtnetImportMutation } from "./artnet/artnetImportMutation"
+import { cleanupArtnetPartnerMutation } from "./artnet/cleanupArtnetPartnerMutation"
 import { ArtnetImport } from "./artnet/artnetImport"
 import { CreateArtnetImportArtistAssignmentMutation } from "./artnet/createArtnetImportArtistAssignmentMutation"
 import { createArtnetArtworkMutation } from "./artnet/createArtnetArtworkMutation"
@@ -818,6 +819,7 @@ export default new GraphQLSchema({
       bulkDeleteArtworksFromPartnerList: bulkDeleteArtworksFromPartnerListMutation,
       bulkUpdateArtworksMetadata: bulkUpdateArtworksMetadataMutation,
       cancelResaleSubmission: cancelResaleSubmissionMutation,
+      cleanupArtnetPartner: cleanupArtnetPartnerMutation,
       confirmPassword: confirmPasswordMutation,
       copyItinerary: copyItineraryMutation,
       createImage: createImageMutation,

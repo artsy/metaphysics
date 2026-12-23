@@ -271,6 +271,11 @@ export default (accessToken, userID, opts) => {
       {},
       { method: "POST" }
     ),
+    cleanupArtnetPartnerLoader: gravityLoader(
+      "artnet_import/cleanup",
+      {},
+      { method: "POST" }
+    ),
     createArtnetArtworkLoader: gravityLoader(
       "artnet_artwork",
       {},
