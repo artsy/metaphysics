@@ -55,14 +55,17 @@ const createCommand = (command: string) => <T>(
       return result
     },
     (err) => {
-      const tags = {
-        "error.type": err.name,
-        "error.msg": err.message,
+      if (err) {
+        span.addTags({
+          "error.type": err.name,
+          "error.msg": err.message,
+          "error.stack": err.stack,
+        })
+      } else {
+        // `cache.get` rejects with no reason on a miss. That is not an error,
+        // but the span has to finish or dd-trace never sends the whole trace.
+        span.setTag("cache.hit", "false")
       }
-      if (!err.message.includes("Cache miss")) {
-        tags["error.stack"] = err.stack
-      }
-      span.addTags(tags)
       span.finish()
       throw err
     }
