@@ -46,6 +46,8 @@ spec:
           mountPath: /secrets
       containers:
       - name: metaphysics-web
+        # Trial: run on Bun instead of the image's default Node command.
+        args: ["bun", "build/index.js"]
         env:
         - name: PORT
           value: '3000'

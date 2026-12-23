@@ -51,6 +51,9 @@ RUN apk --no-cache --quiet add \
   git \
   && adduser -D -g '' deploy
 
+# Only staging runs on Bun for now (see `args` in hokusai/staging.yml).
+COPY --from=oven/bun:1.5.0-alpine /usr/local/bin/bun /usr/local/bin/bun
+
 RUN chown deploy:deploy $(pwd)
 
 # Switch to deploy user
