@@ -30,6 +30,9 @@ export function init() {
     service: `${DD_TRACER_SERVICE_NAME}.http-client`,
   })
   tracer.use("graphql", {
+    // No span per resolved field: they took about half of the CPU of a
+    // 30-artwork query in a load test. Execute, parse and validate spans stay.
+    depth: 0,
     service: `${DD_TRACER_SERVICE_NAME}.graphql`,
   })
 }
