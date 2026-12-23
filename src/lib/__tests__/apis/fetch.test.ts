@@ -1,101 +1,172 @@
-jest.mock("request", () => jest.fn())
-import request from "request"
-const mockRequest = (request as any) as jest.Mock
-
-import fetch from "../../apis/fetch"
-import { constructUrlAndParams } from "../../apis/fetch"
-import { toKey, toQueryString } from "../../helpers"
+import http from "http"
+import { AddressInfo } from "net"
 import { parse } from "qs"
+import fetch, { constructUrlAndParams } from "../../apis/fetch"
+import { toKey, toQueryString } from "../../helpers"
 
-declare const expectPromiseRejectionToMatch: any
-
-it("tries to parse the response when there is a String and resolves with it", async () => {
-  const reqResponse = {
-    statusCode: 200,
-    body: `{ "foo": "bar" }`,
+describe("fetch", () => {
+  let server: http.Server
+  let base: string
+  let received: {
+    method?: string
+    url?: string
+    headers: http.IncomingHttpHeaders
+    body: string
   }
+  let respond: http.RequestListener
 
-  mockRequest.mockImplementationOnce((_, __, callback) => {
-    callback(null, reqResponse)
-  })
-
-  const response = await fetch("foo/bar")
-
-  expect(response.body.foo).toBe("bar")
-})
-
-it("rejects request errors", async () => {
-  mockRequest.mockImplementationOnce((_, __, ___) => {
-    throw new Error("bad")
-  })
-
-  expectPromiseRejectionToMatch(fetch("foo/bar"), /bad/)
-})
-
-it("tries to parse the response when there is a String and resolves with it (2)", async () => {
-  const reqResponse = {
-    statusCode: 200,
-    body: `{ not json }`,
-  }
-
-  mockRequest.mockImplementationOnce((_, __, callback) => {
-    callback(null, reqResponse)
-  })
-
-  return expectPromiseRejectionToMatch(fetch("foo/bar"), /(Expected property)/)
-})
-
-it("tries to parse the response when there is a String and resolves with it (3)", () => {
-  const reqResponse = {
-    statusCode: 400,
-    request: {
-      uri: {
-        href: "http://api-internal:8080/api/v1/me",
-        path: "/api/v1/me",
-      },
-    },
-    body: `{ "type": "other_error", "message": "undefined method \`[]' for nil:NilClass" }`,
-  }
-
-  mockRequest.mockImplementationOnce((_, __, callback) =>
-    callback(null, reqResponse)
-  )
-
-  expect.assertions(5)
-
-  return fetch("foo/bar").catch((error) => {
-    expect(error.url).toEqual("http://api-internal:8080/api/v1/me")
-    expect(error.message).not.toContain("api-internal")
-    expect(error.message).toEqual(
-      `http://upstream/api/v1/me - { "type": "other_error", "message": "undefined method \`[]' for nil:NilClass" }`
-    )
-    expect(error.statusCode).toEqual(400)
-    expect(error.body).toEqual(
-      `{ "type": "other_error", "message": "undefined method \`[]' for nil:NilClass" }`
-    )
-  })
-})
-
-it("keeps error messages parseable by Eigen's /http.* (\\{.*)$/", () => {
-  mockRequest.mockImplementationOnce((_, __, callback) =>
-    callback(null, {
-      statusCode: 400,
-      request: {
-        uri: {
-          href: "http://api-internal:8080/api/v1/me?email=a@b.c",
-          path: "/api/v1/me?email=a@b.c",
-        },
-      },
-      body: `{"error":"Email is invalid"}`,
+  beforeAll(async () => {
+    server = http.createServer((req, res) => {
+      const chunks: Buffer[] = []
+      req.on("data", (chunk) => chunks.push(chunk))
+      req.on("end", () => {
+        const { method, url, headers } = req
+        received = {
+          method,
+          url,
+          headers,
+          body: Buffer.concat(chunks).toString(),
+        }
+        respond(req, res)
+      })
     })
-  )
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", () => resolve())
+    )
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  })
 
-  expect.assertions(1)
+  afterAll(() => {
+    server.closeAllConnections()
+    server.close()
+  })
 
-  return fetch("foo/bar").catch((error) => {
+  beforeEach(() => {
+    respond = (_req, res) => res.end(`{ "foo": "bar" }`)
+  })
+
+  it("parses the response and returns its headers", async () => {
+    respond = (_req, res) => {
+      res.setHeader("X-Total-Count", "42")
+      res.end(`{ "foo": "bar" }`)
+    }
+
+    const { body, headers } = await fetch(`${base}/foo`)
+
+    expect(body.foo).toBe("bar")
+    expect(headers["x-total-count"]).toBe("42")
+  })
+
+  it("resolves with an empty body", async () => {
+    respond = (_req, res) => res.writeHead(204).end()
+
+    expect((await fetch(`${base}/foo`, { method: "DELETE" })).body).toBe("")
+  })
+
+  it("rejects connection errors", async () => {
+    await expect(fetch("http://127.0.0.1:1/foo")).rejects.toMatchObject({
+      code: "ECONNREFUSED",
+    })
+  })
+
+  it("rejects when the response is not JSON", async () => {
+    respond = (_req, res) => res.end("{ not json }")
+
+    await expect(fetch(`${base}/foo`)).rejects.toThrow(/Expected property/)
+  })
+
+  it("rejects when the response takes longer than the timeout", async () => {
+    respond = () => undefined
+
+    await expect(fetch(`${base}/foo`, { timeout: 50 })).rejects.toMatchObject({
+      code: "UND_ERR_HEADERS_TIMEOUT",
+    })
+  })
+
+  it("rejects an error status, without leaking the host in the message", async () => {
+    const errorBody = `{ "type": "other_error", "message": "undefined method \`[]' for nil:NilClass" }`
+    respond = (_req, res) => res.writeHead(400).end(errorBody)
+
+    const error = await fetch(`${base}/api/v1/me`).catch((e) => e)
+
+    expect(error.url).toEqual(`${base}/api/v1/me`)
+    expect(error.message).toEqual(`http://upstream/api/v1/me - ${errorBody}`)
+    expect(error.statusCode).toEqual(400)
+    expect(error.body).toEqual(errorBody)
+  })
+
+  it("keeps error messages parseable by Eigen's /http.* (\\{.*)$/", async () => {
+    respond = (_req, res) =>
+      res.writeHead(400).end(`{"error":"Email is invalid"}`)
+
+    const error = await fetch(`${base}/api/v1/me?email=a@b.c`).catch((e) => e)
+
     // Copied from eigen src/app/Scenes/MyAccount/updateMyUserProfile.ts
     const jsonString = error.message.match(/http.* (\{.*)$/)?.[1]
     expect(JSON.parse(jsonString).error).toEqual("Email is invalid")
+  })
+
+  it("parses the error body of a request that sent JSON", async () => {
+    respond = (_req, res) => res.writeHead(400).end(`{"error":"Invalid"}`)
+
+    const error = await fetch(`${base}/me?name=a`, { method: "PUT" }).catch(
+      (e) => e
+    )
+
+    expect(error.body).toEqual({ error: "Invalid" })
+    expect(error.message).toEqual("http://upstream/me - Bad Request")
+  })
+
+  it("sends headers, but skips undefined ones", async () => {
+    await fetch(`${base}/foo`, {
+      headers: { "X-ACCESS-TOKEN": "token", "X-XAPP-TOKEN": undefined },
+      userAgent: "Eigen",
+    })
+
+    expect(received.headers["user-agent"]).toBe("Eigen; Metaphysics")
+    expect(received.headers["x-access-token"]).toBe("token")
+    expect(received.headers).not.toHaveProperty("x-xapp-token")
+  })
+
+  it("moves query params to a JSON body for a PUT", async () => {
+    await fetch(`${base}/me?name=Percy&bio=`, { method: "PUT" })
+
+    expect(received.method).toBe("PUT")
+    expect(received.url).toBe("/me")
+    expect(received.headers["content-type"]).toBe("application/json")
+    expect(JSON.parse(received.body)).toEqual({ name: "Percy", bio: null })
+  })
+
+  it("sends a form URL-encoded", async () => {
+    await fetch(`${base}/entries.json`, {
+      method: "POST",
+      form: { entry: { source_key: "a b.jpg", metadata: { id: 1 } } },
+    })
+
+    expect(received.headers["content-type"]).toBe(
+      "application/x-www-form-urlencoded"
+    )
+    expect(parse(received.body)).toEqual({
+      entry: { source_key: "a b.jpg", metadata: { id: "1" } },
+    })
+  })
+
+  it("does not resolve `..` segments in the path", async () => {
+    await fetch(`${base}/api/v1/partner/../genome`)
+
+    expect(received.url).toBe("/api/v1/partner/../genome")
+  })
+
+  it("follows redirects for a GET, but not for a POST", async () => {
+    respond = (req, res) =>
+      req.url === "/old"
+        ? res.writeHead(302, { Location: "/new" }).end()
+        : res.end(`{ "foo": "bar" }`)
+
+    expect((await fetch(`${base}/old`)).body.foo).toBe("bar")
+    await expect(
+      fetch(`${base}/old`, { method: "POST" })
+    ).rejects.toMatchObject({ statusCode: 302 })
   })
 })
 

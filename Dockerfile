@@ -1,7 +1,7 @@
 # ---------------------------------------------------------
 # Base build dependencies (development + production)
 # ---------------------------------------------------------
-FROM node:22.5.1-alpine AS builder-base
+FROM node:22.24.0-alpine AS builder-base
 
 WORKDIR /app
 
@@ -41,7 +41,7 @@ RUN rm -rf node_modules && \
 # Release stage. This stage creates the final docker image that will be
 # released. It contains only production dependencies and artifacts.
 #
-FROM node:22.5-alpine AS production
+FROM node:22.24.0-alpine AS production
 
 WORKDIR /app
 

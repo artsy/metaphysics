@@ -139,7 +139,7 @@ const request = (query: string, variables?: any) =>
     body: JSON.stringify({ query, variables }),
   })
     .catch((err) => {
-      if (err.message.includes("ESOCKETTIMEDOUT")) {
+      if (err.code === "UND_ERR_HEADERS_TIMEOUT") {
         process.stdout.write(
           `\n${chalk.red.bold("[!]")} Timed out, retrying... `
         )

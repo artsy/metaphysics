@@ -11082,6 +11082,7 @@ __metadata:
     supertest: "npm:3.1.0"
     typescript: "npm:5.9.3"
     typescript-7: "npm:typescript@7.0.2"
+    undici: "npm:8.14.1"
     unleash-client: "npm:^5.5.2"
     url-join: "npm:4.0.0"
     uuid: "npm:11.1.0"
@@ -14606,6 +14607,13 @@ __metadata:
   version: 7.18.2
   resolution: "undici@npm:7.18.2"
   checksum: 10c0/4ff0722799f5e06fde5d1e58d318b1d78ba9a477836ad3e7374e9ac30ca20d1ab3282952d341635bf69b8e74b5c1cf366e595b3a96810e0dbf74e622dad7b5f9
+  languageName: node
+  linkType: hard
+
+"undici@npm:8.14.1":
+  version: 8.14.1
+  resolution: "undici@npm:8.14.1"
+  checksum: 10c0/ce604ad22d8387b49a97d4e264f7ced1ec8468129baed6da7a9787ee5c90738726d6f14cfc70b983e23c4911df9c6b2f5b4a321ee85520598c0f755e01692d76
   languageName: node
   linkType: hard
 
