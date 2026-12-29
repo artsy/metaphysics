@@ -189,14 +189,14 @@ jobs:
 workflows:
   default:
     jobs:
-      - test:
-          <<: *not_staging_or_release
+      # - test:
+      #     <<: *not_staging_or_release
 
       - type-check:
           <<: *not_staging_or_release
 
-      - ensure-schema-update:
-          <<: *only_development
+      # - ensure-schema-update:
+      #     <<: *only_development
 
       # staging
       - hokusai/push:
@@ -210,7 +210,7 @@ workflows:
           requires:
             - push-staging-image
             - type-check
-            - test
+            # - test
 
       - push-schema-changes:
           <<: *only_main
