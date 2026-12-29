@@ -28,7 +28,7 @@ describe("Query.artist", () => {
 
     const { data, errors } = await run(
       `{
-        artist(id: "andy-warhol") {
+        artsy_artist(id: "andy-warhol") {
           id
           internalID
           slug
@@ -45,7 +45,7 @@ describe("Query.artist", () => {
 
     expect(errors).toBeUndefined()
     expect(artistLoader).toHaveBeenCalledWith("andy-warhol")
-    expect(data!.artist).toEqual({
+    expect(data!.artsy_artist).toEqual({
       id: Buffer.from(`Artist:${gravityArtist._id}`).toString("base64"),
       internalID: "4d8b92b34eb68a1b2c0003f4",
       slug: "andy-warhol",
@@ -61,9 +61,12 @@ describe("Query.artist", () => {
   it("returns null without calling Gravity for an empty id", async () => {
     const artistLoader = jest.fn()
 
-    const { data } = await run(`{ artist(id: "") { slug } }`, artistLoader)
+    const { data } = await run(
+      `{ artsy_artist(id: "") { slug } }`,
+      artistLoader
+    )
 
-    expect(data!.artist).toBeNull()
+    expect(data!.artsy_artist).toBeNull()
     expect(artistLoader).not.toHaveBeenCalled()
   })
 })
@@ -97,7 +100,7 @@ describe("Artist.artistSeriesConnection", () => {
 
     const { data, errors } = await runWithSeries(
       `{
-        artist(id: "andy-warhol") {
+        artsy_artist(id: "andy-warhol") {
           artistSeriesConnection(first: 1) {
             totalCount
             pageInfo { hasNextPage }
@@ -122,7 +125,7 @@ describe("Artist.artistSeriesConnection", () => {
       size: 1,
       total_count: true,
     })
-    const connection = (data as any).artist.artistSeriesConnection
+    const connection = (data as any).artsy_artist.artistSeriesConnection
     expect(connection.totalCount).toBe(3)
     expect(connection.pageInfo.hasNextPage).toBe(true)
     expect(connection.pageCursors.around).toHaveLength(3)
@@ -149,7 +152,7 @@ describe("Query.artistSeriesConnection", () => {
     const { data, errors } = await graphql({
       schema,
       source: `{
-        artistSeriesConnection(
+        artsy_artistSeriesConnection(
           first: 5
           artistID: "a1"
           artworkID: "w1"
@@ -172,7 +175,7 @@ describe("Query.artistSeriesConnection", () => {
       exclude_ids: ["s9"],
     })
     expect(data).toEqual({
-      artistSeriesConnection: {
+      artsy_artistSeriesConnection: {
         totalCount: 1,
         edges: [{ node: { slug: "series-one", title: "Series One" } }],
       },
@@ -189,7 +192,7 @@ describe("artistSeriesConnection without first/last", () => {
 
     const { data, errors } = await graphql({
       schema,
-      source: `{ artistSeriesConnection { totalCount edges { node { slug } } } }`,
+      source: `{ artsy_artistSeriesConnection { totalCount edges { node { slug } } } }`,
       contextValue: { artistSeriesListLoader },
     })
 
@@ -198,7 +201,7 @@ describe("artistSeriesConnection without first/last", () => {
       expect.objectContaining({ page: 1, size: 10 })
     )
     expect(data).toEqual({
-      artistSeriesConnection: {
+      artsy_artistSeriesConnection: {
         totalCount: 1,
         edges: [{ node: { slug: "series-one" } }],
       },
@@ -228,7 +231,7 @@ describe("Artnet artwork listing queries", () => {
     },
   ]
   const fields =
-    "id internalID title externalUrl saleCountries ... on artnet_LotSummary { saleNumber }"
+    "id internalID title externalUrl saleCountries ... on LotSummary { saleNumber }"
 
   beforeEach(() => {
     mockArtnet.mockReset()
@@ -242,7 +245,7 @@ describe("Artnet artwork listing queries", () => {
       schema,
       contextValue: artnetContext,
       source: `{
-        artnet_publicArtworkListings(page: 1, pageSize: 5, freeformTextQuery: "warhol") {
+        publicArtworkListings(page: 1, pageSize: 5, freeformTextQuery: "warhol") {
           count
           results { ${fields} }
         }
@@ -264,7 +267,7 @@ describe("Artnet artwork listing queries", () => {
       })
     )
     expect(data).toEqual({
-      artnet_publicArtworkListings: { count: 1, results: expectedResults },
+      publicArtworkListings: { count: 1, results: expectedResults },
     })
   })
 
@@ -273,7 +276,7 @@ describe("Artnet artwork listing queries", () => {
       schema,
       contextValue: artnetContext,
       source: `{
-        artnet_artworkListings(
+        artworkListings(
           subscriptionId: "123"
           subscriptionScope: LEGACY_PDB
           page: 1
@@ -309,7 +312,7 @@ describe("Artnet artwork listing queries", () => {
       })
     )
     expect(data).toEqual({
-      artnet_artworkListings: { count: 1, results: expectedResults },
+      artworkListings: { count: 1, results: expectedResults },
     })
   })
 })

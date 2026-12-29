@@ -1,5 +1,5 @@
 query PublicArtworkListings {
-  artnet_publicArtworkListings(
+  publicArtworkListings(
     freeformTextQuery: "warhol"
     page: 1
     pageSize: 30
@@ -16,7 +16,7 @@ query PublicArtworkListings {
           __typename
           id
           name
-          ... on artnet_ArtistSummary {
+          ... on ArtistSummary {
             nationalities {
               value
             }
