@@ -22,5 +22,16 @@ export default {
         },
         context
       ),
+    exchangeRates: async (
+      _root: unknown,
+      _args: unknown,
+      { exchangeRatesLoader }: ResolverContext
+    ) => {
+      const rates: Record<string, number> = await exchangeRatesLoader()
+      return Object.entries(rates).map(([currencyCode, rate]) => ({
+        currencyCode,
+        rate,
+      }))
+    },
   },
 }

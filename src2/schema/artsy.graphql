@@ -18,6 +18,8 @@ type Query {
     first: Int
     last: Int
   ): ArtistSeriesConnection
+
+  exchangeRates: [ExchangeRate!]
 }
 
 """
@@ -179,4 +181,9 @@ type PageInfo {
   When paginating backwards, the cursor to continue.
   """
   startCursor: String
+}
+
+type ExchangeRate {
+  currencyCode: String
+  rate: Float
 }
