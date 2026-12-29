@@ -10,13 +10,20 @@
     "noImplicitAny": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    "paths": { "*": ["*", "../src/*"] },
     "pretty": true,
     "resolveJsonModule": true,
+    "rootDirs": ["./src2", "./src"],
     "skipLibCheck": true,
     "strict": true,
     "target": "es2019",
     "useUnknownInCatchVariables": false
   },
-  "include": ["index.js", "src2/**/*"],
+  "files": [
+    "src/types/graphql.d.ts",
+    "src/types/relay-cursor-paging.d.ts",
+    "node_modules/jest-extended/types/index.d.ts"
+  ],
+  "include": ["index2.js", "src2/**/*"],
   "exclude": ["build", "node_modules", "**/node_modules/*", "dangerfile.ts"]
 }
