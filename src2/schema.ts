@@ -11,7 +11,7 @@ import {
 } from "graphql"
 import { GraphQLDateTime } from "graphql-scalars"
 import { buildHTTPExecutor } from "@graphql-tools/executor-http"
-import { RenameRootFields, RenameTypes, wrapSchema } from "@graphql-tools/wrap"
+import { wrapSchema } from "@graphql-tools/wrap"
 import type { AsyncExecutor } from "@graphql-tools/utils"
 import { buildSchema } from "graphql"
 import { ARTNET_USERS_GRAPHQL_URLS } from "./lib/artnetEnv"
@@ -21,24 +21,14 @@ import { artnetResolvers, resolvers } from "./resolvers"
 
 const readSDL = (file: string) => readFileSync(join(__dirname, file), "utf8")
 
-const ARTNET_PREFIX = "artnet_"
-
-// Types that are shared with the Artsy schema, so they keep their names.
-const SHARED_TYPE_NAMES = ["BigInt"]
-
 /**
- * Prefixes every type (except the root types and `sharedTypeNames`) and every root field of a schema,
+ * Prefixes every type (except the root types) and every root field of a schema,
  * so it can be merged into another schema without name collisions.
  */
-function prefixSchema(
-  schema: GraphQLSchema,
-  prefix: string,
-  sharedTypeNames: string[] = []
-): GraphQLSchema {
-  const unprefixedTypeNames = new Set([
-    ...[...getRootTypeMap(schema).values()].map((type) => type.name),
-    ...sharedTypeNames,
-  ])
+function prefixSchema(schema: GraphQLSchema, prefix: string): GraphQLSchema {
+  const rootTypeNames = new Set(
+    [...getRootTypeMap(schema).values()].map((type) => type.name)
+  )
   const prefixed = (name: string) => `${prefix}${name}`
 
   // `resolveType` functions return type names, which are about to change.
@@ -60,7 +50,7 @@ function prefixSchema(
   return mapSchema(schema, {
     [MapperKind.TYPE]: (type) => {
       if (
-        unprefixedTypeNames.has(type.name) ||
+        rootTypeNames.has(type.name) ||
         isSpecifiedScalarType(type) ||
         type.name.startsWith("__")
       ) {
@@ -83,23 +73,22 @@ function prefixSchema(
   })
 }
 
-const artsySchema = makeExecutableSchema({
-  typeDefs: readSDL("schema/artsy.graphql"),
-  resolvers,
-})
-
-const artnetSchema = prefixSchema(
+const artsySchema = prefixSchema(
   makeExecutableSchema({
-    typeDefs: readSDL("schema/artnet-coredata.graphql"),
-    resolvers: { ...artnetResolvers, DateTime: GraphQLDateTime },
+    typeDefs: readSDL("schema/artsy.graphql"),
+    resolvers,
   }),
-  ARTNET_PREFIX,
-  SHARED_TYPE_NAMES
+  "artsy_"
 )
+
+const artnetSchema = makeExecutableSchema({
+  typeDefs: readSDL("schema/artnet-coredata.graphql"),
+  resolvers: { ...artnetResolvers, DateTime: GraphQLDateTime },
+})
 
 // The users schema is resolved by a remote GraphQL server, whose URL depends on
 // the request's Artnet environment. Operations are forwarded as-is (arguments,
-// selections, variables), with the same `artnet_` renaming as the schema above.
+// selections, variables).
 const httpExecutors = new Map<string, ReturnType<typeof buildHTTPExecutor>>()
 
 const usersExecutor: AsyncExecutor = async (request) => {
@@ -130,20 +119,9 @@ const usersExecutor: AsyncExecutor = async (request) => {
   return executor(request) as any
 }
 
-const keepName = (name: string) =>
-  ["Query", "Mutation", "Subscription", ...SHARED_TYPE_NAMES].includes(name)
-
 const artnetUsersSchema = wrapSchema({
   schema: buildSchema(readSDL("schema/artnet-users.graphql")),
   executor: usersExecutor,
-  transforms: [
-    new RenameTypes((name) =>
-      keepName(name) ? name : `${ARTNET_PREFIX}${name}`
-    ),
-    new RenameRootFields(
-      (_operation, fieldName) => `${ARTNET_PREFIX}${fieldName}`
-    ),
-  ],
 })
 
 // Root fields from all schemas (`Query`) are merged.

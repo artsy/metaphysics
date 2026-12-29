@@ -1,5 +1,5 @@
 query Artist {
-  artist(id: "andy-warhol") {
+  artsy_artist(id: "andy-warhol") {
     internalID
     slug
     displayName

@@ -22,8 +22,7 @@ export const resolvers = merge(
   artistSeries
 )
 
-// Resolvers for the Artnet schema (artnet-schema.graphql). They're written
-// against the unprefixed type names; schema.ts adds the `artnet_` prefix.
+// Resolvers for the Artnet schema (artnet-coredata.graphql).
 export const artnetResolvers = merge(
   {},
   artnetQuery,
