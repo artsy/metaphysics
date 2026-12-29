@@ -1,5 +1,6 @@
 import config from "../config"
 import { ARTNET_ENVS, ArtnetEnv } from "./artnetEnv"
+import { loggedFetch } from "./loggedFetch"
 
 // TODO: retrieve new access token when it expires
 const artnetTokens: Partial<Record<ArtnetEnv, string>> = {}
@@ -33,7 +34,7 @@ async function requestNewArtnetAccessToken(env: ArtnetEnv): Promise<string> {
     headers["cf-access-client-secret"] = config.CF_ACCESS_CLIENT_SECRET!
   }
 
-  const response = await fetch(`${oidcIssuer}/connect/token`, {
+  const response = await loggedFetch(`${oidcIssuer}/connect/token`, {
     method: "POST",
     headers,
     body: new URLSearchParams({
@@ -42,12 +43,20 @@ async function requestNewArtnetAccessToken(env: ArtnetEnv): Promise<string> {
       grant_type: "client_credentials",
     }),
   })
-  const data: any = await response.json()
+  const text = await response.text()
+  let data: any
+  try {
+    data = JSON.parse(text)
+  } catch {
+    // Not JSON, e.g. a Cloudflare Access login page
+  }
 
-  if (!data.access_token) {
-    throw new Error(
-      `Failed to get access token for Artnet env "${env}": access_token property missing from response`
-    )
+  if (!data?.access_token) {
+    const message = `Failed to get access token for Artnet env "${env}" (client "${clientId}"): ${
+      response.status
+    } ${response.statusText} - ${text.slice(0, 500) || "(empty response body)"}`
+    console.error(`[Artnet] ${message}`)
+    throw new Error(message)
   }
 
   return data.access_token

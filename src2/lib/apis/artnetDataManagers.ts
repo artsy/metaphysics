@@ -3,6 +3,7 @@ import urljoin from "url-join"
 import { getAnonymousAccessToken } from "lib/artnetAuth"
 import { ARTNET_ENVS, ArtnetEnv } from "lib/artnetEnv"
 import { HTTPError } from "lib/HTTPError"
+import { loggedFetch } from "lib/loggedFetch"
 
 // The shared `fetch` helper builds POST bodies from the query string, which
 // turns numbers into strings. Artnet expects a typed JSON body, so this talks
@@ -36,9 +37,8 @@ export default async function artnetDataManagers(
     headers["cf-access-client-secret"] = config.CF_ACCESS_CLIENT_SECRET!
   }
 
-
   const url = urljoin(ARTNET_ENVS[env].apiBase, path)
-  const response = await fetch(url, {
+  const response = await loggedFetch(url, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -47,13 +47,11 @@ export default async function artnetDataManagers(
 
   const text = await response.text()
   if (!response.ok) {
-    throw new HTTPError(
-      `${method} ${url} - ${response.status} ${response.statusText}${
-        text ? ` - ${text}` : " (empty response body)"
-      }`,
-      response.status,
-      text
-    )
+    const message = `${method} ${url} - ${response.status} ${
+      response.statusText
+    }${text ? ` - ${text}` : " (empty response body)"}`
+    console.error(`[Artnet] ${message.slice(0, 2000)}`)
+    throw new HTTPError(message, response.status, text)
   }
 
   return {

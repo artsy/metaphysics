@@ -15,6 +15,7 @@ import { RenameRootFields, RenameTypes, wrapSchema } from "@graphql-tools/wrap"
 import type { AsyncExecutor } from "@graphql-tools/utils"
 import { buildSchema } from "graphql"
 import { ARTNET_USERS_GRAPHQL_URLS } from "./lib/artnetEnv"
+import { loggedFetch } from "./lib/loggedFetch"
 import { ResolverContext } from "./types/graphql"
 import { artnetResolvers, resolvers } from "./resolvers"
 
@@ -113,6 +114,7 @@ const usersExecutor: AsyncExecutor = async (request) => {
   if (!executor) {
     executor = buildHTTPExecutor({
       endpoint,
+      fetch: loggedFetch,
       headers: (executionRequest) => {
         const context = (executionRequest?.context as unknown) as ResolverContext
         const { xArtnetToken, xArtnetUserID } = context ?? {}
