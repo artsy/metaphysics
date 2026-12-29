@@ -29,8 +29,20 @@ export const ARTNET_ENVS = {
   },
   dev1: {
     apiBase: "https://dev1-api.artnet-dev.com/data-services/",
-    oidcIssuer: "https://dev1-login.artnet-dev.com",
-    clientIdSuffix: "-dev1",
+    // dev1 environment is often configured to re-use existing login deployment
+    // in QA2, but this can be changed to dev1's own instance if needed.
+    oidcIssuer: "https://qa2-login.artnet-dev.com",
+    clientIdSuffix: "-qa2",
+    // Name of the gateway's session cookie (its `defaultCookieName` setting)
+    sessionCookieName: "dev1_gatewaySession",
+  },
+  dev1Internal: {
+    apiBase:
+      "http://dev1-coredata-manager-rest.default.svc.cluster.local:5215/data-services/",
+    // dev1 environment is often configured to re-use existing login deployment
+    // in QA2, but this can be changed to dev1's own instance if needed.
+    oidcIssuer: "https://qa2-login.artnet-dev.com",
+    clientIdSuffix: "-qa2",
     // Name of the gateway's session cookie (its `defaultCookieName` setting)
     sessionCookieName: "dev1_gatewaySession",
   },
@@ -55,11 +67,9 @@ export const ARTNET_USERS_GRAPHQL_URLS: Partial<Record<ArtnetEnv, string>> = {
   qa1: "https://graphql.artnet-dev.com/qa1/users",
   qa2: "https://graphql.artnet-dev.com/qa2/users",
   dev1: "https://graphql.artnet-dev.com/dev1/users",
+  dev1Internal: "https://graphql.artnet-dev.com/dev1/users",
   local: "http://localhost:4001/",
 }
-
-const isArtnetEnv = (value: string): value is ArtnetEnv =>
-  Object.prototype.hasOwnProperty.call(ARTNET_ENVS, value)
 
 /**
  * Picks the Artnet environment from the `X-Artnet-Env` request header. When the
@@ -75,14 +85,17 @@ export function resolveArtnetEnv({
 }): ArtnetEnv {
   const requested = artnetEnv?.trim().toLowerCase()
   if (requested) {
-    if (!isArtnetEnv(requested)) {
+    const env = (Object.keys(ARTNET_ENVS) as ArtnetEnv[]).find(
+      (name) => name.toLowerCase() === requested
+    )
+    if (!env) {
       throw new Error(
         `Unknown X-Artnet-Env "${artnetEnv}". Expected one of: ${Object.keys(
           ARTNET_ENVS
         ).join(", ")}`
       )
     }
-    return requested
+    return env
   }
 
   const hostname = host?.trim().toLowerCase().replace(/:\d+$/, "")

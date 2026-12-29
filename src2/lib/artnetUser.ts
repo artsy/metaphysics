@@ -9,6 +9,8 @@ const SESSION_SECRETS: Record<ArtnetEnv, string | undefined> = {
   qa1: config.ARTNET_GATEWAY_SESSION_SECRET_QA1,
   qa2: config.ARTNET_GATEWAY_SESSION_SECRET_QA2,
   dev1: config.ARTNET_GATEWAY_SESSION_SECRET_DEV1,
+  // Same gateway as dev1
+  dev1Internal: config.ARTNET_GATEWAY_SESSION_SECRET_DEV1,
   local: config.ARTNET_GATEWAY_SESSION_SECRET_LOCAL,
 }
 
