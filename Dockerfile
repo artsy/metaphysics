@@ -64,4 +64,4 @@ COPY --chown=deploy:deploy --from=builder-production /app/scripts/load_secrets_a
 
 ENTRYPOINT ["/usr/bin/dumb-init", "./load_secrets_and_run.sh"]
 
-CMD ["node", "--heapsnapshot-signal=SIGUSR2", "build/index.js"]
+CMD ["node", "--heapsnapshot-signal=SIGUSR2", "build/index2.js"]
