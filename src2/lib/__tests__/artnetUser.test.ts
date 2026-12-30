@@ -107,9 +107,9 @@ describe("buildArtnetUserHeaders", () => {
   it("sends the headers independently of each other", () => {
     expect(
       buildArtnetUserHeaders({ user: '{"a":1}', hasSSOLoggedInCookie: true })
-    ).toEqual({ "x-artnet-user": '{"a":1}', "x-artnet-sso-logged-in": "true" })
+    ).toEqual({ "x-artnet-user": '{"a":1}', "x-artnet-sso-logged-in": "1" })
     expect(buildArtnetUserHeaders({ hasSSOLoggedInCookie: true })).toEqual({
-      "x-artnet-sso-logged-in": "true",
+      "x-artnet-sso-logged-in": "1",
     })
     expect(
       buildArtnetUserHeaders({ user: '{"a":1}', hasSSOLoggedInCookie: false })

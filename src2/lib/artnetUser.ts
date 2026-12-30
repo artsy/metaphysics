@@ -110,6 +110,6 @@ export function buildArtnetUserHeaders({
 }): Record<string, string> {
   return {
     ...(user && { "x-artnet-user": user }),
-    ...(hasSSOLoggedInCookie && { "x-artnet-sso-logged-in": "true" }),
+    ...(hasSSOLoggedInCookie && { "x-artnet-sso-logged-in": "1" }),
   }
 }
