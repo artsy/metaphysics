@@ -52,14 +52,16 @@ function decodeJWTClaims(jwt: string): Record<string, any> | undefined {
  * claims of the session's `id_token` (issued by the OIDC provider, including
  * `userid`) as JSON, for the `x-artnet-user` header to send to the Artnet
  * services. Returns undefined if there's no valid session, or if its access
- * token has expired.
+ * token has expired. Throws if no session secret is configured for `env`.
  */
 export function getArtnetUserHeader(
   cookies: Record<string, string>,
   env: ArtnetEnv
 ): string | undefined {
   const secret = SESSION_SECRETS[env]
-  if (!secret) return undefined
+  if (!secret) {
+    throw new Error(`No gateway session secret is configured for "${env}"`)
+  }
 
   const session = decryptAppSession(
     cookies,

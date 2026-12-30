@@ -92,11 +92,14 @@ describe("getArtnetUserHeader", () => {
     ).toBeUndefined()
   })
 
-  it("returns undefined if no secret is configured for the environment", () => {
+  it("throws if no secret is configured for the environment", () => {
     const header = `qa1_gatewaySession=${cookie}`
-    expect(
-      getArtnetUserHeader(parseCookieHeader(header), "qa1")
-    ).toBeUndefined()
+    const error = 'No gateway session secret is configured for "qa1"'
+    expect(() => getArtnetUserHeader(parseCookieHeader(header), "qa1")).toThrow(
+      error
+    )
+    // even without a session cookie
+    expect(() => getArtnetUserHeader({}, "qa1")).toThrow(error)
   })
 })
 

@@ -67,7 +67,8 @@ export const ARTNET_USERS_GRAPHQL_URLS: Partial<Record<ArtnetEnv, string>> = {
   qa1: "https://graphql.artnet-dev.com/qa1/users",
   qa2: "https://graphql.artnet-dev.com/qa2/users",
   dev1: "https://graphql.artnet-dev.com/dev1/users",
-  dev1Internal: "https://graphql.artnet-dev.com/dev1/users",
+  dev1Internal:
+    "http://dev1-users-interim-graphql.default.svc.cluster.local:4001/mock-users",
   local: "http://localhost:4001/",
 }
 
