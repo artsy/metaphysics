@@ -12,9 +12,7 @@ import { createDecipheriv, hkdfSync } from "crypto"
 const ENCRYPTION_INFO = "JWE CEK"
 
 const deriveKey = (secret: string) =>
-  Buffer.from(
-    hkdfSync("sha256", secret, Buffer.alloc(0), ENCRYPTION_INFO, 32)
-  )
+  Buffer.from(hkdfSync("sha256", secret, Buffer.alloc(0), ENCRYPTION_INFO, 32))
 
 /** Reassembles the (possibly chunked) cookie value from parsed cookies. */
 function getCookieValue(cookies: Record<string, string>, name: string) {
@@ -60,25 +58,34 @@ function decryptJWE(jwe: string, secret: string) {
  * @param cookies parsed request cookies (e.g. from the `cookie` package)
  * @param name the gateway's session cookie name (without any `.0` suffix)
  * @param secret the gateway's APP_SESSION_SECRET (or several, if it rotates)
+ * @param onFailure told why there's no session (never includes cookie contents)
  * @returns the session contents, or undefined if there's no valid, unexpired
  * session cookie
  */
 export function decryptAppSession(
   cookies: Record<string, string>,
   name: string,
-  secret: string | string[]
+  secret: string | string[],
+  onFailure?: (reason: string) => void
 ): Record<string, any> | undefined {
   const value = getCookieValue(cookies, name)
-  if (!value) return undefined
+  if (!value) {
+    onFailure?.("cookie not received")
+    return undefined
+  }
 
   for (const candidate of Array.isArray(secret) ? secret : [secret]) {
     try {
       const { header, data } = decryptJWE(value, candidate)
-      if (header.exp && header.exp < Date.now() / 1000) return undefined
+      if (header.exp && header.exp < Date.now() / 1000) {
+        onFailure?.("cookie decrypted, but it has expired")
+        return undefined
+      }
       return data
     } catch {
       // wrong secret (e.g. rotated) or invalid cookie; try the next one
     }
   }
+  onFailure?.("cookie received, but it could not be decrypted")
   return undefined
 }

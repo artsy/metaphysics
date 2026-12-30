@@ -63,10 +63,19 @@ export function getArtnetUserHeader(
     throw new Error(`No gateway session secret is configured for "${env}"`)
   }
 
+  const { sessionCookieName } = ARTNET_ENVS[env]
+  // Logs why a request was or wasn't identified. Never log cookie, session or
+  // claim values here: they're credentials and personal data.
+  const logError = (outcome: string) =>
+    console.error(
+      `[Artnet] session "${sessionCookieName}" (${env}): ${outcome}`
+    )
+
   const session = decryptAppSession(
     cookies,
-    ARTNET_ENVS[env].sessionCookieName,
-    secret
+    sessionCookieName,
+    secret,
+    logError
   )
   if (!session) return undefined
 
@@ -78,14 +87,18 @@ export function getArtnetUserHeader(
     typeof accessTokenExpiresAt === "number" &&
     accessTokenExpiresAt <= Date.now() / 1000
   ) {
+    logError("cookie decrypted, but the access token has expired")
     return undefined
   }
 
   const idToken = session.id_token
-  if (typeof idToken !== "string") return undefined
-
-  const claims = decodeJWTClaims(idToken)
-  if (!claims) return undefined
+  const claims =
+    typeof idToken === "string" ? decodeJWTClaims(idToken) : undefined
+  if (!claims) {
+    logError("cookie decrypted, but it has no readable id_token")
+    return undefined
+  }
+  // console.log("cookie decrypted and unexpired, sending x-artnet-user")
 
   // Header values must be ASCII, so escape any other characters (the result is
   // still valid JSON).
