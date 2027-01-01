@@ -25,7 +25,7 @@ query SearchArtListings(
   $subscriptionScope: SubscriptionScope = LEGACY_PDB
 ) {
   artworkListings(
-    subscriptionId: "3133735"
+    subscriptionId: "3187520"
     subscriptionScope: $subscriptionScope
     page: 1
     pageSize: 100
@@ -40,5 +40,39 @@ query SearchArtListings(
 
 fragment ArtworkListingSummary on ArtworkListingSummary {
   id
+  internalID
+  ... on LotSummary {
+    artListingDetailId
+    timing {
+      start {
+        ...CustomDateTime
+      }
+      end {
+        ...CustomDateTime
+      }
+    }
+    catalogLotNumber
+  }
   saleName
+  uri
+  title
+  artworks {
+    classifications {
+      id
+    }
+    creator {
+      id
+      name
+      attributionQualifier
+    }
+    creationYearFrom
+    creationYearTo
+    edition
+  }
+}
+
+fragment CustomDateTime on CustomDateTime {
+  year
+  month
+  day
 }
