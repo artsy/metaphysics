@@ -1,23 +1,38 @@
 import config from "../config"
 import { ARTNET_ENVS, ArtnetEnv } from "./artnetEnv"
+import cache from "./cache"
 import { loggedFetch } from "./loggedFetch"
 
-// TODO: retrieve new access token when it expires
-const artnetTokens: Partial<Record<ArtnetEnv, string>> = {}
+// Stop using a cached token this long before it expires
+const EXPIRY_MARGIN_IN_SECONDS = 60
 
 export async function getAnonymousAccessToken(env: ArtnetEnv): Promise<string> {
-  const cached = artnetTokens[env]
-  if (cached) {
-    return cached
+  const { oidcIssuer, clientIdSuffix } = ARTNET_ENVS[env]
+  const clientId = `${config.OIDC_CLIENT_ID}${clientIdSuffix}`
+  // Keyed by issuer and client, so a config change can't pick up an old token
+  const key = `artnet-access-token:${oidcIssuer}:${clientId}`
+
+  try {
+    const { token } = await cache.get<{ token: string }>(key)
+    return token
+  } catch {
+    // Not cached, or memcached is unavailable
   }
-  const token = await requestNewArtnetAccessToken(env)
-  artnetTokens[env] = token
+
+  const { token, expiresIn } = await requestNewArtnetAccessToken(env, clientId)
+  const ttl = expiresIn - EXPIRY_MARGIN_IN_SECONDS
+  // Without a known lifetime, don't cache: the token could outlive its validity
+  if (ttl > 0) {
+    await cache.set(key, { token }, { cacheTtlInSeconds: ttl })
+  }
   return token
 }
 
-async function requestNewArtnetAccessToken(env: ArtnetEnv): Promise<string> {
-  const { oidcIssuer, clientIdSuffix } = ARTNET_ENVS[env]
-  const clientId = `${config.OIDC_CLIENT_ID}${clientIdSuffix}`
+async function requestNewArtnetAccessToken(
+  env: ArtnetEnv,
+  clientId: string
+): Promise<{ token: string; expiresIn: number }> {
+  const { oidcIssuer } = ARTNET_ENVS[env]
   const clientSecret =
     env === "production"
       ? config.OIDC_CLIENT_SECRET_PRODUCTION
@@ -59,5 +74,5 @@ async function requestNewArtnetAccessToken(env: ArtnetEnv): Promise<string> {
     throw new Error(message)
   }
 
-  return data.access_token
+  return { token: data.access_token, expiresIn: Number(data.expires_in) || 0 }
 }
